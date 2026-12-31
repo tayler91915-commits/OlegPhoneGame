@@ -522,12 +522,12 @@ const DEFAULT_STATE = {
     { name: 'Коллектор Игорь', status: 'Пропущенный', time: '08:40', type: 'collector' }
   ],
   chats: {
-    mama: { name: 'Мама ❤️', avatar: '👩', unread: 1, poolIdx: 0, msgs: [{ from: 'in', text: DIALOG_POOLS.mama[0].in }] },
-    wife: { name: 'Жена Лена 💍', avatar: '👱‍♀️', unread: 1, poolIdx: 0, msgs: [{ from: 'in', text: DIALOG_POOLS.wife[0].in }] },
-    collector: { name: 'Коллектор Игорь', avatar: '🤬', unread: 1, poolIdx: 0, msgs: [{ from: 'in', text: DIALOG_POOLS.collector[0].in }] },
-    dad: { name: 'Батя 🛠️', avatar: '👨', unread: 0, poolIdx: 0, msgs: [{ from: 'in', text: DIALOG_POOLS.dad[0].in }] },
-    dimon: { name: 'Друг Димон 🍺', avatar: '😎', unread: 1, poolIdx: 0, msgs: [{ from: 'in', text: DIALOG_POOLS.dimon[0].in }] },
-    artur: { name: 'Заказчик Артур 💼', avatar: '💼', unread: 0, poolIdx: 0, msgs: [{ from: 'in', text: DIALOG_POOLS.artur[0].in }] }
+    mama: { name: 'Мама ❤️', avatar: '👩', unread: 1, poolIdx: 0, waiting: false, msgs: [{ from: 'in', text: DIALOG_POOLS.mama[0].in }] },
+    wife: { name: 'Жена Лена 💍', avatar: '👱‍♀️', unread: 1, poolIdx: 0, waiting: false, msgs: [{ from: 'in', text: DIALOG_POOLS.wife[0].in }] },
+    collector: { name: 'Коллектор Игорь', avatar: '🤬', unread: 1, poolIdx: 0, waiting: false, msgs: [{ from: 'in', text: DIALOG_POOLS.collector[0].in }] },
+    dad: { name: 'Батя 🛠️', avatar: '👨', unread: 0, poolIdx: 0, waiting: false, msgs: [{ from: 'in', text: DIALOG_POOLS.dad[0].in }] },
+    dimon: { name: 'Друг Димон 🍺', avatar: '😎', unread: 1, poolIdx: 0, waiting: false, msgs: [{ from: 'in', text: DIALOG_POOLS.dimon[0].in }] },
+    artur: { name: 'Заказчик Артур 💼', avatar: '💼', unread: 0, poolIdx: 0, waiting: false, msgs: [{ from: 'in', text: DIALOG_POOLS.artur[0].in }] }
   }
 };
 
@@ -540,7 +540,7 @@ let orderProgress = 0;
 let orderBug = false;
 let bugGrid = [];
 let promptCooldownUntil = 0;
-let codeLog = ['> Добро пожаловать в VibeCode IDE v3.2', '> Выбери заказ и начни промптить!'];
+let codeLog = ['> Добро пожаловать в VibeCode IDE v3.3', '> Выбери заказ и начни промптить!'];
 
 let flashGame = null;
 let flashInterval = null;
@@ -560,6 +560,9 @@ function loadState() {
       if (!Array.isArray(merged.flashedPhones)) merged.flashedPhones = [];
       if (typeof merged.sfxEnabled !== 'boolean') merged.sfxEnabled = true;
       if (typeof merged.voiceEnabled !== 'boolean') merged.voiceEnabled = true;
+      Object.values(merged.chats).forEach(c => {
+        if (typeof c.waiting !== 'boolean') c.waiting = false;
+      });
       return merged;
     }
   } catch (e) {}
@@ -985,7 +988,7 @@ setInterval(() => {
   }
 }, 100);
 
-// ==================== 2. ОЛЕГРАМ (МЕССЕНДЖЕР) ====================
+// ==================== 2. ОЛЕГРАМ (МЕССЕНДЖЕР БЕЗ СПАМА) ====================
 
 function renderMessenger(el) {
   if (!subView) {
@@ -1021,9 +1024,11 @@ function renderMessenger(el) {
     `<div class="bubble ${m.from}">${m.text}</div>`
   ).join('');
 
-  const repliesHtml = currentDialog.replies.map((r, idx) =>
-    `<button class="btn btn-ghost" style="text-align:left" onclick="sendReply('${subView}', ${idx})">${r.text}</button>`
-  ).join('');
+  const repliesHtml = chat.waiting
+    ? `<div class="card-sub" style="text-align:center;padding:12px;opacity:0.75;">⏳ Собеседник занят. Напишет позже...</div>`
+    : currentDialog.replies.map((r, idx) =>
+        `<button class="btn btn-ghost" style="text-align:left" onclick="sendReply('${subView}', ${idx})">${r.text}</button>`
+      ).join('');
 
   el.innerHTML = `
     <div class="msg-list">${msgsHtml}</div>
@@ -1043,6 +1048,8 @@ function openChat(key) {
 
 function sendReply(key, idx) {
   const chat = state.chats[key];
+  if (chat.waiting) return;
+
   const pool = DIALOG_POOLS[key];
   const dialog = pool[chat.poolIdx % pool.length];
   const r = dialog.replies[idx];
@@ -1080,9 +1087,9 @@ function sendReply(key, idx) {
     }
   }
 
+  // После ответа собеседник уходит в офлайн до следующего события
   chat.poolIdx = (chat.poolIdx + 1) % pool.length;
-  const nextDialog = pool[chat.poolIdx];
-  chat.msgs.push({ from: 'in', text: nextDialog.in });
+  chat.waiting = true;
 
   if (chat.msgs.length > 40) chat.msgs = chat.msgs.slice(-30);
   saveState();
@@ -1232,6 +1239,7 @@ function buyPhone(id) {
     const wifeLine = `Олег! Ты реально купил ${p.model} при живых кредитах?!`;
     state.chats.wife.msgs.push({ from: 'in', text: wifeLine + ' 😤' });
     state.chats.wife.unread += 1;
+    state.chats.wife.waiting = false;
     speakVoice('wife', wifeLine);
   }
   saveState();
@@ -1698,7 +1706,7 @@ setInterval(() => {
 
   if (Math.random() < 0.055) {
     triggerIncomingCall();
-  } else if (Math.random() < 0.06) {
+  } else if (Math.random() < 0.09) {
     triggerRandomMessage();
   }
 
@@ -1733,6 +1741,7 @@ function triggerRandomMessage() {
   chat.poolIdx = Math.floor(Math.random() * pool.length);
   const txt = pool[chat.poolIdx].in;
 
+  chat.waiting = false;
   chat.msgs.push({ from: 'in', text: txt });
   chat.unread += 1;
   showPush(chat.avatar, chat.name, txt, 'messenger');
