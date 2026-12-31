@@ -2,6 +2,7 @@ package com.oleg.phonegame
 
 import android.annotation.SuppressLint
 import android.graphics.Color
+import android.media.MediaPlayer
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.view.View
@@ -19,6 +20,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var webView: WebView
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private var mediaPlayer: MediaPlayer? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -85,11 +87,42 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 tts?.stop()
             }
         }
+
+        @JavascriptInterface
+        fun playAssetSound(fileName: String): Boolean {
+            return try {
+                val afd = assets.openFd(fileName)
+                runOnUiThread {
+                    try {
+                        mediaPlayer?.stop()
+                        mediaPlayer?.release()
+                        mediaPlayer = MediaPlayer().apply {
+                            setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                            afd.close()
+                            setOnCompletionListener { mp ->
+                                mp.release()
+                                if (mediaPlayer == mp) mediaPlayer = null
+                            }
+                            prepare()
+                            start()
+                        }
+                    } catch (e: Exception) {
+                        try { afd.close() } catch (_: Exception) {}
+                    }
+                }
+                true
+            } catch (e: Exception) {
+                false
+            }
+        }
     }
 
     override fun onDestroy() {
         tts?.stop()
         tts?.shutdown()
+        mediaPlayer?.stop()
+        mediaPlayer?.release()
+        mediaPlayer = null
         super.onDestroy()
     }
 }
