@@ -12,6 +12,9 @@
   <div id="room-layer">
     <canvas id="room-canvas"></canvas>
 
+    <!-- Красная вспышка при получении урона -->
+    <div id="damage-flash"></div>
+
     <!-- Верхний HUD комнаты -->
     <div id="hud-top">
       <div class="hud-chip">
@@ -29,6 +32,41 @@
 
     <!-- Подсказка управления -->
     <div id="hud-hint">Слева — ходьба • По экрану — обзор</div>
+
+    <!-- HUD ДРАКИ С КОЛЛЕКТОРОМ -->
+    <div id="fight-hud" class="hidden">
+      <div class="fight-top-bars">
+        <div class="hp-box oleg-hp-box">
+          <div class="hp-label">
+            <span>😎 Олег</span>
+            <span id="oleg-hp-text">100/100</span>
+          </div>
+          <div class="hp-track"><div class="hp-fill oleg-fill" id="oleg-hp-fill" style="width:100%"></div></div>
+        </div>
+
+        <div class="hp-box enemy-hp-box">
+          <div class="hp-label">
+            <span id="enemy-name-text">🤬 Коллектор Игорь</span>
+            <span id="enemy-hp-text">100/100</span>
+          </div>
+          <div class="hp-track"><div class="hp-fill enemy-fill" id="enemy-hp-fill" style="width:100%"></div></div>
+        </div>
+      </div>
+
+      <div id="fight-warn" class="hidden">⚠️ КОЛЛЕКТОР ЗАМАХНУЛСЯ! ЖМИ БЛОК!</div>
+
+      <div class="fight-controls">
+        <button class="fight-btn btn-block" id="btn-fight-block" onclick="Room3D.playerBlock()">
+          <span>🛡️</span><small>Блок</small>
+        </button>
+        <button class="fight-btn btn-heavy" id="btn-fight-heavy" onclick="Room3D.playerHeavy()">
+          <span>💥</span><small>Хук</small>
+        </button>
+        <button class="fight-btn btn-punch" id="btn-fight-punch" onclick="Room3D.playerPunch()">
+          <span>👊</span><small>Удар</small>
+        </button>
+      </div>
+    </div>
 
     <!-- Кнопка взаимодействия с мебелью -->
     <button id="interact-btn" class="hidden" onclick="onRoomInteract()">💻 Сесть за ПК</button>
@@ -165,7 +203,7 @@
     </div>
   </div>
 
-  <!-- ВСПЛЫВАЮЩИЙ ПУШ (ПОВЕРХ 3D И ТЕЛЕФОНА) -->
+  <!-- ВСПЛЫВАЮЩИЙ ПУШ -->
   <div id="push-banner" class="hidden" onclick="onPushClick()">
     <div class="push-icon" id="push-icon">💬</div>
     <div class="push-body">
@@ -174,7 +212,7 @@
     </div>
   </div>
 
-  <!-- ВХОДЯЩИЙ ЗВОНОК (ПОВЕРХ 3D И ТЕЛЕФОНА) -->
+  <!-- ВХОДЯЩИЙ ЗВОНОК -->
   <div id="call-overlay" class="hidden">
     <div class="call-box">
       <div class="call-avatar" id="call-avatar">🤬</div>
