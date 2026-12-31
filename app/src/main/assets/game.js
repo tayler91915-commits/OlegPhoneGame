@@ -66,6 +66,28 @@ const SFX = {
     playTone(210, 0.2, 'sawtooth', 0.14, 0.16);
     playTone(110, 0.4, 'sawtooth', 0.15, 0.36);
   },
+  // Боевые звуки
+  knock() {
+    playTone(110, 0.1, 'triangle', 0.22, 0);
+    playTone(95, 0.1, 'triangle', 0.22, 0.18);
+    playTone(105, 0.12, 'triangle', 0.24, 0.36);
+  },
+  punch() {
+    playTone(160, 0.07, 'sawtooth', 0.18, 0);
+    playTone(85, 0.09, 'triangle', 0.2, 0.03);
+  },
+  heavyHit() {
+    playTone(190, 0.09, 'sawtooth', 0.24, 0);
+    playTone(65, 0.18, 'square', 0.22, 0.04);
+  },
+  block() {
+    playTone(520, 0.06, 'triangle', 0.16, 0);
+    playTone(780, 0.08, 'sine', 0.14, 0.04);
+  },
+  hurt() {
+    playTone(130, 0.14, 'sawtooth', 0.22, 0);
+    playTone(80, 0.2, 'sawtooth', 0.2, 0.08);
+  },
   startRingtone() {
     this.stopRingtone();
     const ring = () => {
@@ -149,6 +171,15 @@ function playPixel6Meme() {
     speakVoice('system', 'У меня Пиксель шесть!');
   }
 }
+
+// ==================== КОЛЛЕКТОРЫ ДЛЯ ЕЖЕДНЕВНЫХ ДРАК ====================
+
+const COLLECTOR_FIGHTERS = [
+  { name: '🤬 Коллектор Игорь', baseHp: 90, baseDmg: 12, speed: 1.55, color: 0x1e293b, shout: 'Олег! Открывай, я за твоим диваном пришёл!' },
+  { name: '💪 Славик «Вышибала»', baseHp: 115, baseDmg: 15, speed: 1.65, color: 0x7f1d1d, shout: 'Ну привет, программист! Гони деньги за микрозайм!' },
+  { name: '🕶️ Арсен из МФО', baseHp: 130, baseDmg: 17, speed: 1.8, color: 0x3b0764, shout: 'Я видел твои телефоны на полке! Сейчас заберём!' },
+  { name: '👹 Бригадир Вован', baseHp: 155, baseDmg: 20, speed: 1.75, color: 0x064e3b, shout: 'Просрочка по кредитам, Олег! Получай по полной!' }
+];
 
 // ==================== КАТАЛОГ ТЕЛЕФОНОВ (51 МОДЕЛЬ) ====================
 
@@ -312,7 +343,7 @@ const DIALOG_POOLS = {
   ],
   wife: [
     {
-      in: 'Олег, опять коллекторы звонили! И только попробуй купить новый телефон, пока долги висят!',
+      in: 'Олег, опять коллекторы приходили! И только попробуй купить новый телефон, пока долги висят!',
       replies: [
         { text: 'Зай, я просто цены на GooFish мониторю, честно 😅', reply: 'Знаю я твой «мониторинг»! Потом опять посылки из Китая!', stress: 2 },
         { text: 'Вот тебе 7 000 ₽ на маникюр и кофе 💅', reply: 'Ладно, прощён на сегодня 😘 Но кредиты всё равно гаси!', stress: -12, cost: 7000 }
@@ -342,47 +373,39 @@ const DIALOG_POOLS = {
   ],
   collector: [
     {
-      in: 'Олег! По кредитам просрочка! Оплати сегодня или выезжаем описывать твой диван!',
+      in: 'Олег! По кредитам просрочка! Каждый день будем к тебе приходить, пока не заплатишь!',
       replies: [
-        { text: 'Игорь, бро, ща заказ на вайбкодинге сдам и закину!', reply: 'Ладно, ждём. Но проценты капают каждый день!', stress: 3 },
-        { text: 'Кидаю тебя в ЧС на 2 дня, отдохни 🚫', reply: 'Ты об этом пожалеешь, Олег!! Мы с другого номера позвоним!', stress: -6, action: 'block' },
+        { text: 'Приходите, я вас на кулаках встречу 👊', reply: 'Смелый, да? Скоро зайдём в гости, готовься!', stress: -4 },
         { text: 'Иду в ОлегБанк вносить платёж', reply: 'Вот это деловой разговор. Ждём чек.', stress: -4, action: 'open_bank' }
       ]
     },
     {
       in: 'Мы видели, ты заходил на GooFish! Деньги на телефоны есть, а на долги нет?!',
       replies: [
-        { text: 'Я просто картинки смотрю, Игорь, отстань!', reply: 'Картинки он смотрит... Долг сам себя не закроет!', stress: 4 },
+        { text: 'Я просто картинки смотрю, Игорь, отстань!', reply: 'Картинки он смотрит... Завтра снова зайдём!', stress: 4 },
         { text: 'Если будешь хамить — напишу ИИ-бота, который заспамит твой офис!', reply: 'Эээ, ладно, без нервов! Просто внеси платёж по-братски.', stress: -8 }
       ]
     },
     {
-      in: 'Олег, передаю дело в отдел выездного взыскания. Последний шанс!',
+      in: 'Олег, наша бригада уже на районе. Жди гостей!',
       replies: [
-        { text: 'Приезжайте, заодно поможете диван переставить 😂', reply: 'Шутник, да? Посмотрим, как ты завтра запоёшь!', stress: -5 },
+        { text: 'Заходите, разомнусь заодно 😂', reply: 'Шутник, да? Посмотрим, кто кого!', stress: -5 },
         { text: 'Ок, открываю банк, закину часть', reply: 'Ждём поступления средств.', stress: -3, action: 'open_bank' }
-      ]
-    },
-    {
-      in: 'Алло, Олег! Ты там живой? Проценты уже сами на себя проценты рожают!',
-      replies: [
-        { text: 'Живой, Игорь! Скоро закрою всё одной кнопкой!', reply: 'Давай-давай, проверю завтра баланс!', stress: -2 },
-        { text: 'Блокирую на 2 дня, мешаешь работать 🚫', reply: 'Олеееег!!', stress: -6, action: 'block' }
       ]
     }
   ],
   dad: [
     {
-      in: 'Здорово, хакер. Как там твои нейросети? Гараж сам себя не починит.',
+      in: 'Здорово, хакер. Как там твои нейросети? Говорят, ты коллекторов гоняешь!',
       replies: [
-        { text: 'Привет, батя! Вайбкожу вовсю, заказы идут', reply: 'Молодец, крутись! Вот тебе 2 000 ₽ на кофе, держись.', stress: -6, reward: 2000 },
+        { text: 'Привет, батя! Да, отбиваюсь и вайбкожу', reply: 'Мужик! Держи 2 000 ₽ на кофе и бинты.', stress: -6, reward: 2000 },
         { text: 'Всё отлично, скоро себе Galaxy S26 Ultra возьму', reply: 'Ну ты даёшь, сначала Гранту выплати 😂', stress: -4 }
       ]
     },
     {
       in: 'Сын, у меня на телефоне память кончилась. Как удалить этот ваш кэш?',
       replies: [
-        { text: 'Бать, заходи в Настройки -> Память -> Очистить кэш', reply: 'О, сработало! Красавчик, не зря на айтишника пошёл! Держи 3 000 ₽.', stress: -8, reward: 3000 },
+        { text: 'Бать, заходи в Настройки -> Память -> Очистить кэш', reply: 'О, сработало! Красавчик! Держи 3 000 ₽.', stress: -8, reward: 3000 },
         { text: 'Потерпи, скоро подарю тебе нормальный телефон с моей полки!', reply: 'Ого, ловлю на слове! Только не розовый 😂', stress: -6 }
       ]
     },
@@ -406,7 +429,7 @@ const DIALOG_POOLS = {
       in: 'Бро, ты слышал? На GooFish завезли свежие флагманы, народ с ума сходит!',
       replies: [
         { text: 'Уже видел! Коплю на топовую полку 📱', reply: 'Красава! Как возьмёшь — дай пофоткать на 200 МП!', stress: -5 },
-        { text: 'Да мне бы сначала от коллектора Игоря отбиться...', reply: 'Держись, брат! Вайбкод тебя спасёт!', stress: -4 }
+        { text: 'Да мне бы сначала от коллекторов отбиться...', reply: 'Держись, брат! Бей хуком и ставь блок!', stress: -4 }
       ]
     },
     {
@@ -453,11 +476,10 @@ const CALL_SCRIPTS = [
   {
     name: 'Коллектор Игорь', avatar: '🤬', type: 'collector',
     lines: [
-      'Алло, Олег! У тебя долг {debt}! Хватит ходить по комнате, вноси платёж!',
-      'Олег, мы уже под подъездом стоим! Шучу, но проценты сегодня снова вырастут!',
-      'Добрый день, это Игорь. Когда планируете закрывать микрозайм? Время тикает!'
+      'Алло, Олег! У тебя долг {debt}! Скоро зайдём к тебе в квартиру поговорить!',
+      'Олег, мы уже поднимаемся на твой этаж! Готовь деньги!'
     ],
-    btn1: { text: 'Послать и положить', status: 'Отбился от коллектора', stress: -3 },
+    btn1: { text: 'Послать и положить', status: 'Отбился по телефону', stress: -3 },
     btn2: { text: 'Ок, скоро закину', status: 'Пообещал заплатить', stress: 2 }
   },
   {
@@ -496,6 +518,9 @@ const DEFAULT_STATE = {
   totalEarned: 3000,
   totalPaidDebt: 0,
   ordersDone: 0,
+  raidsWon: 0,
+  raidsLost: 0,
+  lastRaidDay: 0,
   day: 1,
   hour: 9,
   minute: 0,
@@ -569,6 +594,9 @@ function loadState() {
       if (!Array.isArray(merged.flashedPhones)) merged.flashedPhones = [];
       if (typeof merged.sfxEnabled !== 'boolean') merged.sfxEnabled = true;
       if (typeof merged.voiceEnabled !== 'boolean') merged.voiceEnabled = true;
+      if (typeof merged.raidsWon !== 'number') merged.raidsWon = 0;
+      if (typeof merged.raidsLost !== 'number') merged.raidsLost = 0;
+      if (typeof merged.lastRaidDay !== 'number') merged.lastRaidDay = 0;
       Object.values(merged.chats).forEach(c => {
         if (typeof c.waiting !== 'boolean') c.waiting = false;
       });
@@ -652,14 +680,85 @@ function showPush(icon, title, text, targetApp, silent = false) {
 function onPushClick() {
   SFX.click();
   document.getElementById('push-banner').classList.add('hidden');
-  if (pushTargetApp) {
-    openPhone(pushTargetApp);
+  if (Room3D.isFightActive()) return;
+  if (pushTargetApp) openPhone(pushTargetApp);
+}
+
+// ==================== ЕЖЕДНЕВНЫЙ ВИЗИТ КОЛЛЕКТОРОВ ====================
+
+function startDailyCollectorRaid() {
+  if (Room3D.isFightActive()) return;
+  if (flashGame) return; // Не прерываем прошивку 16:00 по Пекину
+  if (getTotalDebt() <= 0) return;
+
+  // Сбрасываем входящий звонок и закрываем телефон/ПК, чтобы Олег сразу дрался в 3D
+  if (!document.getElementById('call-overlay').classList.contains('hidden')) {
+    SFX.stopRingtone();
+    document.getElementById('call-overlay').classList.add('hidden');
+    currentCall = null;
   }
+  if (phoneOpen) {
+    closePhone();
+  }
+
+  state.lastRaidDay = state.day;
+  saveState();
+
+  const f = COLLECTOR_FIGHTERS[(state.day - 1) % COLLECTOR_FIGHTERS.length];
+  const dayScale = Math.min(state.day - 1, 15);
+  const hp = f.baseHp + dayScale * 15;
+  const dmg = f.baseDmg + Math.floor(dayScale * 1.2);
+  const reward = 4000 + state.day * 1500;
+
+  SFX.knock();
+  showPush('🥊', `День ${state.day}: ПРИШЛИ КОЛЛЕКТОРЫ!`, `${f.name} ворвался в квартиру! Отбивайся!`, null, true);
+  speakVoice('collector', f.shout);
+
+  Room3D.startFight({
+    name: f.name,
+    hp: hp,
+    dmg: dmg,
+    speed: f.speed,
+    color: f.color,
+    reward: reward
+  });
+}
+
+function onCollectorFightWin(enemyName, reward) {
+  SFX.win();
+  state.raidsWon += 1;
+  state.stress = Math.max(0, state.stress - 15);
+  addMoney(reward, `Трофей после боя (${enemyName})`);
+  saveState();
+  updateHomeUI();
+
+  showPush('🏆', 'КОЛЛЕКТОР ПОВЕРЖЕН!', `Олег выкинул ${enemyName} за дверь и нашёл ${fmt(reward)}!`, null, true);
+  speakVoice('collector', 'Ай, всё, всё, ухожу! Завтра с бригадой вернусь!');
+}
+
+function onCollectorFightLose(enemyName) {
+  SFX.brick();
+  state.raidsLost += 1;
+  state.stress = Math.min(100, state.stress + 25);
+
+  const fine = Math.min(Math.floor(state.money * 0.15), 25000);
+  if (fine > 0) {
+    addMoney(-fine, `Отобрал ${enemyName}`);
+    showPush('🤕', 'ОЛЕГ ПРОИГРАЛ БОЙ', `${enemyName} забрал ${fmt(fine)} и ушёл до завтра.`, null, true);
+  } else {
+    state.loans[0].amount += 5000;
+    showPush('🤕', 'ОЛЕГ ПРОИГРАЛ БОЙ', `Денег не было — ${enemyName} накинул +5 000 ₽ штрафа к микрозайму!`, null, true);
+  }
+
+  speakVoice('collector', 'Ха-ха! Получил? Завтра снова зайдём, готовь деньги!');
+  saveState();
+  updateHomeUI();
 }
 
 // ==================== ВЗАИМОДЕЙСТВИЕ В 3D КОМНАТЕ ====================
 
 function openPhone(targetApp = null, isPc = false) {
+  if (Room3D.isFightActive()) return;
   SFX.click();
   phoneOpen = true;
   pcMode = isPc;
@@ -695,6 +794,7 @@ function closePhone() {
 }
 
 function onRoomInteract() {
+  if (Room3D.isFightActive()) return;
   const st = Room3D.getStation();
   if (!st) return;
 
@@ -715,27 +815,23 @@ function onRoomInteract() {
     saveState();
     updateHomeUI();
     showPush('🛋️', 'Отдых на диване', 'Олег повалялся часок! Стресс снижен на 20%.', null, true);
-    speakVoice('system', 'Эх, хорошо на диване! Надеюсь Игорь его не заберёт.');
+    speakVoice('system', 'Эх, хорошо на диване! Надеюсь коллекторы его не заберут.');
   } else if (st === 'door') {
+    if (getTotalDebt() > 0 && state.lastRaidDay < state.day) {
+      startDailyCollectorRaid();
+      return;
+    }
     SFX.click();
     const debt = getTotalDebt();
-    const lines = debt > 0
-      ? [
-          'В глазке никого... но на коврике записка от Коллектора Игоря!',
-          'Кто-то ходит по лестнице! Олег притворился, что его нет дома.',
-          'Снаружи холодно и долги. Лучше обратно за комп вайбкодить!'
-        ]
-      : [
-          'На лестничной клетке тихо и спокойно. Курьер GooFish уже в пути!',
-          'Долгов нет, можно хоть сейчас идти гулять с новым флагманом!'
-        ];
-    const msg = lines[Math.floor(Math.random() * lines.length)];
+    const msg = debt > 0
+      ? 'Сегодня коллекторов уже прогнали. Но завтра они точно придут снова!'
+      : 'На лестничной клетке тихо — все долги закрыты!';
     showPush('🚪', 'Глазок двери', msg, null);
     speakVoice('system', msg);
   }
 }
 
-// ==================== ОБНОВЛЕНИЕ UI (3D HUD + ТЕЛЕФОН) ====================
+// ==================== ОБНОВЛЕНИЕ UI ====================
 
 function updateHomeUI() {
   document.body.className = state.wallpaper;
@@ -744,14 +840,12 @@ function updateHomeUI() {
   const stressVal = Math.max(0, Math.min(100, state.stress)) + '%';
   const phonesStr = state.ownedPhones.length + '/' + PHONES_CATALOG.length;
 
-  // 3D HUD
   document.getElementById('hud-time').textContent = `${timeStr} • День ${state.day}`;
   document.getElementById('hud-balance').textContent = fmt(state.money);
   document.getElementById('hud-debt').textContent = fmt(debt);
   document.getElementById('hud-phones').textContent = phonesStr;
   document.getElementById('hud-stress').textContent = stressVal;
 
-  // Телефон
   document.getElementById('sb-time').textContent = timeStr;
   document.getElementById('sb-day').textContent = 'День ' + state.day;
   document.getElementById('sb-device').textContent = pcMode ? '🖥️ ПК Олега' : state.activePhoneName;
@@ -839,12 +933,12 @@ window.handleAndroidBack = function() {
     declineCall();
     return 'handled';
   }
+  if (Room3D.isFightActive()) {
+    return 'handled';
+  }
   if (phoneOpen) {
-    if (currentApp) {
-      handleBack();
-    } else {
-      closePhone();
-    }
+    if (currentApp) handleBack();
+    else closePhone();
     return 'handled';
   }
   return 'exit';
@@ -928,13 +1022,13 @@ function renderVibeCode(el) {
       const cellsHtml = bugGrid.map((cell, i) => {
         const bg = cell === 'bug' ? '#ef4444' : cell === 'fixed' ? '#10b981' : '#1e293b';
         const icon = cell === 'bug' ? '🐞' : cell === 'fixed' ? '🔧' : '✅';
-        return `<button onclick="tapBugCell(${i})" style="height:54px;border:none;border-radius:12px;background:${bg};font-size:22px;color:#fff;">${icon}</button>`;
+        return `<button onclick="tapBugCell(${i})" style="height:50px;border:none;border-radius:12px;background:${bg};font-size:20px;color:#fff;">${icon}</button>`;
       }).join('');
 
       bugHtml = `
         <div class="bug-alert">
           <div class="card-title">⚠️ Галлюцинация ИИ! (Багов: ${bugsLeft})</div>
-          <div class="card-sub" style="margin-bottom:10px;">Нажми на все красные 🐞, не трогай зелёные ✅!</div>
+          <div class="card-sub" style="margin-bottom:8px;">Нажми на все красные 🐞, не трогай зелёные ✅!</div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
             ${cellsHtml}
           </div>
@@ -1182,8 +1276,6 @@ function sendReply(key, idx) {
   if (r.reward) addMoney(r.reward, 'ОлеГрам: ' + chat.name);
   if (r.stress) state.stress = Math.max(0, Math.min(100, state.stress + r.stress));
 
-  if (r.action === 'block') state.collectorBlockedUntilDay = state.day + 2;
-
   chat.msgs.push({ from: 'in', text: r.reply });
   speakVoice(key, r.reply);
 
@@ -1277,9 +1369,9 @@ function payLoan(id, sum) {
 
   if (getTotalDebt() === 0) {
     SFX.win();
-    showPush('🎉', 'ВСЕ КРЕДИТЫ ЗАКРЫТЫ!', 'Олег полностью свободен от долгов!', 'bank');
-    speakVoice('collector', 'Олег, ты реально закрыл все кредиты! Снимаю шляпу, больше не звоним!');
-    state.chats.collector.msgs.push({ from: 'in', text: 'Олег, ты реально закрыл все 7 кредитов! Снимаю шляпу, больше не звоним!' });
+    showPush('🎉', 'ВСЕ КРЕДИТЫ ЗАКРЫТЫ!', 'Коллекторы больше никогда не придут к Олегу!', 'bank');
+    speakVoice('collector', 'Олег, ты реально закрыл все кредиты! Снимаю шляпу, больше не придём!');
+    state.chats.collector.msgs.push({ from: 'in', text: 'Олег, ты реально закрыл все 7 кредитов! Снимаю шляпу, больше не приходим!' });
     state.chats.collector.unread += 1;
   }
   saveState();
@@ -1375,10 +1467,7 @@ function buyPhone(id) {
 function startFlashGame(phoneId) {
   SFX.click();
   stopFlashGame();
-  flashGame = {
-    phoneId: phoneId,
-    sec: 15 * 3600 + 56 * 60
-  };
+  flashGame = { phoneId: phoneId, sec: 15 * 3600 + 56 * 60 };
   renderApp();
 
   flashInterval = setInterval(() => {
@@ -1419,9 +1508,7 @@ function attemptFlash(timeout = false) {
 
   if (caught && p) {
     SFX.win();
-    if (!state.flashedPhones.includes(p.id)) {
-      state.flashedPhones.push(p.id);
-    }
+    if (!state.flashedPhones.includes(p.id)) state.flashedPhones.push(p.id);
     saveState();
     Room3D.syncShelf();
     showPush('⚡', 'Прошивка успешна!', `${p.model} прошит ровно в 16:00 по Пекину! Бонус удвоен (+${p.bonus * 2}%)`, 'shelf');
@@ -1447,15 +1534,15 @@ function renderShelf(el) {
   if (flashGame) {
     const p = PHONES_CATALOG.find(x => x.id === flashGame.phoneId);
     el.innerHTML = `
-      <div class="card" style="text-align:center;padding:20px 14px;">
+      <div class="card" style="text-align:center;padding:16px 14px;">
         <div class="card-title">🇨🇳 Разблокировка загрузчика</div>
         <div class="card-sub">Модель: <strong>${p ? p.model : ''}</strong></div>
-        <div class="card-sub" style="margin-top:6px;">Нажми кнопку ровно когда на часах будет <strong class="accent-text">16:00</strong> по Пекину!</div>
-        <div style="font-size:44px;font-weight:900;font-family:monospace;margin:22px 0;letter-spacing:2px;" id="beijing-clock">
+        <div class="card-sub" style="margin-top:4px;">Нажми кнопку ровно когда на часах будет <strong class="accent-text">16:00</strong> по Пекину!</div>
+        <div style="font-size:40px;font-weight:900;font-family:monospace;margin:16px 0;letter-spacing:2px;" id="beijing-clock">
           ${formatBeijing(flashGame.sec)}
         </div>
-        <div class="card-sub danger-text" style="margin-bottom:16px;">⚠️ Промахнёшься — телефон превратится в кирпич и исчезнет с полки!</div>
-        <button class="btn btn-amber" style="padding:16px;font-size:16px;" onclick="attemptFlash(false)">⚡ ПРОШИТЬ СЕЙЧАС!</button>
+        <div class="card-sub danger-text" style="margin-bottom:12px;">⚠️ Промахнёшься — телефон превратится в кирпич и исчезнет с полки!</div>
+        <button class="btn btn-amber" style="padding:14px;font-size:15px;" onclick="attemptFlash(false)">⚡ ПРОШИТЬ СЕЙЧАС!</button>
       </div>
     `;
     return;
@@ -1471,34 +1558,30 @@ function renderShelf(el) {
 
     el.innerHTML = `
       <div class="card" style="text-align:center">
-        <div class="phone-visual" style="height:170px;margin-bottom:12px;">
+        <div class="phone-visual" style="height:130px;margin-bottom:10px;">
           ${isFlashed ? '<span class="owned-tag" style="background:#38bdf8;color:#082f49;">⚡ Прошит x2</span>' : ''}
-          <div class="phone-body" style="width:76px;height:136px;background:${p.color}">
+          <div class="phone-body" style="width:66px;height:114px;background:${p.color}">
             <div class="cam-module ${p.style}"></div>
           </div>
         </div>
         <div class="phone-brand">${p.brand}</div>
-        <div style="font-size:20px;font-weight:800;margin:4px 0;">${p.model}</div>
-        <div class="card-sub">Процессор: ${p.chip}</div>
-        <div class="card-sub">Фишка: ${p.cam}</div>
-        <div class="phone-bonus" style="margin-top:8px;font-size:13px;">Бонус к вайбкоду: +${actualBonus}% ${isFlashed ? '(Удвоен!)' : ''} • Престиж: +${p.prestige}</div>
+        <div style="font-size:18px;font-weight:800;margin:3px 0;">${p.model}</div>
+        <div class="card-sub">Процессор: ${p.chip} • ${p.cam}</div>
+        <div class="phone-bonus" style="margin-top:6px;font-size:13px;">Бонус к вайбкоду: +${actualBonus}% ${isFlashed ? '(Удвоен!)' : ''} • Престиж: +${p.prestige}</div>
 
         ${p.id === 'px_6' ? `
-          <div class="btn-row" style="margin-top:14px;">
+          <div class="btn-row" style="margin-top:10px;">
             <button class="btn" onclick="playPixel6Meme()">🔊 Похвастаться («У меня Пиксель 6»)</button>
           </div>
         ` : ''}
 
-        <div class="btn-row" style="margin-top:12px;">
+        <div class="btn-row" style="margin-top:10px;">
           <button class="btn ${isMain ? 'btn-ghost' : 'btn-green'}" onclick="equipPhone('${p.id}')">
-            ${isMain ? '✓ Основной телефон Олега' : 'Переехать на этот телефон'}
+            ${isMain ? '✓ Основной телефон' : 'Сделать основным'}
           </button>
-        </div>
-
-        <div class="btn-row">
           ${isFlashed
-            ? `<button class="btn btn-ghost" disabled>⚡ Уже прошит (Global + Root)</button>`
-            : `<button class="btn btn-amber" onclick="startFlashGame('${p.id}')">🔓 Прошить (поймать 16:00 по Пекину)</button>`
+            ? `<button class="btn btn-ghost" disabled>⚡ Прошит</button>`
+            : `<button class="btn btn-amber" onclick="startFlashGame('${p.id}')">🔓 Прошить (16:00 Пекин)</button>`
           }
         </div>
 
@@ -1512,11 +1595,11 @@ function renderShelf(el) {
 
   if (state.ownedPhones.length === 0) {
     el.innerHTML = `
-      <div class="card" style="text-align:center;padding:28px 16px;">
-        <div style="font-size:44px;margin-bottom:10px;">📦</div>
+      <div class="card" style="text-align:center;padding:24px 16px;">
+        <div style="font-size:40px;margin-bottom:8px;">📦</div>
         <div class="card-title">3D-полка в комнате пока пуста</div>
         <div class="card-sub">Купи смартфоны на GooFish — и они появятся на стеллаже прямо в комнате Олега!</div>
-        <div class="btn-row" style="margin-top:14px;">
+        <div class="btn-row" style="margin-top:12px;">
           <button class="btn btn-amber" onclick="openApp('goofish')">Перейти в GooFish</button>
         </div>
       </div>
@@ -1602,7 +1685,7 @@ function renderDialer(el) {
   el.innerHTML = `
     <div class="card">
       <div class="card-title">🛡️ Антиспам-фильтр</div>
-      <div class="card-sub">${state.antiSpam ? 'Активирован! Коллекторы дозваниваются в 2 раза реже.' : 'Блокирует половину звонков от коллекторов.'}</div>
+      <div class="card-sub">${state.antiSpam ? 'Активирован! Звонков от коллекторов в 2 раза меньше.' : 'Блокирует половину звонков от коллекторов.'}</div>
       <div class="btn-row">
         ${state.antiSpam
           ? `<button class="btn btn-ghost" disabled>✓ Подключено</button>`
@@ -1628,13 +1711,13 @@ function buyAntiSpam() {
 }
 
 function triggerIncomingCall() {
-  if (flashGame) return;
+  if (flashGame || Room3D.isFightActive()) return;
   if (!document.getElementById('call-overlay').classList.contains('hidden')) return;
   const debt = getTotalDebt();
 
   let pool = CALL_SCRIPTS.filter(c => {
     if (c.type === 'collector') {
-      if (debt <= 0 || state.day < state.collectorBlockedUntilDay) return false;
+      if (debt <= 0) return false;
       if (state.antiSpam && Math.random() < 0.55) return false;
     }
     return true;
@@ -1714,7 +1797,7 @@ function logCall(name, status, type) {
   if (state.calls.length > 20) state.calls.pop();
 }
 
-// ==================== 7. НАСТРОЙКИ И ОЗВУЧКА ====================
+// ==================== 7. НАСТРОЙКИ И ДОСТИЖЕНИЯ ====================
 
 function toggleSfx() {
   state.sfxEnabled = !state.sfxEnabled;
@@ -1742,11 +1825,11 @@ function renderSettings(el) {
 
   const achs = [
     { title: 'Первый заказ', done: state.ordersDone >= 1 },
-    { title: '10 заказов на вайбкодинге', done: state.ordersDone >= 10 },
+    { title: 'Побил коллектора в квартире!', done: state.raidsWon >= 1 },
+    { title: 'Гроза МФО (5 побед над коллекторами)', done: state.raidsWon >= 5 },
     { title: 'Первый смартфон на 3D-полке', done: state.ownedPhones.length >= 1 },
     { title: 'Поймал 16:00 по Пекину (прошил телефон)', done: state.flashedPhones.length >= 1 },
     { title: 'Коллекционер (10 телефонов)', done: state.ownedPhones.length >= 10 },
-    { title: 'Магнат Полки (25 телефонов)', done: state.ownedPhones.length >= 25 },
     { title: `Собрал все ${PHONES_CATALOG.length} смартфонов!`, done: state.ownedPhones.length >= PHONES_CATALOG.length },
     { title: 'Миллионер Олег', done: state.totalEarned >= 1000000 },
     { title: 'Закрыл все 7 кредитов!', done: getTotalDebt() === 0 }
@@ -1759,21 +1842,17 @@ function renderSettings(el) {
         <button class="btn ${state.sfxEnabled ? 'btn-green' : 'btn-ghost'}" onclick="toggleSfx()">
           ${state.sfxEnabled ? '🔊 Звуки: ВКЛ' : '🔇 Звуки: ВЫКЛ'}
         </button>
-      </div>
-      <div class="btn-row">
         <button class="btn ${state.voiceEnabled ? 'btn-green' : 'btn-ghost'}" onclick="toggleVoice()">
-          ${state.voiceEnabled ? '🗣️ Голоса (TTS): ВКЛ' : '🔇 Голоса (TTS): ВЫКЛ'}
+          ${state.voiceEnabled ? '🗣️ Голоса: ВКЛ' : '🔇 Голоса: ВЫКЛ'}
         </button>
       </div>
     </div>
 
     <div class="card">
       <div class="card-title">📊 Профиль Олега</div>
-      <div class="card-sub">Ранг: <strong class="accent-text">${getRank()}</strong></div>
-      <div class="card-sub">Телефон: <strong>${state.activePhoneName}</strong></div>
-      <div class="card-sub">Прожито дней: <strong>${state.day}</strong> • Заказов сдано: <strong>${state.ordersDone}</strong></div>
-      <div class="card-sub">Всего заработано: <strong class="accent-text">${fmt(state.totalEarned)}</strong></div>
-      <div class="card-sub">Выплачено долгов: <strong>${fmt(state.totalPaidDebt)}</strong></div>
+      <div class="card-sub">Ранг: <strong class="accent-text">${getRank()}</strong> • Прожито дней: <strong>${state.day}</strong></div>
+      <div class="card-sub">Побед над коллекторами: <strong class="accent-text">${state.raidsWon}</strong> • Поражений: <strong class="danger-text">${state.raidsLost}</strong></div>
+      <div class="card-sub">Всего заработано: <strong class="accent-text">${fmt(state.totalEarned)}</strong> • Долгов выплачено: <strong>${fmt(state.totalPaidDebt)}</strong></div>
       <div class="card-sub">Смартфонов: <strong>${state.ownedPhones.length} / ${PHONES_CATALOG.length}</strong> • Прошито: <strong>${state.flashedPhones.length}</strong></div>
     </div>
 
@@ -1810,6 +1889,7 @@ function resetGame() {
   if (!confirm('Точно сбросить весь прогресс Олега?')) return;
   stopVoice();
   SFX.stopRingtone();
+  Room3D.cancelFight();
   localStorage.removeItem('olegos_save_v2');
   state = JSON.parse(JSON.stringify(DEFAULT_STATE));
   activeOrder = null;
@@ -1821,6 +1901,9 @@ function resetGame() {
 // ==================== ИГРОВОЙ ЦИКЛ ====================
 
 setInterval(() => {
+  // Во время драки игровое время ставится на паузу
+  if (Room3D.isFightActive()) return;
+
   state.minute += 15;
   if (state.minute >= 60) {
     state.minute = 0;
@@ -1839,9 +1922,15 @@ setInterval(() => {
     state.totalEarned += state.passiveIncome;
   }
 
-  if (Math.random() < 0.055) {
+  // Каждый день в 10:00 (или позже, если не приходили) врываются коллекторы!
+  if (getTotalDebt() > 0 && state.lastRaidDay < state.day && state.hour >= 10 && !flashGame) {
+    startDailyCollectorRaid();
+    return;
+  }
+
+  if (Math.random() < 0.05) {
     triggerIncomingCall();
-  } else if (Math.random() < 0.09) {
+  } else if (Math.random() < 0.08) {
     triggerRandomMessage();
   }
 
@@ -1860,7 +1949,7 @@ function onNewDay() {
   });
 
   if (addedInterest > 0) {
-    showPush('🏦', `День ${state.day}: начислены проценты`, `По кредитам накапало +${fmt(addedInterest)}`, 'bank');
+    showPush('🏦', `День ${state.day}: начислены проценты`, `По кредитам накапало +${fmt(addedInterest)}. Жди коллекторов!`, 'bank');
   } else {
     showPush('☀️', `Наступил День ${state.day}`, 'Долгов нет — заполняй 3D-полку флагманами!', 'goofish');
   }
@@ -1869,7 +1958,7 @@ function onNewDay() {
 function triggerRandomMessage() {
   const keys = Object.keys(state.chats);
   const key = keys[Math.floor(Math.random() * keys.length)];
-  if (key === 'collector' && (getTotalDebt() <= 0 || state.day < state.collectorBlockedUntilDay)) return;
+  if (key === 'collector' && getTotalDebt() <= 0) return;
 
   const chat = state.chats[key];
   const pool = DIALOG_POOLS[key];
