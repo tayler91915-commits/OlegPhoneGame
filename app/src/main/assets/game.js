@@ -1,7 +1,8 @@
-// ==================== ЗВУКОВОЙ ДВИЖОК (SFX + ГОЛОС TTS + АССЕТЫ) ====================
+// ==================== ЗВУКОВОЙ ДВИЖОК (SFX + 8-БИТ ГОЛОСА + АССЕТЫ) ====================
 
 let audioCtx = null;
 let ringtoneTimer = null;
+let voiceTimers = [];
 
 function getAudioCtx() {
   if (!audioCtx) {
@@ -66,7 +67,6 @@ const SFX = {
     playTone(210, 0.2, 'sawtooth', 0.14, 0.16);
     playTone(110, 0.4, 'sawtooth', 0.15, 0.36);
   },
-  // Боевые звуки
   knock() {
     playTone(110, 0.1, 'triangle', 0.22, 0);
     playTone(95, 0.1, 'triangle', 0.22, 0.18);
@@ -107,51 +107,177 @@ const SFX = {
   }
 };
 
-const VOICE_PROFILES = {
-  collector: { pitch: 0.72, rate: 1.08 },
-  mama:      { pitch: 1.28, rate: 0.96 },
-  wife:      { pitch: 1.35, rate: 1.06 },
-  dad:       { pitch: 0.78, rate: 0.92 },
-  dimon:     { pitch: 1.02, rate: 1.15 },
-  artur:     { pitch: 0.92, rate: 1.05 },
-  family:    { pitch: 1.28, rate: 0.96 },
-  friend:    { pitch: 1.02, rate: 1.15 },
-  work:      { pitch: 0.92, rate: 1.05 },
-  system:    { pitch: 1.0,  rate: 1.05 }
+// Характерные 8-битные голоса для каждого персонажа
+const VOICE_8BIT_PROFILES = {
+  // Грубый низкий рычащий голос коллекторов
+  collector: {
+    wave: 'sawtooth',
+    baseFreq: 112,
+    range: 42,
+    stepMs: 92,
+    dur: 0.072,
+    slide: -24,
+    filterHz: 680,
+    vol: 0.12
+  },
+  // Мягкий, тёплый, певучий голос Мамы
+  mama: {
+    wave: 'triangle',
+    baseFreq: 455,
+    range: 110,
+    stepMs: 78,
+    dur: 0.064,
+    slide: 30,
+    filterHz: 2400,
+    vol: 0.13
+  },
+  // Высокий, быстрый, эмоциональный голос Жены Лены
+  wife: {
+    wave: 'square',
+    baseFreq: 540,
+    range: 195,
+    stepMs: 58,
+    dur: 0.048,
+    slide: 48,
+    filterHz: 2600,
+    vol: 0.085
+  },
+  // Глубокий, неспешный, хрипловатый бас Бати
+  dad: {
+    wave: 'square',
+    baseFreq: 158,
+    range: 36,
+    stepMs: 108,
+    dur: 0.082,
+    slide: -14,
+    filterHz: 760,
+    vol: 0.1
+  },
+  // Шустрый, прыгающий, весёлый голос Димона
+  dimon: {
+    wave: 'square',
+    baseFreq: 310,
+    range: 155,
+    stepMs: 54,
+    dur: 0.044,
+    slide: 22,
+    filterHz: 1900,
+    vol: 0.09
+  },
+  // Чёткий, деловой, ровный голос Заказчика Артура
+  artur: {
+    wave: 'triangle',
+    baseFreq: 255,
+    range: 65,
+    stepMs: 68,
+    dur: 0.052,
+    slide: -8,
+    filterHz: 1500,
+    vol: 0.12
+  },
+  // Системный чиптюн-голос Олега / ОлегOS
+  system: {
+    wave: 'square',
+    baseFreq: 370,
+    range: 90,
+    stepMs: 60,
+    dur: 0.046,
+    slide: 12,
+    filterHz: 1800,
+    vol: 0.085
+  }
 };
 
-function cleanForSpeech(text) {
-  return String(text)
-    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
-    .replace(/₽/g, ' рублей')
-    .trim();
+VOICE_8BIT_PROFILES.family = VOICE_8BIT_PROFILES.mama;
+VOICE_8BIT_PROFILES.friend = VOICE_8BIT_PROFILES.dimon;
+VOICE_8BIT_PROFILES.work = VOICE_8BIT_PROFILES.artur;
+
+function stopVoice() {
+  for (let i = 0; i < voiceTimers.length; i++) {
+    clearTimeout(voiceTimers[i]);
+  }
+  voiceTimers = [];
+  if (window.AndroidTTS && typeof window.AndroidTTS.stop === 'function') {
+    window.AndroidTTS.stop();
+  }
+}
+
+function play8BitSyllable(prof, seed, isAccent) {
+  if (!state || !state.voiceEnabled) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+
+  // Квантованный 8-битный шаг по высоте на основе символа текста
+  const steps = 6;
+  const stepIdx = Math.abs(seed) % steps;
+  const jitter = (Math.random() - 0.5) * 14;
+  const startFreq = Math.max(65, prof.baseFreq + (stepIdx / (steps - 1)) * prof.range + (isAccent ? 35 : 0) + jitter);
+  const endFreq = Math.max(55, startFreq + prof.slide);
+
+  osc.type = prof.wave;
+  osc.frequency.setValueAtTime(startFreq, now);
+  osc.frequency.exponentialRampToValueAtTime(endFreq, now + prof.dur);
+
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(prof.filterHz, now);
+
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(prof.vol, now + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + prof.dur);
+
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(now);
+  osc.stop(now + prof.dur + 0.01);
 }
 
 function speakVoice(who, text) {
   if (!state || !state.voiceEnabled) return;
-  const clean = cleanForSpeech(text);
-  if (!clean) return;
-  const prof = VOICE_PROFILES[who] || VOICE_PROFILES.system;
+  stopVoice();
 
-  if (window.AndroidTTS && typeof window.AndroidTTS.speak === 'function') {
-    window.AndroidTTS.speak(clean, prof.pitch, prof.rate);
-  } else if ('speechSynthesis' in window) {
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(clean);
-      u.lang = 'ru-RU';
-      u.pitch = prof.pitch;
-      u.rate = prof.rate;
-      window.speechSynthesis.speak(u);
-    } catch (e) {}
-  }
-}
+  const prof = VOICE_8BIT_PROFILES[who] || VOICE_8BIT_PROFILES.system;
+  const raw = String(text || 'бип буп')
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+    .trim();
 
-function stopVoice() {
-  if (window.AndroidTTS && typeof window.AndroidTTS.stop === 'function') {
-    window.AndroidTTS.stop();
-  } else if ('speechSynthesis' in window) {
-    try { window.speechSynthesis.cancel(); } catch (e) {}
+  if (!raw) return;
+
+  // Генерируем 7..18 характерных 8-битных слогов с паузами на пробелах и знаках препинания
+  const maxBlips = Math.min(18, Math.max(7, Math.floor(raw.length / 3)));
+  let tMs = 0;
+  let blips = 0;
+
+  for (let i = 0; i < raw.length && blips < maxBlips; i++) {
+    const ch = raw[i];
+    if (ch === ' ') {
+      tMs += Math.floor(prof.stepMs * 0.45);
+      continue;
+    }
+    if (ch === ',' || ch === '.' || ch === '!' || ch === '?') {
+      tMs += Math.floor(prof.stepMs * 1.1);
+      continue;
+    }
+    // Пропускаем часть букв, чтобы звучало именно как слоги речи
+    if (i % 2 === 1 && blips > 0) continue;
+
+    const code = ch.charCodeAt(0) + i * 7;
+    const isAccent = raw[i + 1] === '!' || raw[i + 1] === '?' || ch === ch.toUpperCase();
+    const delay = tMs;
+
+    const tid = setTimeout(() => {
+      play8BitSyllable(prof, code, isAccent);
+    }, delay);
+    voiceTimers.push(tid);
+
+    blips++;
+    tMs += prof.stepMs + (code % 3) * 10;
   }
 }
 
@@ -166,19 +292,59 @@ function playPixel6Meme() {
   }
   try {
     const audio = new Audio('pixel6.mp4');
-    audio.play().catch(() => speakVoice('system', 'У меня Пиксель шесть!'));
+    audio.play().catch(() => speakVoice('system', 'Пиксель шесть!'));
   } catch (e) {
-    speakVoice('system', 'У меня Пиксель шесть!');
+    speakVoice('system', 'Пиксель шесть!');
   }
 }
 
 // ==================== КОЛЛЕКТОРЫ ДЛЯ ЕЖЕДНЕВНЫХ ДРАК ====================
 
 const COLLECTOR_FIGHTERS = [
-  { name: '🤬 Коллектор Игорь', baseHp: 90, baseDmg: 12, speed: 1.55, color: 0x1e293b, shout: 'Олег! Открывай, я за твоим диваном пришёл!' },
-  { name: '💪 Славик «Вышибала»', baseHp: 115, baseDmg: 15, speed: 1.65, color: 0x7f1d1d, shout: 'Ну привет, программист! Гони деньги за микрозайм!' },
-  { name: '🕶️ Арсен из МФО', baseHp: 130, baseDmg: 17, speed: 1.8, color: 0x3b0764, shout: 'Я видел твои телефоны на полке! Сейчас заберём!' },
-  { name: '👹 Бригадир Вован', baseHp: 155, baseDmg: 20, speed: 1.75, color: 0x064e3b, shout: 'Просрочка по кредитам, Олег! Получай по полной!' }
+  {
+    name: '🤬 Коллектор Игорь',
+    baseHp: 90,
+    baseDmg: 12,
+    speed: 1.55,
+    color: 0x1e293b,
+    accentColor: 0xef4444,
+    hatType: 'beanie',
+    archetype: 'brawler',
+    shout: 'Эй Олег открывай!'
+  },
+  {
+    name: '💪 Славик «Вышибала»',
+    baseHp: 118,
+    baseDmg: 15,
+    speed: 1.65,
+    color: 0x7f1d1d,
+    accentColor: 0xf59e0b,
+    hatType: 'bald',
+    archetype: 'tank',
+    shout: 'Гони деньги за микрозайм!'
+  },
+  {
+    name: '🕶️ Арсен из МФО',
+    baseHp: 132,
+    baseDmg: 17,
+    speed: 1.82,
+    color: 0x3b0764,
+    accentColor: 0xa855f7,
+    hatType: 'cap',
+    archetype: 'fast',
+    shout: 'Забираем телефоны с полки!'
+  },
+  {
+    name: '👹 Бригадир Вован',
+    baseHp: 160,
+    baseDmg: 20,
+    speed: 1.75,
+    color: 0x064e3b,
+    accentColor: 0xfbbf24,
+    hatType: 'ushanka',
+    archetype: 'boss',
+    shout: 'Просрочка по кредитам!'
+  }
 ];
 
 // ==================== КАТАЛОГ ТЕЛЕФОНОВ (51 МОДЕЛЬ) ====================
@@ -308,7 +474,7 @@ const RANKS = [
   { min: 15000000, title: 'Бог Вайбкодинга' }
 ];
 
-// ==================== ДИНАМИЧЕСКИЕ РЕПЛИКИ ====================
+// ==================== ДИАЛОГИ В ОЛЕГРАМ ====================
 
 const DIALOG_POOLS = {
   mama: [
@@ -688,10 +854,9 @@ function onPushClick() {
 
 function startDailyCollectorRaid() {
   if (Room3D.isFightActive()) return;
-  if (flashGame) return; // Не прерываем прошивку 16:00 по Пекину
+  if (flashGame) return;
   if (getTotalDebt() <= 0) return;
 
-  // Сбрасываем входящий звонок и закрываем телефон/ПК, чтобы Олег сразу дрался в 3D
   if (!document.getElementById('call-overlay').classList.contains('hidden')) {
     SFX.stopRingtone();
     document.getElementById('call-overlay').classList.add('hidden');
@@ -720,6 +885,9 @@ function startDailyCollectorRaid() {
     dmg: dmg,
     speed: f.speed,
     color: f.color,
+    accentColor: f.accentColor,
+    hatType: f.hatType,
+    archetype: f.archetype,
     reward: reward
   });
 }
@@ -733,7 +901,7 @@ function onCollectorFightWin(enemyName, reward) {
   updateHomeUI();
 
   showPush('🏆', 'КОЛЛЕКТОР ПОВЕРЖЕН!', `Олег выкинул ${enemyName} за дверь и нашёл ${fmt(reward)}!`, null, true);
-  speakVoice('collector', 'Ай, всё, всё, ухожу! Завтра с бригадой вернусь!');
+  speakVoice('collector', 'Ай, всё, ухожу!');
 }
 
 function onCollectorFightLose(enemyName) {
@@ -750,7 +918,7 @@ function onCollectorFightLose(enemyName) {
     showPush('🤕', 'ОЛЕГ ПРОИГРАЛ БОЙ', `Денег не было — ${enemyName} накинул +5 000 ₽ штрафа к микрозайму!`, null, true);
   }
 
-  speakVoice('collector', 'Ха-ха! Получил? Завтра снова зайдём, готовь деньги!');
+  speakVoice('collector', 'Ха-ха! Завтра снова зайдём!');
   saveState();
   updateHomeUI();
 }
@@ -815,7 +983,7 @@ function onRoomInteract() {
     saveState();
     updateHomeUI();
     showPush('🛋️', 'Отдых на диване', 'Олег повалялся часок! Стресс снижен на 20%.', null, true);
-    speakVoice('system', 'Эх, хорошо на диване! Надеюсь коллекторы его не заберут.');
+    speakVoice('system', 'Хорошо отдохнул!');
   } else if (st === 'door') {
     if (getTotalDebt() > 0 && state.lastRaidDay < state.day) {
       startDailyCollectorRaid();
@@ -901,6 +1069,7 @@ function openApp(appId) {
 function goHome() {
   SFX.click();
   stopFlashGame();
+  stopVoice();
   if (pcMode) {
     closePhone();
     return;
@@ -913,6 +1082,7 @@ function goHome() {
 
 function handleBack() {
   SFX.click();
+  stopVoice();
   if (flashGame) {
     stopFlashGame();
     renderApp();
@@ -1151,7 +1321,7 @@ function tapVibeCode() {
       state.vibeXp = 0;
       SFX.win();
       showPush('💻', 'Новый уровень!', `Олег прокачал Вайбкодинг до Lv.${state.vibeLvl}!`, 'vibecode');
-      speakVoice('system', `Новый уровень! Вайбкодинг прокачан до ${state.vibeLvl} уровня!`);
+      speakVoice('system', 'Новый уровень!');
     } else {
       showPush('💸', 'Заказ сдан!', `На карту пришло ${fmt(reward)}`, 'bank');
     }
@@ -1370,7 +1540,7 @@ function payLoan(id, sum) {
   if (getTotalDebt() === 0) {
     SFX.win();
     showPush('🎉', 'ВСЕ КРЕДИТЫ ЗАКРЫТЫ!', 'Коллекторы больше никогда не придут к Олегу!', 'bank');
-    speakVoice('collector', 'Олег, ты реально закрыл все кредиты! Снимаю шляпу, больше не придём!');
+    speakVoice('collector', 'Все кредиты закрыты, больше не придём!');
     state.chats.collector.msgs.push({ from: 'in', text: 'Олег, ты реально закрыл все 7 кредитов! Снимаю шляпу, больше не приходим!' });
     state.chats.collector.unread += 1;
   }
@@ -1512,7 +1682,7 @@ function attemptFlash(timeout = false) {
     saveState();
     Room3D.syncShelf();
     showPush('⚡', 'Прошивка успешна!', `${p.model} прошит ровно в 16:00 по Пекину! Бонус удвоен (+${p.bonus * 2}%)`, 'shelf');
-    speakVoice('system', 'Успех! Загрузчик разблокирован ровно в шестнадцать ноль ноль по Пекину!');
+    speakVoice('system', 'Прошивка успешна!');
     renderApp();
   } else if (p) {
     SFX.brick();
@@ -1525,7 +1695,7 @@ function attemptFlash(timeout = false) {
     Room3D.syncShelf();
     updateHomeUI();
     showPush('💀', 'КИРПИЧ!', `Не попал в 16:00 по Пекину! ${p.model} окирпичился и исчез с полки!`, 'goofish');
-    speakVoice('system', 'Ой-ой! Кирпич! Телефон сгорел и исчез с полки!');
+    speakVoice('system', 'Кирпич!');
     renderApp();
   }
 }
@@ -1809,7 +1979,7 @@ function toggleSfx() {
 function toggleVoice() {
   state.voiceEnabled = !state.voiceEnabled;
   saveState();
-  if (state.voiceEnabled) speakVoice('system', 'Озвучка Олег О С включена!');
+  if (state.voiceEnabled) speakVoice('system', 'Восемь бит включено!');
   else stopVoice();
   renderApp();
 }
@@ -1830,6 +2000,7 @@ function renderSettings(el) {
     { title: 'Первый смартфон на 3D-полке', done: state.ownedPhones.length >= 1 },
     { title: 'Поймал 16:00 по Пекину (прошил телефон)', done: state.flashedPhones.length >= 1 },
     { title: 'Коллекционер (10 телефонов)', done: state.ownedPhones.length >= 10 },
+    { title: 'Магнат Полки (25 телефонов)', done: state.ownedPhones.length >= 25 },
     { title: `Собрал все ${PHONES_CATALOG.length} смартфонов!`, done: state.ownedPhones.length >= PHONES_CATALOG.length },
     { title: 'Миллионер Олег', done: state.totalEarned >= 1000000 },
     { title: 'Закрыл все 7 кредитов!', done: getTotalDebt() === 0 }
@@ -1837,13 +2008,13 @@ function renderSettings(el) {
 
   el.innerHTML = `
     <div class="card">
-      <div class="card-title">🔊 Звук и Озвучка</div>
+      <div class="card-title">🔊 Звук и 8-битные голоса</div>
       <div class="btn-row">
         <button class="btn ${state.sfxEnabled ? 'btn-green' : 'btn-ghost'}" onclick="toggleSfx()">
           ${state.sfxEnabled ? '🔊 Звуки: ВКЛ' : '🔇 Звуки: ВЫКЛ'}
         </button>
         <button class="btn ${state.voiceEnabled ? 'btn-green' : 'btn-ghost'}" onclick="toggleVoice()">
-          ${state.voiceEnabled ? '🗣️ Голоса: ВКЛ' : '🔇 Голоса: ВЫКЛ'}
+          ${state.voiceEnabled ? '🗣️ 8-бит голоса: ВКЛ' : '🔇 8-бит голоса: ВЫКЛ'}
         </button>
       </div>
     </div>
@@ -1901,7 +2072,6 @@ function resetGame() {
 // ==================== ИГРОВОЙ ЦИКЛ ====================
 
 setInterval(() => {
-  // Во время драки игровое время ставится на паузу
   if (Room3D.isFightActive()) return;
 
   state.minute += 15;
@@ -1922,7 +2092,6 @@ setInterval(() => {
     state.totalEarned += state.passiveIncome;
   }
 
-  // Каждый день в 10:00 (или позже, если не приходили) врываются коллекторы!
   if (getTotalDebt() > 0 && state.lastRaidDay < state.day && state.hour >= 10 && !flashGame) {
     startDailyCollectorRaid();
     return;
