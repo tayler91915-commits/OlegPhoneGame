@@ -33,6 +33,17 @@ html, body {
   touch-action: none;
 }
 
+#damage-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(239, 68, 68, 0) 40%, rgba(239, 68, 68, 0.72) 100%);
+  opacity: 0;
+  transition: opacity 0.14s;
+  z-index: 18;
+}
+#damage-flash.show { opacity: 1; }
+
 #hud-top {
   position: absolute;
   top: 10px;
@@ -87,10 +98,13 @@ html, body {
   z-index: 10;
   transition: transform 0.15s, background 0.15s;
 }
-
 #crosshair.active {
   transform: translate(-50%, -50%) scale(1.7);
   background: #38bdf8;
+}
+#crosshair.combat {
+  transform: translate(-50%, -50%) scale(1.6);
+  background: #ef4444;
 }
 
 #hud-hint {
@@ -106,6 +120,125 @@ html, body {
   white-space: nowrap;
   pointer-events: none;
   z-index: 10;
+}
+
+/* ==================== HUD ДРАКИ С КОЛЛЕКТОРАМИ ==================== */
+
+#fight-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.fight-top-bars {
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92%, 520px);
+  display: flex;
+  gap: 12px;
+}
+
+.hp-box {
+  flex: 1;
+  background: rgba(10, 15, 28, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  padding: 7px 10px;
+  backdrop-filter: blur(10px);
+}
+.enemy-hp-box { border-color: rgba(239, 68, 68, 0.65); }
+
+.hp-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 800;
+  margin-bottom: 5px;
+}
+
+.hp-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.hp-fill {
+  height: 100%;
+  transition: width 0.12s;
+}
+.oleg-fill { background: linear-gradient(90deg, #10b981, #34d399); }
+.enemy-fill { background: linear-gradient(90deg, #dc2626, #f97316); }
+
+#fight-warn {
+  position: absolute;
+  top: 118px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(220, 38, 38, 0.94);
+  border: 2px solid #fef08a;
+  color: #fff;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.75);
+  animation: pulseWarn 0.35s infinite alternate;
+}
+@keyframes pulseWarn {
+  from { transform: translateX(-50%) scale(1); }
+  to { transform: translateX(-50%) scale(1.06); }
+}
+
+.fight-controls {
+  position: absolute;
+  bottom: 18px;
+  right: 20px;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.fight-btn {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+  transition: transform 0.08s, opacity 0.15s;
+}
+.fight-btn span { font-size: 24px; line-height: 1; }
+.fight-btn small { font-size: 10px; font-weight: 800; }
+.fight-btn:active { transform: scale(0.9); }
+.fight-btn.cd { opacity: 0.45; }
+
+.btn-punch {
+  width: 82px;
+  height: 82px;
+  background: linear-gradient(145deg, #ef4444, #b91c1c);
+}
+.btn-heavy {
+  background: linear-gradient(145deg, #f59e0b, #c2410c);
+}
+.btn-block {
+  background: linear-gradient(145deg, #0ea5e9, #1d4ed8);
+}
+.btn-block.active-block {
+  border-color: #fef08a;
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.9);
+  transform: scale(1.06);
 }
 
 /* Кнопка взаимодействия внизу по центру */
@@ -137,7 +270,7 @@ html, body {
   left: 20px;
   width: 118px;
   height: 118px;
-  z-index: 15;
+  z-index: 25;
   touch-action: none;
   display: flex;
   align-items: center;
@@ -217,21 +350,18 @@ html, body {
   flex-direction: column;
 }
 
-/* Обои рабочего стола телефона */
 body.wp-1 #phone-root { background: radial-gradient(circle at 20% 20%, #1e3a8a, #0b0f1a 70%); }
 body.wp-2 #phone-root { background: radial-gradient(circle at 80% 15%, #7c2d12, #0f0a14 70%); }
 body.wp-3 #phone-root { background: radial-gradient(circle at 50% 10%, #065f46, #071216 70%); }
 body.wp-4 #phone-root { background: radial-gradient(circle at 25% 80%, #581c87, #090d16 70%); }
 body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 50%, #020617 100%); }
 
-/* Режим монитора ПК */
 #phone-shell.pc-mode #phone-root {
   max-width: 860px;
   border-color: rgba(56, 189, 248, 0.6);
   border-radius: 14px;
 }
 
-/* Статус-бар */
 #status-bar {
   height: 34px;
   padding: 0 12px;
@@ -261,7 +391,6 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   font-weight: 700;
 }
 
-/* Пуш-уведомление */
 #push-banner {
   position: fixed;
   top: 12px;
@@ -290,7 +419,6 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 .push-title { font-size: 13px; font-weight: 700; color: #38bdf8; }
 .push-text { font-size: 12px; color: #e2e8f0; margin-top: 2px; }
 
-/* Главный экран телефона в 2 колонки под горизонталь */
 #home-screen {
   flex: 1;
   display: grid;
@@ -354,7 +482,6 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 .danger-text { color: #fb7185 !important; }
 .accent-text { color: #34d399 !important; }
 
-/* Иконки приложений (4x2 справа) */
 .app-grid {
   grid-area: apps;
   display: grid;
@@ -412,7 +539,6 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   border: 2px solid #0b0f1a;
 }
 
-/* Док (внизу слева) */
 .dock {
   grid-area: dock;
   padding: 8px 10px;
@@ -430,7 +556,6 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 }
 .dock-btn:active { transform: scale(0.9); }
 
-/* Окно приложения */
 #app-window {
   position: absolute;
   top: 34px;
@@ -488,7 +613,6 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   background: rgba(255, 255, 255, 0.35);
 }
 
-/* Карточки и кнопки */
 .card {
   background: #131c31;
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -517,7 +641,6 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 .btn-sm { padding: 7px 10px; font-size: 12px; width: auto; }
 .btn-row { display: flex; gap: 8px; margin-top: 8px; }
 
-/* Вкладки GooFish */
 .tabs {
   display: flex;
   align-items: center;
@@ -547,7 +670,6 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   border-color: #38bdf8;
 }
 
-/* ВайбКод */
 .terminal {
   background: #020617;
   border: 1px solid #1e293b;
@@ -582,7 +704,6 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   margin-top: 6px;
 }
 
-/* Мессенджер */
 .chat-item {
   display: flex;
   align-items: center;
@@ -645,7 +766,6 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   flex-shrink: 0;
 }
 
-/* GooFish и Полка (3-4 колонки на широком экране) */
 .phone-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -705,7 +825,6 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 .phone-price { font-size: 13px; font-weight: 800; color: #fbbf24; }
 .phone-bonus { font-size: 11px; color: #34d399; }
 
-/* Входящий звонок (компактный под горизонталь) */
 #call-overlay {
   position: fixed;
   inset: 0;
