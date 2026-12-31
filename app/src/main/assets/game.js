@@ -32,9 +32,7 @@ function playTone(freq, duration, type = 'sine', vol = 0.12, delay = 0) {
 }
 
 const SFX = {
-  click() {
-    playTone(620, 0.045, 'triangle', 0.08);
-  },
+  click() { playTone(620, 0.045, 'triangle', 0.08); },
   prompt() {
     playTone(440, 0.05, 'square', 0.06, 0);
     playTone(660, 0.07, 'square', 0.06, 0.05);
@@ -55,12 +53,8 @@ const SFX = {
     playTone(720, 0.06, 'triangle', 0.1, 0);
     playTone(1040, 0.08, 'triangle', 0.1, 0.05);
   },
-  error() {
-    playTone(150, 0.18, 'sawtooth', 0.13, 0);
-  },
-  tick(isTarget) {
-    playTone(isTarget ? 1200 : 520, 0.04, 'square', isTarget ? 0.12 : 0.05);
-  },
+  error() { playTone(150, 0.18, 'sawtooth', 0.13, 0); },
+  tick(isTarget) { playTone(isTarget ? 1200 : 520, 0.04, 'square', isTarget ? 0.12 : 0.05); },
   win() {
     playTone(523, 0.1, 'triangle', 0.14, 0);
     playTone(659, 0.1, 'triangle', 0.14, 0.1);
@@ -283,7 +277,7 @@ const RANKS = [
   { min: 15000000, title: 'Бог Вайбкодинга' }
 ];
 
-// ==================== ДИНАМИЧЕСКИЕ РЕПЛИКИ И СЦЕНАРИИ ====================
+// ==================== ДИНАМИЧЕСКИЕ РЕПЛИКИ ====================
 
 const DIALOG_POOLS = {
   mama: [
@@ -316,7 +310,6 @@ const DIALOG_POOLS = {
       ]
     }
   ],
-
   wife: [
     {
       in: 'Олег, опять коллекторы звонили! И только попробуй купить новый телефон, пока долги висят!',
@@ -340,14 +333,13 @@ const DIALOG_POOLS = {
       ]
     },
     {
-      in: 'Зачем тебе столько телефонов на полке?! У тебя их уже больше, чем у меня сумок!',
+      in: 'Зачем тебе столько телефонов на полке?! Весь стеллаж в комнате ими заставил!',
       replies: [
         { text: 'Это инвестиция и буст к доходу! 📈', reply: 'Ох уж эти мужские «инвестиции»... 😂', stress: -5 },
         { text: 'Хочешь, подарю тебе 10 000 ₽ на новую сумку?', reply: 'Вот теперь я полностью поддерживаю твоё хобби! 😍', stress: -15, cost: 10000 }
       ]
     }
   ],
-
   collector: [
     {
       in: 'Олег! По кредитам просрочка! Оплати сегодня или выезжаем описывать твой диван!',
@@ -379,7 +371,6 @@ const DIALOG_POOLS = {
       ]
     }
   ],
-
   dad: [
     {
       in: 'Здорово, хакер. Как там твои нейросети? Гараж сам себя не починит.',
@@ -403,7 +394,6 @@ const DIALOG_POOLS = {
       ]
     }
   ],
-
   dimon: [
     {
       in: 'Здарова, Олег! Есть темка 100% верняк: скинь 5 000 ₽, завтра верну 12 000 ₽!',
@@ -434,7 +424,6 @@ const DIALOG_POOLS = {
       ]
     }
   ],
-
   artur: [
     {
       in: 'Олег, привет! Клиент в восторге от твоего прошлого проекта. Можешь докрутить пару кнопок за премию?',
@@ -464,7 +453,7 @@ const CALL_SCRIPTS = [
   {
     name: 'Коллектор Игорь', avatar: '🤬', type: 'collector',
     lines: [
-      'Алло, Олег! У тебя долг {debt}! Хватит залипать в GooFish, вноси платёж!',
+      'Алло, Олег! У тебя долг {debt}! Хватит ходить по комнате, вноси платёж!',
       'Олег, мы уже под подъездом стоим! Шучу, но проценты сегодня снова вырастут!',
       'Добрый день, это Игорь. Когда планируете закрывать микрозайм? Время тикает!'
     ],
@@ -475,7 +464,7 @@ const CALL_SCRIPTS = [
     name: 'Мама ❤️', avatar: '👩', type: 'family',
     lines: [
       'Олежка, алло! Я просто услышать твой голос. Ты шапку надел? Не перерабатывай там!',
-      'Сынок, ты живой? Весь день в телефоне, хоть позвони маме!'
+      'Сынок, ты живой? Весь день за компом, хоть позвони маме!'
     ],
     btn1: { text: 'Всё хорошо, мам, люблю!', status: 'Поговорил с мамой', stress: -10 },
     btn2: { text: 'Работаю, перезвоню ❤️', status: 'Короткий разговор', stress: -5 }
@@ -483,7 +472,7 @@ const CALL_SCRIPTS = [
   {
     name: 'Друг Димон 🍺', avatar: '😎', type: 'friend',
     lines: [
-      'Алло, Олег! Го в пятницу в баню? Заодно покажешь свои новые телефоны!',
+      'Алло, Олег! Го в пятницу в баню? Заодно покажешь свою полку с телефонами!',
       'Бро, я тут нашёл идеальный промпт, чтобы вообще не работать! Скину в ОлеГрам!'
     ],
     btn1: { text: 'Обязательно, Димон!', status: 'Договорились с Димоном', stress: -8 },
@@ -550,6 +539,8 @@ const DEFAULT_STATE = {
 };
 
 let state = loadState();
+let phoneOpen = false;
+let pcMode = false;
 let currentApp = null;
 let subView = null;
 
@@ -558,7 +549,7 @@ let orderProgress = 0;
 let orderBug = false;
 let bugGrid = [];
 let promptCooldownUntil = 0;
-let codeLog = ['> Добро пожаловать в VibeCode IDE v3.4', '> Выбери заказ и начни промптить!'];
+let codeLog = ['> Добро пожаловать в VibeCode IDE 3D', '> Выбери заказ и начни промптить!'];
 
 let flashGame = null;
 let flashInterval = null;
@@ -661,35 +652,131 @@ function showPush(icon, title, text, targetApp, silent = false) {
 function onPushClick() {
   SFX.click();
   document.getElementById('push-banner').classList.add('hidden');
-  if (pushTargetApp) openApp(pushTargetApp);
+  if (pushTargetApp) {
+    openPhone(pushTargetApp);
+  }
 }
 
-// ==================== ОБНОВЛЕНИЕ ГЛАВНОГО ЭКРАНА ====================
+// ==================== ВЗАИМОДЕЙСТВИЕ В 3D КОМНАТЕ ====================
+
+function openPhone(targetApp = null, isPc = false) {
+  SFX.click();
+  phoneOpen = true;
+  pcMode = isPc;
+  const shell = document.getElementById('phone-shell');
+  shell.classList.remove('hidden');
+  shell.classList.toggle('pc-mode', isPc);
+  Room3D.setPaused(true);
+
+  if (targetApp) {
+    openApp(targetApp);
+  } else {
+    currentApp = null;
+    subView = null;
+    document.getElementById('app-window').classList.add('hidden');
+    updateHomeUI();
+  }
+}
+
+function closePhone() {
+  SFX.click();
+  stopFlashGame();
+  stopVoice();
+  phoneOpen = false;
+  pcMode = false;
+  currentApp = null;
+  subView = null;
+  document.getElementById('app-window').classList.add('hidden');
+  document.getElementById('phone-shell').classList.add('hidden');
+  document.getElementById('phone-shell').classList.remove('pc-mode');
+  Room3D.setPaused(false);
+  Room3D.syncShelf();
+  updateHomeUI();
+}
+
+function onRoomInteract() {
+  const st = Room3D.getStation();
+  if (!st) return;
+
+  if (st === 'pc') {
+    openPhone('vibecode', true);
+  } else if (st === 'shelf') {
+    openPhone('shelf', false);
+  } else if (st === 'sofa') {
+    SFX.win();
+    state.stress = Math.max(0, state.stress - 20);
+    state.hour += 1;
+    if (state.hour >= 24) {
+      state.hour = 8;
+      state.day += 1;
+      onNewDay();
+    }
+    Room3D.updateLighting(state.hour);
+    saveState();
+    updateHomeUI();
+    showPush('🛋️', 'Отдых на диване', 'Олег повалялся часок! Стресс снижен на 20%.', null, true);
+    speakVoice('system', 'Эх, хорошо на диване! Надеюсь Игорь его не заберёт.');
+  } else if (st === 'door') {
+    SFX.click();
+    const debt = getTotalDebt();
+    const lines = debt > 0
+      ? [
+          'В глазке никого... но на коврике записка от Коллектора Игоря!',
+          'Кто-то ходит по лестнице! Олег притворился, что его нет дома.',
+          'Снаружи холодно и долги. Лучше обратно за комп вайбкодить!'
+        ]
+      : [
+          'На лестничной клетке тихо и спокойно. Курьер GooFish уже в пути!',
+          'Долгов нет, можно хоть сейчас идти гулять с новым флагманом!'
+        ];
+    const msg = lines[Math.floor(Math.random() * lines.length)];
+    showPush('🚪', 'Глазок двери', msg, null);
+    speakVoice('system', msg);
+  }
+}
+
+// ==================== ОБНОВЛЕНИЕ UI (3D HUD + ТЕЛЕФОН) ====================
 
 function updateHomeUI() {
   document.body.className = state.wallpaper;
-  document.getElementById('sb-time').textContent =
-    String(state.hour).padStart(2, '0') + ':' + String(state.minute).padStart(2, '0');
+  const timeStr = String(state.hour).padStart(2, '0') + ':' + String(state.minute).padStart(2, '0');
+  const debt = getTotalDebt();
+  const stressVal = Math.max(0, Math.min(100, state.stress)) + '%';
+  const phonesStr = state.ownedPhones.length + '/' + PHONES_CATALOG.length;
+
+  // 3D HUD
+  document.getElementById('hud-time').textContent = `${timeStr} • День ${state.day}`;
+  document.getElementById('hud-balance').textContent = fmt(state.money);
+  document.getElementById('hud-debt').textContent = fmt(debt);
+  document.getElementById('hud-phones').textContent = phonesStr;
+  document.getElementById('hud-stress').textContent = stressVal;
+
+  // Телефон
+  document.getElementById('sb-time').textContent = timeStr;
   document.getElementById('sb-day').textContent = 'День ' + state.day;
-  document.getElementById('sb-device').textContent = state.activePhoneName;
+  document.getElementById('sb-device').textContent = pcMode ? '🖥️ ПК Олега' : state.activePhoneName;
 
   document.getElementById('home-balance').textContent = fmt(state.money);
-  document.getElementById('home-debt').textContent = fmt(getTotalDebt());
-  document.getElementById('home-stress').textContent = Math.max(0, Math.min(100, state.stress)) + '%';
-  document.getElementById('home-phones').textContent = state.ownedPhones.length + '/' + PHONES_CATALOG.length;
+  document.getElementById('home-debt').textContent = fmt(debt);
+  document.getElementById('home-stress').textContent = stressVal;
+  document.getElementById('home-phones').textContent = phonesStr;
   document.getElementById('home-vibe-lvl').textContent = 'Вайб Lv.' + state.vibeLvl;
 
   const unreadTotal = Object.values(state.chats).reduce((s, c) => s + (c.unread || 0), 0);
   const bMsg = document.getElementById('badge-msg');
+  const bHud = document.getElementById('badge-hud-msg');
   if (unreadTotal > 0) {
     bMsg.textContent = unreadTotal;
     bMsg.classList.remove('hidden');
+    bHud.textContent = unreadTotal;
+    bHud.classList.remove('hidden');
   } else {
     bMsg.classList.add('hidden');
+    bHud.classList.add('hidden');
   }
 
   const bBank = document.getElementById('badge-bank');
-  if (getTotalDebt() > 0) bBank.classList.remove('hidden');
+  if (debt > 0) bBank.classList.remove('hidden');
   else bBank.classList.add('hidden');
 
   if (currentApp) {
@@ -697,7 +784,7 @@ function updateHomeUI() {
   }
 }
 
-// ==================== НАВИГАЦИЯ ====================
+// ==================== НАВИГАЦИЯ ВНУТРИ ТЕЛЕФОНА ====================
 
 function stopFlashGame() {
   if (flashInterval) {
@@ -720,7 +807,10 @@ function openApp(appId) {
 function goHome() {
   SFX.click();
   stopFlashGame();
-  stopVoice();
+  if (pcMode) {
+    closePhone();
+    return;
+  }
   currentApp = null;
   subView = null;
   document.getElementById('app-window').classList.add('hidden');
@@ -737,6 +827,8 @@ function handleBack() {
   if (subView) {
     subView = null;
     renderApp();
+  } else if (pcMode) {
+    closePhone();
   } else {
     goHome();
   }
@@ -747,8 +839,12 @@ window.handleAndroidBack = function() {
     declineCall();
     return 'handled';
   }
-  if (currentApp) {
-    handleBack();
+  if (phoneOpen) {
+    if (currentApp) {
+      handleBack();
+    } else {
+      closePhone();
+    }
     return 'handled';
   }
   return 'exit';
@@ -760,7 +856,7 @@ function renderApp() {
   content.innerHTML = '';
 
   if (currentApp === 'vibecode') {
-    titleEl.textContent = '💻 ВайбКод IDE';
+    titleEl.textContent = pcMode ? '🖥️ ПК • ВайбКод IDE' : '💻 ВайбКод IDE';
     renderVibeCode(content);
   } else if (currentApp === 'messenger') {
     titleEl.textContent = subView ? state.chats[subView].name : '💬 ОлеГрам';
@@ -990,7 +1086,7 @@ function buyUpgrade(id) {
 }
 
 setInterval(() => {
-  if (currentApp === 'vibecode' && activeOrder && !orderBug) {
+  if (phoneOpen && currentApp === 'vibecode' && activeOrder && !orderBug) {
     const btn = document.getElementById('btn-prompt');
     if (!btn) return;
     const cdLeftMs = Math.max(0, promptCooldownUntil - Date.now());
@@ -1006,7 +1102,7 @@ setInterval(() => {
   }
 }, 100);
 
-// ==================== 2. ОЛЕГРАМ (МЕССЕНДЖЕР) ====================
+// ==================== 2. ОЛЕГРАМ ====================
 
 function renderMessenger(el) {
   if (!subView) {
@@ -1086,9 +1182,7 @@ function sendReply(key, idx) {
   if (r.reward) addMoney(r.reward, 'ОлеГрам: ' + chat.name);
   if (r.stress) state.stress = Math.max(0, Math.min(100, state.stress + r.stress));
 
-  if (r.action === 'block') {
-    state.collectorBlockedUntilDay = state.day + 2;
-  }
+  if (r.action === 'block') state.collectorBlockedUntilDay = state.day + 2;
 
   chat.msgs.push({ from: 'in', text: r.reply });
   speakVoice(key, r.reply);
@@ -1209,7 +1303,7 @@ function renderGooFish(el) {
     return `
       <div class="phone-card">
         <div class="phone-visual">
-          ${owned ? '<span class="owned-tag">В полке</span>' : ''}
+          ${owned ? '<span class="owned-tag">На полке</span>' : ''}
           <div class="phone-body" style="background:${p.color}">
             <div class="cam-module ${p.style}"></div>
           </div>
@@ -1220,7 +1314,7 @@ function renderGooFish(el) {
         <div class="phone-bonus">+${p.bonus}% к вайбкоду</div>
         <div class="phone-price">${fmt(p.price)}</div>
         <button class="btn btn-sm ${owned ? 'btn-ghost' : 'btn-amber'}" style="width:100%" onclick="${owned ? `openApp('shelf')` : `buyPhone('${p.id}')`}">
-          ${owned ? 'В Полке' : 'Купить'}
+          ${owned ? 'На полке' : 'Купить'}
         </button>
       </div>
     `;
@@ -1250,18 +1344,19 @@ function buyPhone(id) {
   state.ownedPhones.push(id);
   state.stress = Math.max(0, state.stress - 10);
   addMoney(-p.price, 'GooFish: ' + p.model);
+  Room3D.syncShelf();
 
   if (id === 'px_6') {
     playPixel6Meme();
-    showPush('📱', 'У меня Пиксель 6!', 'Google Pixel 6 добавлен в «Мою Полку» (+7% к доходу)', 'shelf', true);
+    showPush('📱', 'У меня Пиксель 6!', 'Google Pixel 6 появился на 3D-полке в комнате!', 'shelf', true);
     if (getTotalDebt() > 0) {
-      state.chats.wife.msgs.push({ from: 'in', text: 'ОЛЕГ!! Ты реально купил Pixel 6 и теперь ходишь по квартире и орёшь «У меня Пиксель 6»?! 😤' });
+      state.chats.wife.msgs.push({ from: 'in', text: 'ОЛЕГ!! Ты реально купил Pixel 6 и теперь ходишь по комнате и орёшь «У меня Пиксель 6»?! 😤' });
       state.chats.wife.unread += 1;
       state.chats.wife.waiting = false;
     }
   } else {
     SFX.win();
-    showPush('📱', 'Обновка в Полке!', `${p.model} теперь в «Моей Полке» (+${p.bonus}% к доходу)`, 'shelf');
+    showPush('📱', 'Поставлен на 3D-полку!', `${p.model} теперь стоит на стеллаже в комнате (+${p.bonus}%)`, 'shelf');
     if (getTotalDebt() > 0) {
       const wifeLine = `Олег! Ты реально купил ${p.model} при живых кредитах?!`;
       state.chats.wife.msgs.push({ from: 'in', text: wifeLine + ' 😤' });
@@ -1328,6 +1423,7 @@ function attemptFlash(timeout = false) {
       state.flashedPhones.push(p.id);
     }
     saveState();
+    Room3D.syncShelf();
     showPush('⚡', 'Прошивка успешна!', `${p.model} прошит ровно в 16:00 по Пекину! Бонус удвоен (+${p.bonus * 2}%)`, 'shelf');
     speakVoice('system', 'Успех! Загрузчик разблокирован ровно в шестнадцать ноль ноль по Пекину!');
     renderApp();
@@ -1335,12 +1431,11 @@ function attemptFlash(timeout = false) {
     SFX.brick();
     state.ownedPhones = state.ownedPhones.filter(id => id !== p.id);
     state.flashedPhones = state.flashedPhones.filter(id => id !== p.id);
-    if (state.activePhoneName === p.model) {
-      state.activePhoneName = 'Старый Android';
-    }
+    if (state.activePhoneName === p.model) state.activePhoneName = 'Старый Android';
     state.stress = Math.min(100, state.stress + 15);
     subView = null;
     saveState();
+    Room3D.syncShelf();
     updateHomeUI();
     showPush('💀', 'КИРПИЧ!', `Не попал в 16:00 по Пекину! ${p.model} окирпичился и исчез с полки!`, 'goofish');
     speakVoice('system', 'Ой-ой! Кирпич! Телефон сгорел и исчез с полки!');
@@ -1419,8 +1514,8 @@ function renderShelf(el) {
     el.innerHTML = `
       <div class="card" style="text-align:center;padding:28px 16px;">
         <div style="font-size:44px;margin-bottom:10px;">📦</div>
-        <div class="card-title">Полка пока пуста</div>
-        <div class="card-sub">Заработай на вайбкодинге и собери коллекцию из ${PHONES_CATALOG.length} смартфонов в GooFish!</div>
+        <div class="card-title">3D-полка в комнате пока пуста</div>
+        <div class="card-sub">Купи смартфоны на GooFish — и они появятся на стеллаже прямо в комнате Олега!</div>
         <div class="btn-row" style="margin-top:14px;">
           <button class="btn btn-amber" onclick="openApp('goofish')">Перейти в GooFish</button>
         </div>
@@ -1451,7 +1546,7 @@ function renderShelf(el) {
 
   el.innerHTML = `
     <div class="card">
-      <div class="card-title">Коллекция Олега: ${state.ownedPhones.length} / ${PHONES_CATALOG.length}</div>
+      <div class="card-title">3D-полка Олега: ${state.ownedPhones.length} / ${PHONES_CATALOG.length}</div>
       <div class="card-sub">Общий буст к вайбкоду: <strong class="accent-text">+${getPhoneBonusPercent()}%</strong> • Прошито: <strong>${state.flashedPhones.length}</strong></div>
     </div>
     <div class="phone-grid">${cardsHtml}</div>
@@ -1471,6 +1566,7 @@ function equipPhone(id) {
   state.activePhoneName = p.model;
   state.wallpaper = p.wp;
   saveState();
+  Room3D.syncShelf();
   updateHomeUI();
   showPush('✨', 'Новый основной телефон', `Теперь Олег сидит с ${p.model}!`, 'shelf');
   renderApp();
@@ -1486,6 +1582,7 @@ function sellPhone(id) {
   addMoney(sellPrice, 'Продажа: ' + p.model);
   subView = null;
   saveState();
+  Room3D.syncShelf();
   renderApp();
 }
 
@@ -1646,7 +1743,7 @@ function renderSettings(el) {
   const achs = [
     { title: 'Первый заказ', done: state.ordersDone >= 1 },
     { title: '10 заказов на вайбкодинге', done: state.ordersDone >= 10 },
-    { title: 'Первый смартфон с GooFish', done: state.ownedPhones.length >= 1 },
+    { title: 'Первый смартфон на 3D-полке', done: state.ownedPhones.length >= 1 },
     { title: 'Поймал 16:00 по Пекину (прошил телефон)', done: state.flashedPhones.length >= 1 },
     { title: 'Коллекционер (10 телефонов)', done: state.ownedPhones.length >= 10 },
     { title: 'Магнат Полки (25 телефонов)', done: state.ownedPhones.length >= 25 },
@@ -1686,7 +1783,7 @@ function renderSettings(el) {
     </div>
 
     <div class="card">
-      <div class="card-title">🎨 Обои рабочего стола</div>
+      <div class="card-title">🎨 Обои телефона</div>
       <div class="btn-row" style="flex-wrap:wrap">
         ${wps.map(w => `<button class="btn btn-sm ${state.wallpaper === w.id ? '' : 'btn-ghost'}" onclick="setWallpaper('${w.id}')">${w.name}</button>`).join('')}
       </div>
@@ -1717,7 +1814,8 @@ function resetGame() {
   state = JSON.parse(JSON.stringify(DEFAULT_STATE));
   activeOrder = null;
   stopFlashGame();
-  goHome();
+  Room3D.syncShelf();
+  closePhone();
 }
 
 // ==================== ИГРОВОЙ ЦИКЛ ====================
@@ -1727,10 +1825,12 @@ setInterval(() => {
   if (state.minute >= 60) {
     state.minute = 0;
     state.hour += 1;
+    Room3D.updateLighting(state.hour);
   }
   if (state.hour >= 24) {
     state.hour = 8;
     state.day += 1;
+    Room3D.updateLighting(state.hour);
     onNewDay();
   }
 
@@ -1762,7 +1862,7 @@ function onNewDay() {
   if (addedInterest > 0) {
     showPush('🏦', `День ${state.day}: начислены проценты`, `По кредитам накапало +${fmt(addedInterest)}`, 'bank');
   } else {
-    showPush('☀️', `Наступил День ${state.day}`, 'Долгов нет — собирай полную коллекцию GooFish!', 'goofish');
+    showPush('☀️', `Наступил День ${state.day}`, 'Долгов нет — заполняй 3D-полку флагманами!', 'goofish');
   }
 }
 
@@ -1780,8 +1880,12 @@ function triggerRandomMessage() {
   chat.msgs.push({ from: 'in', text: txt });
   chat.unread += 1;
   showPush(chat.avatar, chat.name, txt, 'messenger');
-  if (currentApp === 'messenger') renderApp();
+  if (phoneOpen && currentApp === 'messenger') renderApp();
 }
 
-// Старт
+// ==================== ЗАПУСК ====================
+
+Room3D.init();
+Room3D.syncShelf();
+Room3D.updateLighting(state.hour);
 updateHomeUI();
