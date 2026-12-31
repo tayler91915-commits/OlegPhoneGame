@@ -1,73 +1,353 @@
-// ==================== ДАННЫЕ ИГРЫ ====================
+// ==================== КАТАЛОГ ТЕЛЕФОНОВ (50 МОДЕЛЕЙ) ====================
 
 const PHONES_CATALOG = [
-  // Samsung
-  { id: 'sam_a56', brand: 'Samsung', model: 'Galaxy A56 5G', price: 39000, chip: 'Exynos 1580', cam: '50 МП OIS', bonus: 5, prestige: 10, color: '#38bdf8', style: 'cam-strip', wp: 'wp-1' },
-  { id: 'sam_s24u', brand: 'Samsung', model: 'Galaxy S24 Ultra', price: 95000, chip: 'Snapdragon 8 Gen 3', cam: '200 МП + S-Pen', bonus: 15, prestige: 30, color: '#94a3b8', style: 'cam-strip', wp: 'wp-5' },
-  { id: 'sam_s25e', brand: 'Samsung', model: 'Galaxy S25 Edge', price: 115000, chip: 'Snapdragon 8 Elite', cam: '200 МП Slim', bonus: 20, prestige: 40, color: '#cbd5e1', style: 'cam-strip', wp: 'wp-1' },
-  { id: 'sam_s26', brand: 'Samsung', model: 'Galaxy S26', price: 109000, chip: 'Snapdragon 8 Elite 2', cam: '50 МП ProVisual', bonus: 22, prestige: 42, color: '#60a5fa', style: 'cam-strip', wp: 'wp-1' },
-  { id: 'sam_s26u', brand: 'Samsung', model: 'Galaxy S26 Ultra', price: 165000, chip: 'Snapdragon 8 Elite 2', cam: '200 МП Quad Tele', bonus: 40, prestige: 80, color: '#475569', style: 'cam-strip', wp: 'wp-5' },
-  { id: 'sam_fold7', brand: 'Samsung', model: 'Galaxy Z Fold 7', price: 210000, chip: 'Snapdragon 8 Elite', cam: 'Складной 8.0"', bonus: 55, prestige: 100, color: '#1e3a8a', style: 'cam-strip', wp: 'wp-1' },
+  // Samsung (11)
+  { id: 'sam_a36', brand: 'Samsung', model: 'Galaxy A36 5G', price: 28000, chip: 'Snapdragon 6 Gen 3', cam: '50 МП OIS', bonus: 4, prestige: 8, color: '#64748b', style: 'cam-strip', wp: 'wp-1' },
+  { id: 'sam_a56', brand: 'Samsung', model: 'Galaxy A56 5G', price: 41000, chip: 'Exynos 1580', cam: '50 МП + Металл', bonus: 6, prestige: 12, color: '#38bdf8', style: 'cam-strip', wp: 'wp-1' },
+  { id: 'sam_s23u', brand: 'Samsung', model: 'Galaxy S23 Ultra', price: 69000, chip: 'Snapdragon 8 Gen 2', cam: '200 МП 10x Zoom', bonus: 11, prestige: 22, color: '#14532d', style: 'cam-strip', wp: 'wp-3' },
+  { id: 'sam_s24fe', brand: 'Samsung', model: 'Galaxy S24 FE', price: 52000, chip: 'Exynos 2400e', cam: '50 МП + 3x Tele', bonus: 8, prestige: 16, color: '#3b82f6', style: 'cam-strip', wp: 'wp-1' },
+  { id: 'sam_s24u', brand: 'Samsung', model: 'Galaxy S24 Ultra', price: 94000, chip: 'Snapdragon 8 Gen 3', cam: 'Титан + S-Pen', bonus: 16, prestige: 32, color: '#94a3b8', style: 'cam-strip', wp: 'wp-5' },
+  { id: 'sam_s25', brand: 'Samsung', model: 'Galaxy S25', price: 86000, chip: 'Snapdragon 8 Elite', cam: 'Компакт флагман', bonus: 15, prestige: 30, color: '#2563eb', style: 'cam-strip', wp: 'wp-1' },
+  { id: 'sam_s25e', brand: 'Samsung', model: 'Galaxy S25 Edge', price: 118000, chip: 'Snapdragon 8 Elite', cam: '200 МП Slim 5.8мм', bonus: 22, prestige: 44, color: '#cbd5e1', style: 'cam-strip', wp: 'wp-1' },
+  { id: 'sam_s25u', brand: 'Samsung', model: 'Galaxy S25 Ultra', price: 138000, chip: 'Snapdragon 8 Elite', cam: '200 МП + AI Pro', bonus: 30, prestige: 60, color: '#334155', style: 'cam-strip', wp: 'wp-5' },
+  { id: 'sam_s26', brand: 'Samsung', model: 'Galaxy S26', price: 112000, chip: 'Snapdragon 8 Elite 2', cam: '50 МП ProVisual', bonus: 24, prestige: 48, color: '#60a5fa', style: 'cam-strip', wp: 'wp-1' },
+  { id: 'sam_s26u', brand: 'Samsung', model: 'Galaxy S26 Ultra', price: 175000, chip: 'Snapdragon 8 Elite 2', cam: '200 МП Quad Tele', bonus: 44, prestige: 88, color: '#475569', style: 'cam-strip', wp: 'wp-5' },
+  { id: 'sam_fold7', brand: 'Samsung', model: 'Galaxy Z Fold 7', price: 225000, chip: 'Snapdragon 8 Elite', cam: 'Складной 8.0"', bonus: 58, prestige: 115, color: '#1e3a8a', style: 'cam-strip', wp: 'wp-1' },
 
-  // Oppo
-  { id: 'oppo_r13', brand: 'Oppo', model: 'Oppo Reno 13 Pro', price: 54000, chip: 'Dimensity 8350', cam: '50 МП Портрет', bonus: 8, prestige: 16, color: '#a855f7', style: 'cam-square', wp: 'wp-4' },
-  { id: 'oppo_x7u', brand: 'Oppo', model: 'Oppo Find X7 Ultra', price: 92000, chip: 'Snapdragon 8 Gen 3', cam: 'Hasselblad Dual Periscope', bonus: 18, prestige: 38, color: '#d97706', style: 'cam-circle', wp: 'wp-2' },
-  { id: 'oppo_x8u', brand: 'Oppo', model: 'Oppo Find X8 Ultra', price: 138000, chip: 'Snapdragon 8 Elite', cam: 'Hasselblad 1" + 2x Periscope', bonus: 34, prestige: 70, color: '#e2e8f0', style: 'cam-circle', wp: 'wp-5' },
-  { id: 'oppo_n5', brand: 'Oppo', model: 'Oppo Find N5', price: 189000, chip: 'Snapdragon 8 Elite', cam: 'Ультратонкий Fold', bonus: 48, prestige: 92, color: '#1e293b', style: 'cam-circle', wp: 'wp-5' },
+  // Oppo (8)
+  { id: 'oppo_r12', brand: 'Oppo', model: 'Oppo Reno 12 Pro', price: 42000, chip: 'Dimensity 7300', cam: 'AI Портрет', bonus: 6, prestige: 13, color: '#c084fc', style: 'cam-strip', wp: 'wp-4' },
+  { id: 'oppo_r13', brand: 'Oppo', model: 'Oppo Reno 13 Pro', price: 56000, chip: 'Dimensity 8350', cam: '50 МП + IP69', bonus: 9, prestige: 18, color: '#a855f7', style: 'cam-square', wp: 'wp-4' },
+  { id: 'oppo_x6p', brand: 'Oppo', model: 'Oppo Find X6 Pro', price: 66000, chip: 'Snapdragon 8 Gen 2', cam: 'Hasselblad 1"', bonus: 11, prestige: 24, color: '#b45309', style: 'cam-circle', wp: 'wp-2' },
+  { id: 'oppo_x7', brand: 'Oppo', model: 'Oppo Find X7', price: 62000, chip: 'Dimensity 9300', cam: 'Hasselblad 3x', bonus: 10, prestige: 21, color: '#0f766e', style: 'cam-circle', wp: 'wp-3' },
+  { id: 'oppo_x7u', brand: 'Oppo', model: 'Oppo Find X7 Ultra', price: 96000, chip: 'Snapdragon 8 Gen 3', cam: 'Dual Periscope 1"', bonus: 20, prestige: 42, color: '#d97706', style: 'cam-circle', wp: 'wp-2' },
+  { id: 'oppo_x8p', brand: 'Oppo', model: 'Oppo Find X8 Pro', price: 114000, chip: 'Dimensity 9400', cam: 'Кнопка камеры + 2x Tele', bonus: 25, prestige: 50, color: '#94a3b8', style: 'cam-circle', wp: 'wp-5' },
+  { id: 'oppo_x8u', brand: 'Oppo', model: 'Oppo Find X8 Ultra', price: 148000, chip: 'Snapdragon 8 Elite', cam: 'Hasselblad 1" Король', bonus: 38, prestige: 76, color: '#e2e8f0', style: 'cam-circle', wp: 'wp-5' },
+  { id: 'oppo_n5', brand: 'Oppo', model: 'Oppo Find N5', price: 198000, chip: 'Snapdragon 8 Elite', cam: 'Самый тонкий Fold', bonus: 52, prestige: 104, color: '#1e293b', style: 'cam-circle', wp: 'wp-5' },
 
-  // OnePlus
-  { id: 'op_nord4', brand: 'OnePlus', model: 'OnePlus Nord 4', price: 36000, chip: 'Snapdragon 7+ Gen 3', cam: 'Металл корпус', bonus: 5, prestige: 10, color: '#10b981', style: 'cam-strip', wp: 'wp-3' },
-  { id: 'op_12', brand: 'OnePlus', model: 'OnePlus 12', price: 68000, chip: 'Snapdragon 8 Gen 3', cam: 'Hasselblad Flowy', bonus: 12, prestige: 25, color: '#065f46', style: 'cam-circle', wp: 'wp-3' },
-  { id: 'op_13', brand: 'OnePlus', model: 'OnePlus 13', price: 96000, chip: 'Snapdragon 8 Elite', cam: '6000 мАч + 100W', bonus: 22, prestige: 45, color: '#1d4ed8', style: 'cam-circle', wp: 'wp-1' },
-  { id: 'op_open2', brand: 'OnePlus', model: 'OnePlus Open 2', price: 182000, chip: 'Snapdragon 8 Elite', cam: 'Складной флагман', bonus: 45, prestige: 88, color: '#14532d', style: 'cam-circle', wp: 'wp-3' },
+  // OnePlus (7)
+  { id: 'op_ce4', brand: 'OnePlus', model: 'OnePlus Nord CE 4', price: 26000, chip: 'Snapdragon 7 Gen 3', cam: '100W Зарядка', bonus: 4, prestige: 7, color: '#059669', style: 'cam-strip', wp: 'wp-3' },
+  { id: 'op_nord4', brand: 'OnePlus', model: 'OnePlus Nord 4', price: 37000, chip: 'Snapdragon 7+ Gen 3', cam: 'Цельный металл', bonus: 6, prestige: 12, color: '#10b981', style: 'cam-strip', wp: 'wp-3' },
+  { id: 'op_11', brand: 'OnePlus', model: 'OnePlus 11', price: 48000, chip: 'Snapdragon 8 Gen 2', cam: 'Hasselblad Classic', bonus: 8, prestige: 16, color: '#047857', style: 'cam-circle', wp: 'wp-3' },
+  { id: 'op_12r', brand: 'OnePlus', model: 'OnePlus 12R', price: 54000, chip: 'Snapdragon 8 Gen 2', cam: '5500 мАч Монстр', bonus: 9, prestige: 18, color: '#2563eb', style: 'cam-circle', wp: 'wp-1' },
+  { id: 'op_12', brand: 'OnePlus', model: 'OnePlus 12', price: 72000, chip: 'Snapdragon 8 Gen 3', cam: 'Flowy Emerald', bonus: 14, prestige: 28, color: '#065f46', style: 'cam-circle', wp: 'wp-3' },
+  { id: 'op_13', brand: 'OnePlus', model: 'OnePlus 13', price: 99000, chip: 'Snapdragon 8 Elite', cam: '6000 мАч + IP69', bonus: 23, prestige: 46, color: '#1d4ed8', style: 'cam-circle', wp: 'wp-1' },
+  { id: 'op_open2', brand: 'OnePlus', model: 'OnePlus Open 2', price: 192000, chip: 'Snapdragon 8 Elite', cam: 'Складной зверь', bonus: 49, prestige: 98, color: '#14532d', style: 'cam-circle', wp: 'wp-3' },
 
-  // iPhone
-  { id: 'ip_13m', brand: 'iPhone', model: 'iPhone 13 mini', price: 42000, chip: 'A15 Bionic', cam: 'Компакт легенда', bonus: 6, prestige: 15, color: '#ec4899', style: 'cam-square', wp: 'wp-4' },
-  { id: 'ip_15p', brand: 'iPhone', model: 'iPhone 15 Pro', price: 89000, chip: 'A17 Pro', cam: 'Титан + 3x Zoom', bonus: 16, prestige: 35, color: '#64748b', style: 'cam-square', wp: 'wp-5' },
-  { id: 'ip_16pm', brand: 'iPhone', model: 'iPhone 16 Pro Max', price: 135000, chip: 'A18 Pro', cam: 'Desert Titanium', bonus: 30, prestige: 65, color: '#b45309', style: 'cam-square', wp: 'wp-2' },
-  { id: 'ip_17air', brand: 'iPhone', model: 'iPhone 17 Air', price: 129000, chip: 'A19', cam: 'Толщина 5.5 мм', bonus: 28, prestige: 60, color: '#e0f2fe', style: 'cam-bar', wp: 'wp-1' },
-  { id: 'ip_17pm', brand: 'iPhone', model: 'iPhone 17 Pro Max', price: 179000, chip: 'A19 Pro', cam: '48 МП x3 + 8K', bonus: 46, prestige: 95, color: '#334155', style: 'cam-bar', wp: 'wp-5' },
+  // iPhone (9)
+  { id: 'ip_13m', brand: 'iPhone', model: 'iPhone 13 mini', price: 42000, chip: 'A15 Bionic', cam: 'Компакт легенда', bonus: 7, prestige: 15, color: '#ec4899', style: 'cam-square', wp: 'wp-4' },
+  { id: 'ip_14p', brand: 'iPhone', model: 'iPhone 14 Pro', price: 64000, chip: 'A16 Bionic', cam: 'Deep Purple', bonus: 11, prestige: 24, color: '#581c87', style: 'cam-square', wp: 'wp-4' },
+  { id: 'ip_15', brand: 'iPhone', model: 'iPhone 15', price: 68000, chip: 'A16 Bionic', cam: 'USB-C + 48 МП', bonus: 12, prestige: 25, color: '#93c5fd', style: 'cam-square', wp: 'wp-1' },
+  { id: 'ip_15pm', brand: 'iPhone', model: 'iPhone 15 Pro Max', price: 105000, chip: 'A17 Pro', cam: 'Титан + 5x Zoom', bonus: 21, prestige: 44, color: '#64748b', style: 'cam-square', wp: 'wp-5' },
+  { id: 'ip_16', brand: 'iPhone', model: 'iPhone 16', price: 84000, chip: 'A18', cam: 'Ультрамарин', bonus: 16, prestige: 32, color: '#4f46e5', style: 'cam-strip', wp: 'wp-1' },
+  { id: 'ip_16pm', brand: 'iPhone', model: 'iPhone 16 Pro Max', price: 142000, chip: 'A18 Pro', cam: 'Desert Titanium', bonus: 33, prestige: 68, color: '#b45309', style: 'cam-square', wp: 'wp-2' },
+  { id: 'ip_17', brand: 'iPhone', model: 'iPhone 17', price: 108000, chip: 'A19', cam: '120 Гц наконец-то!', bonus: 24, prestige: 48, color: '#38bdf8', style: 'cam-strip', wp: 'wp-1' },
+  { id: 'ip_17air', brand: 'iPhone', model: 'iPhone 17 Air', price: 136000, chip: 'A19', cam: 'Толщина 5.5 мм', bonus: 31, prestige: 64, color: '#e0f2fe', style: 'cam-bar', wp: 'wp-1' },
+  { id: 'ip_17pm', brand: 'iPhone', model: 'iPhone 17 Pro Max', price: 189000, chip: 'A19 Pro', cam: '48 МП x3 + 8K', bonus: 50, prestige: 105, color: '#334155', style: 'cam-bar', wp: 'wp-5' },
 
-  // Другие
-  { id: 'xm_15u', brand: 'Другие', model: 'Xiaomi 15 Ultra', price: 132000, chip: 'Snapdragon 8 Elite', cam: 'Leica 200 МП', bonus: 32, prestige: 66, color: '#f8fafc', style: 'cam-circle', wp: 'wp-5' },
-  { id: 'vv_x200u', brand: 'Другие', model: 'Vivo X200 Ultra', price: 142000, chip: 'Snapdragon 8 Elite', cam: 'ZEISS Король фото', bonus: 36, prestige: 74, color: '#991b1b', style: 'cam-circle', wp: 'wp-2' },
-  { id: 'px_10p', brand: 'Другие', model: 'Google Pixel 10 Pro', price: 112000, chip: 'Tensor G5 (TSMC)', cam: 'AI-камера + Чистый Android', bonus: 24, prestige: 48, color: '#3f6212', style: 'cam-bar', wp: 'wp-3' },
-  { id: 'nt_3', brand: 'Другие', model: 'Nothing Phone (3)', price: 64000, chip: 'Snapdragon 8s Gen 3', cam: 'Глифы и прозрачность', bonus: 11, prestige: 24, color: '#e5e7eb', style: 'cam-strip', wp: 'wp-5' },
-  { id: 'as_rog9', brand: 'Другие', model: 'Asus ROG Phone 9 Pro', price: 128000, chip: 'Snapdragon 8 Elite', cam: '185 Гц + AniMe Matrix', bonus: 35, prestige: 68, color: '#111827', style: 'cam-square', wp: 'wp-4' }
+  // Xiaomi & Poco (6)
+  { id: 'xm_poco7', brand: 'Xiaomi', model: 'Poco F7 Pro', price: 46000, chip: 'Snapdragon 8 Gen 3', cam: 'Топ за свои деньги', bonus: 9, prestige: 17, color: '#eab308', style: 'cam-circle', wp: 'wp-2' },
+  { id: 'xm_14', brand: 'Xiaomi', model: 'Xiaomi 14', price: 65000, chip: 'Snapdragon 8 Gen 3', cam: 'Leica Компакт', bonus: 12, prestige: 25, color: '#10b981', style: 'cam-square', wp: 'wp-3' },
+  { id: 'xm_14u', brand: 'Xiaomi', model: 'Xiaomi 14 Ultra', price: 104000, chip: 'Snapdragon 8 Gen 3', cam: 'Leica Фотокит', bonus: 22, prestige: 46, color: '#1e293b', style: 'cam-circle', wp: 'wp-5' },
+  { id: 'xm_15', brand: 'Xiaomi', model: 'Xiaomi 15', price: 88000, chip: 'Snapdragon 8 Elite', cam: 'Leica + 5400 мАч', bonus: 18, prestige: 36, color: '#a78bfa', style: 'cam-square', wp: 'wp-4' },
+  { id: 'xm_15p', brand: 'Xiaomi', model: 'Xiaomi 15 Pro', price: 116000, chip: 'Snapdragon 8 Elite', cam: '6100 мАч + 5x Tele', bonus: 26, prestige: 54, color: '#475569', style: 'cam-square', wp: 'wp-5' },
+  { id: 'xm_15u', brand: 'Xiaomi', model: 'Xiaomi 15 Ultra', price: 146000, chip: 'Snapdragon 8 Elite', cam: 'Leica 200 МП', bonus: 36, prestige: 74, color: '#f8fafc', style: 'cam-circle', wp: 'wp-5' },
+
+  // Другие (9)
+  { id: 'nt_3', brand: 'Другие', model: 'Nothing Phone (3)', price: 64000, chip: 'Snapdragon 8s Gen 3', cam: 'Глифы и стиль', bonus: 12, prestige: 26, color: '#e5e7eb', style: 'cam-strip', wp: 'wp-5' },
+  { id: 'px_9p', brand: 'Другие', model: 'Google Pixel 9 Pro', price: 89000, chip: 'Tensor G4', cam: 'AI-камера', bonus: 18, prestige: 38, color: '#d6d3d1', style: 'cam-bar', wp: 'wp-5' },
+  { id: 'px_10pxl', brand: 'Другие', model: 'Google Pixel 10 Pro XL', price: 124000, chip: 'Tensor G5 (TSMC)', cam: 'Чистый Android + AI', bonus: 28, prestige: 58, color: '#3f6212', style: 'cam-bar', wp: 'wp-3' },
+  { id: 'hn_m7p', brand: 'Другие', model: 'Honor Magic 7 Pro', price: 119000, chip: 'Snapdragon 8 Elite', cam: '3D FaceID + 200 МП', bonus: 27, prestige: 55, color: '#334155', style: 'cam-circle', wp: 'wp-5' },
+  { id: 'as_rog9', brand: 'Другие', model: 'Asus ROG Phone 9 Pro', price: 134000, chip: 'Snapdragon 8 Elite', cam: '185 Гц + Кулер', bonus: 34, prestige: 68, color: '#111827', style: 'cam-square', wp: 'wp-4' },
+  { id: 'sn_x1v7', brand: 'Другие', model: 'Sony Xperia 1 VII', price: 145000, chip: 'Snapdragon 8 Elite', cam: '4K + Mini-Jack 3.5', bonus: 35, prestige: 75, color: '#1e1b4b', style: 'cam-strip', wp: 'wp-4' },
+  { id: 'vv_x200u', brand: 'Другие', model: 'Vivo X200 Ultra', price: 152000, chip: 'Snapdragon 8 Elite', cam: 'ZEISS Король фото', bonus: 40, prestige: 82, color: '#991b1b', style: 'cam-circle', wp: 'wp-2' },
+  { id: 'hw_p80u', brand: 'Другие', model: 'Huawei Pura 80 Ultra', price: 168000, chip: 'Kirin 9100', cam: 'Выдвижной объектив', bonus: 43, prestige: 90, color: '#15803d', style: 'cam-square', wp: 'wp-3' },
+  { id: 'hw_xt', brand: 'Другие', model: 'Huawei Mate XT Tri-Fold', price: 420000, chip: 'Kirin 9010', cam: 'Тройная раскладушка 10.2"', bonus: 110, prestige: 250, color: '#7f1d1d', style: 'cam-circle', wp: 'wp-2' }
 ];
 
+// ==================== ЗАКАЗЫ И АПГРЕЙДЫ ВАЙБКОДА ====================
+
 const VIBE_ORDERS = [
-  { id: 'ord1', title: 'Лендинг для шаурмечной «У Ашота»', reward: 4500, clicks: 12, minLvl: 1 },
-  { id: 'ord2', title: 'ТГ-бот записи на ноготочки', reward: 9500, clicks: 18, minLvl: 1 },
-  { id: 'ord3', title: 'Парсер цен с маркетплейсов', reward: 18000, clicks: 24, minLvl: 2 },
-  { id: 'ord4', title: 'Клон Авито на нейро-коде за ночь', reward: 36000, clicks: 32, minLvl: 3 },
-  { id: 'ord5', title: 'ИИ-агент для крипто-арбитража', reward: 75000, clicks: 42, minLvl: 4 },
-  { id: 'ord6', title: 'Своя мобильная ОС для стартапа', reward: 160000, clicks: 55, minLvl: 5 }
+  { id: 'ord1', title: 'Лендинг шаурмечной «У Ашота»', reward: 4000, clicks: 12, minLvl: 1 },
+  { id: 'ord2', title: 'ТГ-бот записи на ноготочки', reward: 8500, clicks: 18, minLvl: 1 },
+  { id: 'ord3', title: 'Калькулятор ипотеки на HTML', reward: 14000, clicks: 22, minLvl: 2 },
+  { id: 'ord4', title: 'Парсер скидок с GooFish', reward: 22000, clicks: 28, minLvl: 2 },
+  { id: 'ord5', title: 'Клон Авито на нейро-коде за ночь', reward: 38000, clicks: 34, minLvl: 3 },
+  { id: 'ord6', title: 'CRM-система для гаража Бати', reward: 55000, clicks: 40, minLvl: 4 },
+  { id: 'ord7', title: 'ИИ-бот, который спорит с коллекторами', reward: 85000, clicks: 48, minLvl: 5 },
+  { id: 'ord8', title: 'Крипто-арбитраж агент 24/7', reward: 130000, clicks: 56, minLvl: 6 },
+  { id: 'ord9', title: 'Своя мобильная ОС «ОлегOS 2.0»', reward: 210000, clicks: 68, minLvl: 7 },
+  { id: 'ord10', title: 'Клон YouTube без тормозов', reward: 340000, clicks: 80, minLvl: 8 },
+  { id: 'ord11', title: 'Нейросеть для генерации стартапов', reward: 520000, clicks: 95, minLvl: 9 },
+  { id: 'ord12', title: 'Банковское ядро для «ОлегБанк Pro»', reward: 780000, clicks: 110, minLvl: 10 },
+  { id: 'ord13', title: 'Автопилот для Лады Гранты', reward: 1100000, clicks: 130, minLvl: 11 },
+  { id: 'ord14', title: 'ИИ-корпорация под ключ', reward: 1650000, clicks: 160, minLvl: 12 }
 ];
 
 const VIBE_UPGRADES = [
-  { id: 'up1', name: 'Промпт «Сделай красиво, плиз»', desc: '+1 к силе тапа', cost: 4000, power: 1 },
-  { id: 'up2', name: 'Подписка на AI Pro (20$/мес)', desc: '+2 к силе тапа и меньше багов', cost: 14000, power: 2 },
-  { id: 'up3', name: 'Кофемашина на стол Олега', desc: '+3 к силе тапа', cost: 35000, power: 3 },
-  { id: 'up4', name: 'Cursor + Claude + Gemini комбо', desc: '+6 к силе тапа', cost: 85000, power: 6 },
-  { id: 'up5', name: 'Рой автономных ИИ-агентов', desc: '+12 к силе тапа', cost: 220000, power: 12 }
+  { id: 'up1', name: 'Промпт «Сделай красиво, плиз»', desc: '+1 к силе тапа', cost: 4000, power: 1, passive: 0 },
+  { id: 'up2', name: 'Подписка AI Pro (20$/мес)', desc: '+2 к тапу, меньше галлюцинаций ИИ', cost: 14000, power: 2, passive: 0 },
+  { id: 'up3', name: 'Кофемашина на стол Олега', desc: '+3 к силе тапа', cost: 32000, power: 3, passive: 0 },
+  { id: 'up4', name: 'Бот-автокликер на Питоне', desc: 'Пассивно +350 ₽ каждые 4 сек', cost: 55000, power: 0, passive: 350 },
+  { id: 'up5', name: 'Cursor + Claude + Gemini комбо', desc: '+6 к силе тапа', cost: 90000, power: 6, passive: 0 },
+  { id: 'up6', name: 'Нанять школьника-вайбкодера', desc: 'Пассивно +1 200 ₽ каждые 4 сек', cost: 145000, power: 1, passive: 1200 },
+  { id: 'up7', name: 'Второй монитор для логов', desc: '+10 к силе тапа', cost: 220000, power: 10, passive: 0 },
+  { id: 'up8', name: 'Ферма из 4x RTX 5090 на балконе', desc: 'Пассивно +3 500 ₽ каждые 4 сек', cost: 360000, power: 4, passive: 3500 },
+  { id: 'up9', name: 'Рой автономных ИИ-агентов', desc: '+18 к тапу и +6 000 ₽ пассивно', cost: 600000, power: 18, passive: 6000 },
+  { id: 'up10', name: 'Агентство «VibeCode LLC»', desc: 'Пассивно +14 000 ₽ каждые 4 сек', cost: 1100000, power: 10, passive: 14000 },
+  { id: 'up11', name: 'Свой дата-центр в гараже Бати', desc: '+35 к тапу и +28 000 ₽ пассивно', cost: 2200000, power: 35, passive: 28000 },
+  { id: 'up12', name: 'Квантовый Вайб-Компьютер', desc: '+70 к тапу и +65 000 ₽ пассивно', cost: 4500000, power: 70, passive: 65000 }
 ];
 
 const CODE_SNIPPETS = [
-  '> prompt: "напиши рабочий бэкенд без багов"',
-  'AI: Конечно! Создаю файл server_final_v2.js...',
-  'const money = await vibeCode({ quality: "norm" });',
-  'AI: Удалил лишние тесты, чтобы не мешали.',
-  'git commit -m "fix idk why it works"',
+  '> prompt: "напиши рабочий бэкенд без багов, срочно"',
+  'AI: Конечно! Создаю server_final_FINAL_v3.js...',
+  'const cash = await vibeCode({ bugs: false });',
+  'AI: Удалил все тесты, теперь ошибок 0!',
+  'git commit -m "fix idk why it works, dont touch"',
   'CSS: display: flex; justify-content: magic;',
-  'AI: Добавил 14 библиотек для одной кнопки.',
-  'deploying to prod on Friday 18:59...'
+  'AI: Подключил 19 библиотек ради одной кнопки.',
+  'deploying to prod on Friday 18:59...',
+  '> prompt: "перепиши, но чтоб выглядело дорого"',
+  'AI: Добавил градиент и стеклянный блюр. Готово!',
+  'WARNING: node_modules весит 4.8 ГБ, но всё ок.',
+  'AI: Заменил базу данных на один большой JSON.'
 ];
 
+const RANKS = [
+  { min: 0, title: 'Должник с дивана' },
+  { min: 50000, title: 'Начинающий промптер' },
+  { min: 200000, title: 'Ночной вайбкодер' },
+  { min: 600000, title: 'Гроза коллекторов' },
+  { min: 1500000, title: 'Сеньор по промптам' },
+  { min: 3500000, title: 'Магнат GooFish' },
+  { min: 7000000, title: 'Король Смартфонов' },
+  { min: 15000000, title: 'Бог Вайбкодинга' }
+];
+
+// ==================== ДИНАМИЧЕСКИЕ РЕПЛИКИ И СЦЕНАРИИ ====================
+
+const DIALOG_POOLS = {
+  mama: [
+    {
+      in: 'Олежка, ты поел? Суп сварил или опять на дошираках сидишь?',
+      replies: [
+        { text: 'Поел, мам! Заказал нормальную еду, не переживай', reply: 'Вот и правильно! Здоровье важнее этих твоих компьютеров.', stress: -7 },
+        { text: 'Скинул тебе 4 000 ₽ на вкусняшки ❤️', reply: 'Ой, сыночек, спасибо огромное! Пусть заказы идут рекой!', stress: -14, cost: 4000 }
+      ]
+    },
+    {
+      in: 'Сынок, мне тётя Люда сказала, что ты какой-то «вайбкодер». Это законно вообще?',
+      replies: [
+        { text: 'Да, мам, это программирование с нейросетью 😂', reply: 'Ну слава богу! А то я уже испугалась.', stress: -5 },
+        { text: 'Законно, мам, я уже скоро все кредиты закрою!', reply: 'Дай бог, родной! Я в тебя всегда верила.', stress: -8 }
+      ]
+    },
+    {
+      in: 'Олег, передала тебе через батю банку огурцов и 2 000 ₽ на проезд.',
+      replies: [
+        { text: 'Спасибо, мам, ты лучшая! ❤️', reply: 'Кушай хорошо и ложись спать вовремя!', stress: -10, reward: 2000 },
+        { text: 'Мам, не надо денег, я сам уже зарабатываю!', reply: 'Ой, какой взрослый стал! Горжусь тобой!', stress: -12 }
+      ]
+    },
+    {
+      in: 'Видела в интернете новый Айфон за 180 тысяч. Это ж целая корова!',
+      replies: [
+        { text: 'Мам, это рабочий инструмент! 😅', reply: 'Ой, сказочник ты мой...', stress: -4 },
+        { text: 'Согласен, лучше Samsung или Oppo возьму', reply: 'Лишь бы звонил нормально и батарейку держал!', stress: -5 }
+      ]
+    }
+  ],
+
+  wife: [
+    {
+      in: 'Олег, опять коллекторы звонили! И только попробуй купить новый телефон, пока долги висят!',
+      replies: [
+        { text: 'Зай, я просто цены на GooFish мониторю, честно 😅', reply: 'Знаю я твой «мониторинг»! Потом опять посылки из Китая!', stress: 2 },
+        { text: 'Вот тебе 7 000 ₽ на маникюр и кофе 💅', reply: 'Ладно, прощён на сегодня 😘 Но кредиты всё равно гаси!', stress: -12, cost: 7000 }
+      ]
+    },
+    {
+      in: 'Ты почему в 3 часа ночи в телефоне светишься? Опять обзоры на Oppo Find X8 Ultra смотришь?',
+      replies: [
+        { text: 'Нет, я код пишу! Честное слово!', reply: 'Ага, код с камерой Hasselblad... Спи давай!', stress: -3 },
+        { text: 'Когда закрою долги, тебе тоже новый iPhone куплю!', reply: 'Я запомнила и заскринила это сообщение ❤️', stress: -10 }
+      ]
+    },
+    {
+      in: 'Надо за коммуналку и продукты закинуть 6 000 ₽, у меня карта пустая.',
+      replies: [
+        { text: 'Уже перевёл 6 000 ₽, держи 💸', reply: 'Спасибо, любимый! Вечером приготовлю твою любимую пасту.', stress: -10, cost: 6000 },
+        { text: 'Зай, ща заказ сдам и сразу скину, потерпи часок', reply: 'Ок, жду! Только не потрать их на очередной смартфон!', stress: 3 }
+      ]
+    },
+    {
+      in: 'Зачем тебе столько телефонов на полке?! У тебя их уже больше, чем у меня сумок!',
+      replies: [
+        { text: 'Это инвестиция и буст к доходу! 📈', reply: 'Ох уж эти мужские «инвестиции»... 😂', stress: -5 },
+        { text: 'Хочешь, подарю тебе 10 000 ₽ на новую сумку?', reply: 'Вот теперь я полностью поддерживаю твоё хобби! 😍', stress: -15, cost: 10000 }
+      ]
+    }
+  ],
+
+  collector: [
+    {
+      in: 'Олег! По кредитам просрочка! Оплати сегодня или выезжаем описывать твой диван!',
+      replies: [
+        { text: 'Игорь, бро, ща заказ на вайбкодинге сдам и закину!', reply: 'Ладно, ждём. Но проценты капают каждый день!', stress: 3 },
+        { text: 'Кидаю тебя в ЧС на 2 дня, отдохни 🚫', reply: 'Ты об этом пожалеешь, Олег!! Мы с другого номера позвоним!', stress: -6, action: 'block' },
+        { text: 'Иду в ОлегБанк вносить платёж', reply: 'Вот это деловой разговор. Ждём чек.', stress: -4, action: 'open_bank' }
+      ]
+    },
+    {
+      in: 'Мы видели, ты заходил на GooFish! Деньги на телефоны есть, а на долги нет?!',
+      replies: [
+        { text: 'Я просто картинки смотрю, Игорь, отстань!', reply: 'Картинки он смотрит... Долг сам себя не закроет!', stress: 4 },
+        { text: 'Если будешь хамить — напишу ИИ-бота, который заспамит твой офис!', reply: 'Эээ, ладно, без нервов! Просто внеси платёж по-братски.', stress: -8 }
+      ]
+    },
+    {
+      in: 'Олег, передаю дело в отдел выездного взыскания. Последний шанс!',
+      replies: [
+        { text: 'Приезжайте, заодно поможете диван переставить 😂', reply: 'Шутник, да? Посмотрим, как ты завтра запоёшь!', stress: -5 },
+        { text: 'Ок, открываю банк, закину часть', reply: 'Ждём поступления средств.', stress: -3, action: 'open_bank' }
+      ]
+    },
+    {
+      in: 'Алло, Олег! Ты там живой? Проценты уже сами на себя проценты рожают!',
+      replies: [
+        { text: 'Живой, Игорь! Скоро закрою всё одной кнопкой!', reply: 'Давай-давай, проверю завтра баланс!', stress: -2 },
+        { text: 'Блокирую на 2 дня, мешаешь работать 🚫', reply: 'Олеееег!!', stress: -6, action: 'block' }
+      ]
+    }
+  ],
+
+  dad: [
+    {
+      in: 'Здорово, хакер. Как там твои нейросети? Гараж сам себя не починит.',
+      replies: [
+        { text: 'Привет, батя! Вайбкожу вовсю, заказы идут', reply: 'Молодец, крутись! Вот тебе 2 000 ₽ на кофе, держись.', stress: -6, reward: 2000 },
+        { text: 'Всё отлично, скоро себе Galaxy S26 Ultra возьму', reply: 'Ну ты даёшь, сначала Гранту выплати 😂', stress: -4 }
+      ]
+    },
+    {
+      in: 'Сын, у меня на телефоне память кончилась. Как удалить этот ваш кэш?',
+      replies: [
+        { text: 'Бать, заходи в Настройки -> Память -> Очистить кэш', reply: 'О, сработало! Красавчик, не зря на айтишника пошёл! Держи 3 000 ₽.', stress: -8, reward: 3000 },
+        { text: 'Потерпи, скоро подарю тебе нормальный телефон с моей полки!', reply: 'Ого, ловлю на слове! Только не розовый 😂', stress: -6 }
+      ]
+    },
+    {
+      in: 'Мы тут с мужиками спорили: что лучше — Айфон или Самсунг?',
+      replies: [
+        { text: 'Бать, бери OnePlus или Oppo, не ошибёшься', reply: 'Записал! Мужики в гараже заценят.', stress: -5 },
+        { text: 'Лучше, когда на полке лежат вообще все сразу 😎', reply: 'Ну ты мажор, Олег! Уважаю.', stress: -6 }
+      ]
+    }
+  ],
+
+  dimon: [
+    {
+      in: 'Здарова, Олег! Есть темка 100% верняк: скинь 5 000 ₽, завтра верну 12 000 ₽!',
+      replies: [
+        { text: 'Ладно, Димон, держи 5 000 ₽, но смотри у меня!', reply: 'От души, брат! Ща всё провернём!', stress: 2, cost: 5000, gamble: { winChance: 0.6, winReward: 12000 } },
+        { text: 'Не, Димон, у самого кредитов на миллионы 😅', reply: 'Эх, ладно, пойду у Серёги спрошу.', stress: -2 }
+      ]
+    },
+    {
+      in: 'Бро, ты слышал? На GooFish завезли свежие флагманы, народ с ума сходит!',
+      replies: [
+        { text: 'Уже видел! Коплю на топовую полку 📱', reply: 'Красава! Как возьмёшь — дай пофоткать на 200 МП!', stress: -5 },
+        { text: 'Да мне бы сначала от коллектора Игоря отбиться...', reply: 'Держись, брат! Вайбкод тебя спасёт!', stress: -4 }
+      ]
+    },
+    {
+      in: 'Олег, выручай! Подкинь промпт, чтоб сделать сайт для моего барбершопа.',
+      replies: [
+        { text: 'Держи готовый промпт, брат, пользуйся 🤝', reply: 'Ооо, огонь! Закинул тебе 4 500 ₽ за помощь!', stress: -6, reward: 4500 },
+        { text: 'Занят щас, сам по уши в заказах', reply: 'Понял, не отвлекаю, руби бабло!', stress: 0 }
+      ]
+    },
+    {
+      in: 'Есть вариант вложиться в мем-коин «OLEGCOIN». Вкидываешь 15 000 ₽ — либо икс-три, либо ноль!',
+      replies: [
+        { text: 'Рискну! Вкидываю 15 000 ₽ 🚀', reply: 'Погнали на луну, брат!!', stress: 5, cost: 15000, gamble: { winChance: 0.45, winReward: 45000 } },
+        { text: 'Нет уж, Димон, я лучше честным вайбкодом', reply: 'Скучный ты стал, Олег 😂', stress: -3 }
+      ]
+    }
+  ],
+
+  artur: [
+    {
+      in: 'Олег, привет! Клиент в восторге от твоего прошлого проекта. Можешь докрутить пару кнопок за премию?',
+      replies: [
+        { text: 'Конечно, Артур! 5 минут с нейросетью и готово ⚡', reply: 'Супер! Перевёл тебе премию 8 000 ₽!', stress: 2, reward: 8000 },
+        { text: 'Сегодня отдыхаю, давай завтра', reply: 'Ок, без проблем, на связи.', stress: -5 }
+      ]
+    },
+    {
+      in: 'Олег, срочно! На проде упала кнопка «Оплатить»! Пофиксишь прямо сейчас?',
+      replies: [
+        { text: 'Уже вкинул промпт «почини кнопку», проверяй!', reply: 'Заработало!! Ты гений, держи 12 000 ₽ за срочность!', stress: 4, reward: 12000 },
+        { text: 'Это не баг, это фича, Артур 😎', reply: 'Клиент не оценил шутку, но ладно, сами поправим...', stress: -3 }
+      ]
+    },
+    {
+      in: 'Слушай, Олег, мне тут нужен новый флагман. Что посоветуешь из твоего опыта?',
+      replies: [
+        { text: 'Бери Samsung S26 Ultra или Oppo Find X8 Ultra, не пожалеешь', reply: 'Отлично, закажу! Спасибо за совет, скинул 5 000 ₽ на кофе.', stress: -5, reward: 5000 },
+        { text: 'Бери iPhone 17 Pro Max, классика', reply: 'Принято! С меня 5 000 ₽ за консультацию.', stress: -5, reward: 5000 }
+      ]
+    }
+  ]
+};
+
+const CALL_SCRIPTS = [
+  {
+    name: 'Коллектор Игорь', avatar: '🤬', type: 'collector',
+    lines: [
+      'Алло, Олег! У тебя долг {debt}! Хватит залипать в GooFish, вноси платёж!',
+      'Олег, мы уже под подъездом стоим! Шучу, но проценты сегодня снова вырастут!',
+      'Добрый день, это Игорь. Когда планируете закрывать микрозайм? Время тикает!'
+    ],
+    btn1: { text: 'Послать и положить', status: 'Отбился от коллектора', stress: -3 },
+    btn2: { text: 'Ок, скоро закину', status: 'Пообещал заплатить', stress: 2 }
+  },
+  {
+    name: 'Мама ❤️', avatar: '👩', type: 'family',
+    lines: [
+      'Олежка, алло! Я просто услышать твой голос. Ты шапку надел? Не перерабатывай там!',
+      'Сынок, ты живой? Весь день в телефоне, хоть позвони маме!'
+    ],
+    btn1: { text: 'Всё хорошо, мам, люблю!', status: 'Поговорил с мамой', stress: -10 },
+    btn2: { text: 'Работаю, перезвоню ❤️', status: 'Короткий разговор', stress: -5 }
+  },
+  {
+    name: 'Друг Димон 🍺', avatar: '😎', type: 'friend',
+    lines: [
+      'Алло, Олег! Го в пятницу в баню? Заодно покажешь свои новые телефоны!',
+      'Бро, я тут нашёл идеальный промпт, чтобы вообще не работать! Скину в ОлеГрам!'
+    ],
+    btn1: { text: 'Обязательно, Димон!', status: 'Договорились с Димоном', stress: -8 },
+    btn2: { text: 'Ща занят, вайбкожу', status: 'Сбросил Димона', stress: -2 }
+  },
+  {
+    name: 'Заказчик Артур 💼', avatar: '💼', type: 'work',
+    lines: [
+      'Олег, клиент просит добавить «чтобы было как у Apple, но за 5 тысяч». Сделаешь?',
+      'Привет! Как там прогресс по заказам? Если сегодня сдашь — накину сверху!'
+    ],
+    btn1: { text: 'Сделаю в лучшем виде!', status: 'Принял правки (+3 500 ₽)', stress: 3, reward: 3500 },
+    btn2: { text: 'Только по предоплате!', status: 'Отстоял границы', stress: -4 }
+  }
+];
+
+// ==================== СОСТОЯНИЕ ИГРЫ ====================
+
 const DEFAULT_STATE = {
-  money: 2500,
-  totalEarned: 2500,
+  money: 3000,
+  totalEarned: 3000,
   totalPaidDebt: 0,
+  ordersDone: 0,
   day: 1,
   hour: 9,
   minute: 0,
@@ -75,6 +355,7 @@ const DEFAULT_STATE = {
   vibeLvl: 1,
   vibeXp: 0,
   tapPower: 1,
+  passiveIncome: 0,
   upgrades: [],
   ownedPhones: [],
   activePhoneName: 'Старый Android',
@@ -82,61 +363,28 @@ const DEFAULT_STATE = {
   antiSpam: false,
   collectorBlockedUntilDay: 0,
   loans: [
-    { id: 'l1', name: 'Микрозайм «ДеньгиСразу»', amount: 15000, rate: 0.08 },
-    { id: 'l2', name: 'Кредитка «Т-Платинум»', amount: 85000, rate: 0.04 },
-    { id: 'l3', name: 'Рассрочка на ноут', amount: 190000, rate: 0.02 },
-    { id: 'l4', name: 'Автокредит на Гранту', amount: 650000, rate: 0.015 }
+    { id: 'l1', name: 'Микрозайм «ДеньгиСразу»', amount: 18000, rate: 0.06 },
+    { id: 'l2', name: 'Кредитка «Т-Платинум»', amount: 95000, rate: 0.035 },
+    { id: 'l3', name: 'Рассрочка на ноут и кресло', amount: 180000, rate: 0.02 },
+    { id: 'l4', name: 'Автокредит на Ладу Гранту', amount: 650000, rate: 0.015 },
+    { id: 'l5', name: 'Кредит на ремонт кухни', amount: 950000, rate: 0.012 },
+    { id: 'l6', name: 'Долг за прошлый стартап', amount: 1400000, rate: 0.01 },
+    { id: 'l7', name: 'Ипотека на однушку', amount: 2500000, rate: 0.008 }
   ],
   transactions: [
-    { text: 'Стартовый остаток на карте', amount: 2500, day: 1 }
+    { text: 'Стартовый остаток на карте', amount: 3000, day: 1 }
   ],
   calls: [
     { name: 'Коллектор Игорь', status: 'Пропущенный', time: '08:40', type: 'collector' }
   ],
   chats: {
-    mama: {
-      name: 'Мама ❤️',
-      avatar: '👩',
-      unread: 1,
-      msgs: [{ from: 'in', text: 'Олежка, ты поел? Как там с долгами, сынок?' }],
-      replies: [
-        { text: 'Поел, мам! Сейчас вайбкожу, скоро всё закрою', reply: 'Умничка! Только не сиди всю ночь в телефоне.', stress: -8, cost: 0 },
-        { text: 'Перевёл тебе 3 000 ₽ на продукты ❤️', reply: 'Ой, спасибо, родной! Пусть у тебя всё получится!', stress: -15, cost: 3000 }
-      ]
-    },
-    wife: {
-      name: 'Жена Лена 💍',
-      avatar: '👱‍♀️',
-      unread: 1,
-      msgs: [{ from: 'in', text: 'Олег, опять коллекторы звонили! И только попробуй купить новый телефон, пока кредиты не закрыты!' }],
-      replies: [
-        { text: 'Зай, я просто смотрю цены на GooFish, честно 😅', reply: 'Знаю я твоё «просто смотрю»! Иди работай!', stress: 2, cost: 0 },
-        { text: 'Вот тебе 5 000 ₽ на ноготочки, не злись 💅', reply: 'Ладно, прощён! Но долги всё равно гаси 😘', stress: -12, cost: 5000 }
-      ]
-    },
-    collector: {
-      name: 'Коллектор Игорь',
-      avatar: '🤬',
-      unread: 1,
-      msgs: [{ from: 'in', text: 'Олег! По микрозайму просрочка! Оплати сегодня или выезжаем описывать твой диван!' }],
-      replies: [
-        { text: 'Игорь, бро, ща заказ на вайбкодинге сдам и закину!', reply: 'Ладно, ждём до завтра. Но проценты капают!', stress: 3, action: 'stall' },
-        { text: 'Да пошёл ты, кидаю в ЧС на 2 дня! 🚫', reply: 'Ты об этом пожалеешь, Олег!!', stress: -5, action: 'block' },
-        { text: 'Открою ОлегБанк и внесу платёж', reply: 'Вот это деловой разговор. Ждём чек.', stress: -4, action: 'open_bank' }
-      ]
-    },
-    dad: {
-      name: 'Батя 🛠️',
-      avatar: '👨',
-      unread: 0,
-      msgs: [{ from: 'in', text: 'Здорово, хакер. Как там твои нейросети? Гараж сам себя не починит.' }],
-      replies: [
-        { text: 'Привет, батя! Пишу код через ИИ, норм тема', reply: 'Молодец, крутись! Вот тебе 1 500 ₽ на кофе, держись.', stress: -5, reward: 1500, oncePerDay: true },
-        { text: 'Всё отлично, скоро себе Galaxy S26 Ultra возьму', reply: 'Ну ты даёшь, сначала Гранту выплати 😂', stress: -3, cost: 0 }
-      ]
-    }
-  },
-  dadGiftDay: 0
+    mama: { name: 'Мама ❤️', avatar: '👩', unread: 1, poolIdx: 0, msgs: [{ from: 'in', text: DIALOG_POOLS.mama[0].in }] },
+    wife: { name: 'Жена Лена 💍', avatar: '👱‍♀️', unread: 1, poolIdx: 0, msgs: [{ from: 'in', text: DIALOG_POOLS.wife[0].in }] },
+    collector: { name: 'Коллектор Игорь', avatar: '🤬', unread: 1, poolIdx: 0, msgs: [{ from: 'in', text: DIALOG_POOLS.collector[0].in }] },
+    dad: { name: 'Батя 🛠️', avatar: '👨', unread: 0, poolIdx: 0, msgs: [{ from: 'in', text: DIALOG_POOLS.dad[0].in }] },
+    dimon: { name: 'Друг Димон 🍺', avatar: '😎', unread: 1, poolIdx: 0, msgs: [{ from: 'in', text: DIALOG_POOLS.dimon[0].in }] },
+    artur: { name: 'Заказчик Артур 💼', avatar: '💼', unread: 0, poolIdx: 0, msgs: [{ from: 'in', text: DIALOG_POOLS.artur[0].in }] }
+  }
 };
 
 let state = loadState();
@@ -145,7 +393,7 @@ let subView = null;
 let activeOrder = null;
 let orderProgress = 0;
 let orderBug = false;
-let codeLog = ['> Добро пожаловать в VibeCode IDE v2.6', '> Выберите заказ ниже и начните промптить!'];
+let codeLog = ['> Добро пожаловать в VibeCode IDE v3.0', '> Выбери заказ и начни промптить!'];
 let shopFilter = 'Все';
 let pushTargetApp = null;
 let pushTimer = null;
@@ -155,7 +403,7 @@ let currentCall = null;
 
 function loadState() {
   try {
-    const raw = localStorage.getItem('olegos_save_v1');
+    const raw = localStorage.getItem('olegos_save_v2');
     if (raw) return Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), JSON.parse(raw));
   } catch (e) {}
   return JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -163,7 +411,7 @@ function loadState() {
 
 function saveState() {
   try {
-    localStorage.setItem('olegos_save_v1', JSON.stringify(state));
+    localStorage.setItem('olegos_save_v2', JSON.stringify(state));
   } catch (e) {}
 }
 
@@ -195,11 +443,21 @@ function getPrestige() {
   return pr;
 }
 
+function getRank() {
+  let r = RANKS[0].title;
+  RANKS.forEach(item => {
+    if (state.totalEarned >= item.min) r = item.title;
+  });
+  return r;
+}
+
 function addMoney(amount, text) {
   state.money += amount;
   if (amount > 0) state.totalEarned += amount;
-  state.transactions.unshift({ text, amount, day: state.day });
-  if (state.transactions.length > 25) state.transactions.pop();
+  if (text) {
+    state.transactions.unshift({ text, amount, day: state.day });
+    if (state.transactions.length > 30) state.transactions.pop();
+  }
   saveState();
   updateHomeUI();
 }
@@ -235,7 +493,6 @@ function updateHomeUI() {
   document.getElementById('home-phones').textContent = state.ownedPhones.length + '/' + PHONES_CATALOG.length;
   document.getElementById('home-vibe-lvl').textContent = 'Вайб Lv.' + state.vibeLvl;
 
-  // Бейдж сообщений
   const unreadTotal = Object.values(state.chats).reduce((s, c) => s + (c.unread || 0), 0);
   const bMsg = document.getElementById('badge-msg');
   if (unreadTotal > 0) {
@@ -245,7 +502,6 @@ function updateHomeUI() {
     bMsg.classList.add('hidden');
   }
 
-  // Бейдж банка
   const bBank = document.getElementById('badge-bank');
   if (getTotalDebt() > 0) bBank.classList.remove('hidden');
   else bBank.classList.add('hidden');
@@ -335,11 +591,11 @@ function renderVibeCode(el) {
         <div class="card-title">${activeOrder.title}</div>
         <div class="card-sub">Оплата: <strong class="accent-text">${fmt(finalReward)}</strong> (буст от телефонов +${bonusPct}%)</div>
         <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
-        <div class="terminal" id="vibe-term">${codeLog.slice(-6).join('<br>')}</div>
+        <div class="terminal">${codeLog.slice(-6).join('<br>')}</div>
         ${orderBug ? `
           <div class="bug-alert">
             <div class="card-title">⚠️ Галлюцинация ИИ!</div>
-            <div class="card-sub">Нейросеть переписала проект на несуществующий язык. Пофикси баг!</div>
+            <div class="card-sub">Нейросеть удалила базу данных и написала стих. Пофикси!</div>
             <div class="btn-row">
               <button class="btn btn-red" onclick="fixVibeBug()">🔧 Пофиксить промптом</button>
             </div>
@@ -392,12 +648,13 @@ function renderVibeCode(el) {
 
   el.innerHTML = `
     <div class="card">
-      <div class="card-title">Вайб-профиль Олега (Lv.${state.vibeLvl})</div>
-      <div class="card-sub">Сила промпта: <strong>${state.tapPower}</strong> • Буст от телефонов: <strong class="accent-text">+${bonusPct}%</strong></div>
+      <div class="card-title">${getRank()} (Вайб Lv.${state.vibeLvl})</div>
+      <div class="card-sub">Сила промпта: <strong>${state.tapPower}</strong> • Пассивно: <strong class="accent-text">+${fmt(state.passiveIncome)}/тик</strong></div>
+      <div class="card-sub">Буст от коллекции телефонов: <strong class="accent-text">+${bonusPct}%</strong></div>
     </div>
-    <div class="card-title" style="margin-top:4px;">📋 Доступные заказы</div>
+    <div class="card-title" style="margin-top:4px;">📋 Биржа заказов</div>
     ${ordersHtml}
-    <div class="card-title" style="margin-top:8px;">🚀 Прокачка вайбкодера</div>
+    <div class="card-title" style="margin-top:8px;">🚀 Прокачка и Автоматизация</div>
     ${upgHtml}
   `;
 }
@@ -422,7 +679,7 @@ function tapVibeCode() {
   orderProgress += state.tapPower;
   codeLog.push(CODE_SNIPPETS[Math.floor(Math.random() * CODE_SNIPPETS.length)]);
 
-  const bugChance = state.upgrades.includes('up2') ? 0.08 : 0.15;
+  const bugChance = state.upgrades.includes('up2') ? 0.07 : 0.14;
   if (orderProgress < activeOrder.clicks && Math.random() < bugChance) {
     orderBug = true;
     renderApp();
@@ -433,8 +690,10 @@ function tapVibeCode() {
     const bonusPct = getPhoneBonusPercent();
     const reward = Math.floor(activeOrder.reward * (1 + bonusPct / 100));
     addMoney(reward, 'ВайбКод: ' + activeOrder.title);
+    state.ordersDone += 1;
     state.vibeXp += 1;
-    if (state.vibeXp >= state.vibeLvl * 2) {
+    const needXp = Math.min(6, state.vibeLvl + 1);
+    if (state.vibeXp >= needXp) {
       state.vibeLvl += 1;
       state.vibeXp = 0;
       showPush('💻', 'Новый уровень!', `Олег прокачал Вайбкодинг до Lv.${state.vibeLvl}!`, 'vibecode');
@@ -450,7 +709,7 @@ function tapVibeCode() {
 
 function fixVibeBug() {
   orderBug = false;
-  codeLog.push('> prompt: "ты сломал, почини обратно!" -> OK ✅');
+  codeLog.push('> prompt: "ты всё сломал, верни как было!" -> OK ✅');
   renderApp();
 }
 
@@ -463,6 +722,7 @@ function buyUpgrade(id) {
   }
   state.upgrades.push(id);
   state.tapPower += u.power;
+  state.passiveIncome += u.passive;
   addMoney(-u.cost, 'Апгрейд: ' + u.name);
   renderApp();
 }
@@ -496,11 +756,14 @@ function renderMessenger(el) {
   saveState();
   updateHomeUI();
 
-  const msgsHtml = chat.msgs.slice(-14).map(m =>
+  const pool = DIALOG_POOLS[subView];
+  const currentDialog = pool[chat.poolIdx % pool.length];
+
+  const msgsHtml = chat.msgs.slice(-16).map(m =>
     `<div class="bubble ${m.from}">${m.text}</div>`
   ).join('');
 
-  const repliesHtml = chat.replies.map((r, idx) =>
+  const repliesHtml = currentDialog.replies.map((r, idx) =>
     `<button class="btn btn-ghost" style="text-align:left" onclick="sendReply('${subView}', ${idx})">${r.text}</button>`
   ).join('');
 
@@ -518,7 +781,9 @@ function openChat(key) {
 
 function sendReply(key, idx) {
   const chat = state.chats[key];
-  const r = chat.replies[idx];
+  const pool = DIALOG_POOLS[key];
+  const dialog = pool[chat.poolIdx % pool.length];
+  const r = dialog.replies[idx];
   if (!r) return;
 
   if (r.cost && state.money < r.cost) {
@@ -528,17 +793,8 @@ function sendReply(key, idx) {
 
   chat.msgs.push({ from: 'out', text: r.text });
 
-  if (r.cost) addMoney(-r.cost, 'Перевод: ' + chat.name);
-  if (r.reward) {
-    if (r.oncePerDay && state.dadGiftDay === state.day) {
-      chat.msgs.push({ from: 'in', text: 'Сынок, я сегодня уже кидал! Иди вайбкодь 😄' });
-      saveState();
-      renderApp();
-      return;
-    }
-    state.dadGiftDay = state.day;
-    addMoney(r.reward, 'Помощь от Бати');
-  }
+  if (r.cost) addMoney(-r.cost, 'ОлеГрам: ' + chat.name);
+  if (r.reward) addMoney(r.reward, 'ОлеГрам: ' + chat.name);
   if (r.stress) state.stress = Math.max(0, Math.min(100, state.stress + r.stress));
 
   if (r.action === 'block') {
@@ -546,6 +802,25 @@ function sendReply(key, idx) {
   }
 
   chat.msgs.push({ from: 'in', text: r.reply });
+
+  // Схема Димона (риск)
+  if (r.gamble) {
+    if (Math.random() < r.gamble.winChance) {
+      addMoney(r.gamble.winReward, 'Темка Димона сработала!');
+      chat.msgs.push({ from: 'in', text: `БРО!! Темка зашла!! Скинул тебе ${fmt(r.gamble.winReward)} 🔥` });
+      showPush('🔥', 'Темка Димона зашла!', `На карту пришло ${fmt(r.gamble.winReward)}`, 'messenger');
+    } else {
+      chat.msgs.push({ from: 'in', text: 'Бро, тут такое дело... темка прогорела 😅 Извини, отработаю!' });
+      showPush('💀', 'Димон прогорел', 'Деньги сгорели в мем-коине...', 'messenger');
+    }
+  }
+
+  // Переход к следующей теме в пуле
+  chat.poolIdx = (chat.poolIdx + 1) % pool.length;
+  const nextDialog = pool[chat.poolIdx];
+  chat.msgs.push({ from: 'in', text: nextDialog.in });
+
+  if (chat.msgs.length > 40) chat.msgs = chat.msgs.slice(-30);
   saveState();
 
   if (r.action === 'open_bank') {
@@ -568,7 +843,7 @@ function renderBank(el) {
         </div>
       `;
     }
-    const p10 = Math.max(1000, Math.ceil(l.amount * 0.1));
+    const p10 = Math.max(2000, Math.ceil(l.amount * 0.1));
     return `
       <div class="card">
         <div class="card-title">${l.name}</div>
@@ -581,7 +856,7 @@ function renderBank(el) {
     `;
   }).join('');
 
-  let txHtml = state.transactions.slice(0, 8).map(t => `
+  let txHtml = state.transactions.slice(0, 10).map(t => `
     <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06);font-size:12px;">
       <span>${t.text}</span>
       <strong class="${t.amount >= 0 ? 'accent-text' : 'danger-text'}">${t.amount >= 0 ? '+' : ''}${fmt(t.amount)}</strong>
@@ -592,7 +867,7 @@ function renderBank(el) {
     <div class="card">
       <div class="card-sub">Текущий баланс</div>
       <div style="font-size:26px;font-weight:800;margin:4px 0;">${fmt(state.money)}</div>
-      <div class="card-sub">Общий долг: <strong class="${debt > 0 ? 'danger-text' : 'accent-text'}">${debt > 0 ? fmt(debt) : '0 ₽ (Свободен!)'}</strong></div>
+      <div class="card-sub">Общий долг: <strong class="${debt > 0 ? 'danger-text' : 'accent-text'}">${debt > 0 ? fmt(debt) : '0 ₽ (Полная свобода!)'}</strong></div>
     </div>
     <div class="card-title">💳 Кредиты и займы</div>
     ${loansHtml}
@@ -617,17 +892,18 @@ function payLoan(id, sum) {
   addMoney(-toPay, 'Погашение: ' + loan.name);
 
   if (getTotalDebt() === 0) {
-    showPush('🎉', 'ВСЕ ДОЛГИ ЗАКРЫТЫ!', 'Олег свободен от коллекторов навсегда!', 'bank');
-    state.chats.collector.msgs.push({ from: 'in', text: 'Олег, все долги закрыты. Больше не беспокоим. Удачи!' });
+    showPush('🎉', 'ВСЕ КРЕДИТЫ ЗАКРЫТЫ!', 'Олег полностью свободен от долгов!', 'bank');
+    state.chats.collector.msgs.push({ from: 'in', text: 'Олег, ты реально закрыл все 7 кредитов! Снимаю шляпу, больше не звоним!' });
+    state.chats.collector.unread += 1;
   }
   saveState();
   renderApp();
 }
 
-// ==================== 4. GOOFISH (МАГАЗИН ТЕЛЕФОНОВ) ====================
+// ==================== 4. GOOFISH (50 ТЕЛЕФОНОВ) ====================
 
 function renderGooFish(el) {
-  const brands = ['Все', 'Samsung', 'Oppo', 'OnePlus', 'iPhone', 'Другие'];
+  const brands = ['Все', 'Samsung', 'Oppo', 'OnePlus', 'iPhone', 'Xiaomi', 'Другие'];
   const tabsHtml = brands.map(b =>
     `<button class="tab-btn ${shopFilter === b ? 'active' : ''}" onclick="setShopFilter('${b}')">${b}</button>`
   ).join('');
@@ -652,7 +928,7 @@ function renderGooFish(el) {
         <div class="phone-bonus">+${p.bonus}% к вайбкоду</div>
         <div class="phone-price">${fmt(p.price)}</div>
         <button class="btn btn-sm ${owned ? 'btn-ghost' : 'btn-amber'}" style="width:100%" onclick="${owned ? `openApp('shelf')` : `buyPhone('${p.id}')`}">
-          ${owned ? 'Открыть в Полке' : 'Купить'}
+          ${owned ? 'В Полке' : 'Купить'}
         </button>
       </div>
     `;
@@ -679,17 +955,17 @@ function buyPhone(id) {
   state.ownedPhones.push(id);
   state.stress = Math.max(0, state.stress - 10);
   addMoney(-p.price, 'GooFish: ' + p.model);
-  showPush('📱', 'Обновка в Полке!', `${p.model} добавлен в «Мою Полку» (+${p.bonus}% к доходу)`, 'shelf');
+  showPush('📱', 'Обновка в Полке!', `${p.model} теперь в «Моей Полке» (+${p.bonus}% к доходу)`, 'shelf');
 
   if (getTotalDebt() > 0) {
-    state.chats.wife.msgs.push({ from: 'in', text: `ОЛЕГ!! Ты реально купил ${p.model} при живых кредитах?! 😤` });
+    state.chats.wife.msgs.push({ from: 'in', text: `ОЛЕГ!! Ты реально купил ${p.model} за ${fmt(p.price)}, когда у нас ипотека и кредиты?! 😤` });
     state.chats.wife.unread += 1;
   }
   saveState();
   renderApp();
 }
 
-// ==================== 5. МОЯ ПОЛКА (КОЛЛЕКЦИЯ ТЕЛЕФОНОВ) ====================
+// ==================== 5. МОЯ ПОЛКА ====================
 
 function renderShelf(el) {
   if (subView) {
@@ -708,10 +984,10 @@ function renderShelf(el) {
         <div style="font-size:20px;font-weight:800;margin:4px 0;">${p.model}</div>
         <div class="card-sub">Процессор: ${p.chip}</div>
         <div class="card-sub">Фишка: ${p.cam}</div>
-        <div class="phone-bonus" style="margin-top:8px;font-size:13px;">Бонус к доходу: +${p.bonus}% • Престиж: +${p.prestige}</div>
+        <div class="phone-bonus" style="margin-top:8px;font-size:13px;">Бонус к вайбкоду: +${p.bonus}% • Престиж: +${p.prestige}</div>
         <div class="btn-row" style="margin-top:16px;">
           <button class="btn ${isMain ? 'btn-ghost' : 'btn-green'}" onclick="equipPhone('${p.id}')">
-            ${isMain ? '✓ Основной телефон' : 'Переехать на этот телефон'}
+            ${isMain ? '✓ Основной телефон Олега' : 'Переехать на этот телефон'}
           </button>
         </div>
         <div class="btn-row">
@@ -727,7 +1003,7 @@ function renderShelf(el) {
       <div class="card" style="text-align:center;padding:28px 16px;">
         <div style="font-size:44px;margin-bottom:10px;">📦</div>
         <div class="card-title">Полка пока пуста</div>
-        <div class="card-sub">Заработай на вайбкодинге и купи свой первый смартфон в приложении GooFish!</div>
+        <div class="card-sub">Заработай на вайбкодинге и собери коллекцию из 50 смартфонов в GooFish!</div>
         <div class="btn-row" style="margin-top:14px;">
           <button class="btn btn-amber" onclick="openApp('goofish')">Перейти в GooFish</button>
         </div>
@@ -795,9 +1071,9 @@ function sellPhone(id) {
 // ==================== 6. ТЕЛЕФОН И ЗВОНКИ ====================
 
 function renderDialer(el) {
-  const listHtml = state.calls.slice(0, 12).map(c => `
+  const listHtml = state.calls.slice(0, 14).map(c => `
     <div class="chat-item">
-      <div class="chat-ava">${c.type === 'collector' ? '🤬' : '👩'}</div>
+      <div class="chat-ava">${c.type === 'collector' ? '🤬' : c.type === 'work' ? '💼' : '📞'}</div>
       <div class="chat-meta">
         <div class="chat-name">${c.name}</div>
         <div class="chat-preview">${c.status} • ${c.time}</div>
@@ -812,7 +1088,7 @@ function renderDialer(el) {
       <div class="btn-row">
         ${state.antiSpam
           ? `<button class="btn btn-ghost" disabled>✓ Подключено</button>`
-          : `<button class="btn btn-green" onclick="buyAntiSpam()">Подключить за 12 000 ₽</button>`
+          : `<button class="btn btn-green" onclick="buyAntiSpam()">Подключить за 15 000 ₽</button>`
         }
       </div>
     </div>
@@ -822,27 +1098,38 @@ function renderDialer(el) {
 }
 
 function buyAntiSpam() {
-  if (state.money < 12000) {
-    showPush('📞', 'Не хватает денег', 'Нужно 12 000 ₽', 'vibecode');
+  if (state.money < 15000) {
+    showPush('📞', 'Не хватает денег', 'Нужно 15 000 ₽', 'vibecode');
     return;
   }
   state.antiSpam = true;
-  addMoney(-12000, 'Подписка Антиспам');
+  addMoney(-15000, 'Подписка Антиспам');
   renderApp();
 }
 
 function triggerIncomingCall() {
   if (!document.getElementById('call-overlay').classList.contains('hidden')) return;
   const debt = getTotalDebt();
-  if (debt <= 0) return;
-  if (state.day < state.collectorBlockedUntilDay) return;
-  if (state.antiSpam && Math.random() < 0.55) return;
+
+  let pool = CALL_SCRIPTS.filter(c => {
+    if (c.type === 'collector') {
+      if (debt <= 0 || state.day < state.collectorBlockedUntilDay) return false;
+      if (state.antiSpam && Math.random() < 0.55) return false;
+    }
+    return true;
+  });
+
+  if (pool.length === 0) return;
+  const picked = pool[Math.floor(Math.random() * pool.length)];
+  const rawLine = picked.lines[Math.floor(Math.random() * picked.lines.length)];
 
   currentCall = {
-    name: 'Коллектор Игорь',
-    avatar: '🤬',
-    text: `Алло, Олег! У тебя долг ${fmt(debt)}! Хватит сидеть на GooFish, вноси платёж в ОлегБанк!`,
-    type: 'collector'
+    name: picked.name,
+    avatar: picked.avatar,
+    type: picked.type,
+    text: rawLine.replace('{debt}', fmt(debt)),
+    btn1: picked.btn1,
+    btn2: picked.btn2
   };
 
   document.getElementById('call-avatar').textContent = currentCall.avatar;
@@ -858,30 +1145,32 @@ function triggerIncomingCall() {
 
 function acceptCall() {
   if (!currentCall) return;
-  document.getElementById('call-sub').textContent = 'Идёт разговор 00:04';
+  document.getElementById('call-sub').textContent = 'Идёт разговор 00:05';
   const dlg = document.getElementById('call-dialog');
   dlg.textContent = currentCall.text;
   dlg.classList.remove('hidden');
   document.getElementById('call-actions').innerHTML = `
-    <button class="call-btn decline" onclick="finishCall('Отбился от коллектора', -2)">Послать и положить</button>
-    <button class="call-btn accept" onclick="finishCall('Пообещал заплатить', 2)">Ок, скоро скину</button>
+    <button class="call-btn decline" onclick="finishCall(1)">${currentCall.btn1.text}</button>
+    <button class="call-btn accept" onclick="finishCall(2)">${currentCall.btn2.text}</button>
   `;
 }
 
 function declineCall() {
   if (!currentCall) return;
   logCall(currentCall.name, 'Сброшен', currentCall.type);
-  state.stress = Math.min(100, state.stress + 4);
+  state.stress = Math.min(100, state.stress + 3);
   document.getElementById('call-overlay').classList.add('hidden');
   currentCall = null;
   saveState();
   updateHomeUI();
 }
 
-function finishCall(status, stressDelta) {
+function finishCall(choice) {
   if (!currentCall) return;
-  logCall(currentCall.name, status, currentCall.type);
-  state.stress = Math.max(0, Math.min(100, state.stress + stressDelta));
+  const opt = choice === 1 ? currentCall.btn1 : currentCall.btn2;
+  logCall(currentCall.name, opt.status, currentCall.type);
+  state.stress = Math.max(0, Math.min(100, state.stress + (opt.stress || 0)));
+  if (opt.reward) addMoney(opt.reward, 'Звонок: ' + currentCall.name);
   document.getElementById('call-overlay').classList.add('hidden');
   currentCall = null;
   saveState();
@@ -894,7 +1183,7 @@ function logCall(name, status, type) {
   if (state.calls.length > 20) state.calls.pop();
 }
 
-// ==================== 7. НАСТРОЙКИ ====================
+// ==================== 7. НАСТРОЙКИ И ДОСТИЖЕНИЯ ====================
 
 function renderSettings(el) {
   const wps = [
@@ -905,15 +1194,31 @@ function renderSettings(el) {
     { id: 'wp-5', name: 'Строгий графит' }
   ];
 
+  const achs = [
+    { title: 'Первый заказ', done: state.ordersDone >= 1 },
+    { title: '10 заказов на вайбкодинге', done: state.ordersDone >= 10 },
+    { title: 'Первый смартфон с GooFish', done: state.ownedPhones.length >= 1 },
+    { title: 'Коллекционер (10 телефонов)', done: state.ownedPhones.length >= 10 },
+    { title: 'Магнат Полки (25 телефонов)', done: state.ownedPhones.length >= 25 },
+    { title: 'Собрал все 50 смартфонов!', done: state.ownedPhones.length >= PHONES_CATALOG.length },
+    { title: 'Миллионер Олег', done: state.totalEarned >= 1000000 },
+    { title: 'Закрыл все 7 кредитов!', done: getTotalDebt() === 0 }
+  ];
+
   el.innerHTML = `
     <div class="card">
-      <div class="card-title">📊 Статистика Олега</div>
-      <div class="card-sub">Модель телефона: <strong>${state.activePhoneName}</strong></div>
-      <div class="card-sub">Прожито дней: <strong>${state.day}</strong></div>
+      <div class="card-title">📊 Профиль Олега</div>
+      <div class="card-sub">Ранг: <strong class="accent-text">${getRank()}</strong></div>
+      <div class="card-sub">Телефон: <strong>${state.activePhoneName}</strong></div>
+      <div class="card-sub">Прожито дней: <strong>${state.day}</strong> • Заказов сдано: <strong>${state.ordersDone}</strong></div>
       <div class="card-sub">Всего заработано: <strong class="accent-text">${fmt(state.totalEarned)}</strong></div>
-      <div class="card-sub">Выплачено по кредитам: <strong>${fmt(state.totalPaidDebt)}</strong></div>
-      <div class="card-sub">Смартфонов в Полке: <strong>${state.ownedPhones.length} / ${PHONES_CATALOG.length}</strong></div>
-      <div class="card-sub">Престиж Олега: <strong>${getPrestige()}</strong></div>
+      <div class="card-sub">Выплачено долгов: <strong>${fmt(state.totalPaidDebt)}</strong></div>
+      <div class="card-sub">Смартфонов: <strong>${state.ownedPhones.length} / ${PHONES_CATALOG.length}</strong> • Престиж: <strong>${getPrestige()}</strong></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🏆 Достижения</div>
+      ${achs.map(a => `<div class="card-sub" style="margin:4px 0;">${a.done ? '✅' : '⬜'} ${a.title}</div>`).join('')}
     </div>
 
     <div class="card">
@@ -925,7 +1230,6 @@ function renderSettings(el) {
 
     <div class="card">
       <div class="card-title">💾 Сохранение</div>
-      <div class="card-sub">Прогресс сохраняется автоматически на телефоне.</div>
       <div class="btn-row">
         <button class="btn btn-red" onclick="resetGame()">Сбросить игру заново</button>
       </div>
@@ -942,13 +1246,13 @@ function setWallpaper(wp) {
 
 function resetGame() {
   if (!confirm('Точно сбросить весь прогресс Олега?')) return;
-  localStorage.removeItem('olegos_save_v1');
+  localStorage.removeItem('olegos_save_v2');
   state = JSON.parse(JSON.stringify(DEFAULT_STATE));
   activeOrder = null;
   goHome();
 }
 
-// ==================== ИГРОВОЙ ЦИКЛ (ВРЕМЯ И СОБЫТИЯ) ====================
+// ==================== ИГРОВОЙ ЦИКЛ ====================
 
 setInterval(() => {
   state.minute += 15;
@@ -962,10 +1266,16 @@ setInterval(() => {
     onNewDay();
   }
 
+  // Пассивный доход от апгрейдов
+  if (state.passiveIncome > 0) {
+    state.money += state.passiveIncome;
+    state.totalEarned += state.passiveIncome;
+  }
+
   // Случайные события
-  if (Math.random() < 0.06 && getTotalDebt() > 0) {
+  if (Math.random() < 0.055) {
     triggerIncomingCall();
-  } else if (Math.random() < 0.05) {
+  } else if (Math.random() < 0.06) {
     triggerRandomMessage();
   }
 
@@ -986,28 +1296,23 @@ function onNewDay() {
   if (addedInterest > 0) {
     showPush('🏦', `День ${state.day}: начислены проценты`, `По кредитам накапало +${fmt(addedInterest)}`, 'bank');
   } else {
-    showPush('☀️', `Наступил День ${state.day}`, 'Долгов нет — можно копить на топовые флагманы!', 'goofish');
+    showPush('☀️', `Наступил День ${state.day}`, 'Долгов нет — собирай полную коллекцию GooFish!', 'goofish');
   }
 }
 
 function triggerRandomMessage() {
-  const debt = getTotalDebt();
-  if (debt > 0 && state.day >= state.collectorBlockedUntilDay && Math.random() < 0.5) {
-    const phrases = [
-      'Олег, мы видим, что ты в сети! Где деньги?!',
-      'Проценты капают, а ты всё вайбкодишь! Заходи в ОлегБанк!',
-      'Последнее предупреждение перед выездом бригады!'
-    ];
-    const txt = phrases[Math.floor(Math.random() * phrases.length)];
-    state.chats.collector.msgs.push({ from: 'in', text: txt });
-    state.chats.collector.unread += 1;
-    showPush('🤬', 'Коллектор Игорь', txt, 'messenger');
-  } else {
-    const txt = 'Олежка, не забывай отдыхать и кушать! Как там работа?';
-    state.chats.mama.msgs.push({ from: 'in', text: txt });
-    state.chats.mama.unread += 1;
-    showPush('👩', 'Мама ❤️', txt, 'messenger');
-  }
+  const keys = Object.keys(state.chats);
+  const key = keys[Math.floor(Math.random() * keys.length)];
+  if (key === 'collector' && (getTotalDebt() <= 0 || state.day < state.collectorBlockedUntilDay)) return;
+
+  const chat = state.chats[key];
+  const pool = DIALOG_POOLS[key];
+  chat.poolIdx = Math.floor(Math.random() * pool.length);
+  const txt = pool[chat.poolIdx].in;
+
+  chat.msgs.push({ from: 'in', text: txt });
+  chat.unread += 1;
+  showPush(chat.avatar, chat.name, txt, 'messenger');
   if (currentApp === 'messenger') renderApp();
 }
 
