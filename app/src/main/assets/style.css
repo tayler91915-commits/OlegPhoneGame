@@ -1,0 +1,548 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: #f8fafc;
+}
+
+/* Обои рабочего стола */
+body.wp-1 { background: radial-gradient(circle at 20% 20%, #1e3a8a, #0b0f1a 70%); }
+body.wp-2 { background: radial-gradient(circle at 80% 15%, #7c2d12, #0f0a14 70%); }
+body.wp-3 { background: radial-gradient(circle at 50% 10%, #065f46, #071216 70%); }
+body.wp-4 { background: radial-gradient(circle at 25% 80%, #581c87, #090d16 70%); }
+body.wp-5 { background: linear-gradient(160deg, #0f172a 0%, #1e293b 50%, #020617 100%); }
+
+#phone-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Статус-бар */
+#status-bar {
+  height: 36px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(10px);
+  z-index: 30;
+}
+.sb-left, .sb-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Пуш-уведомление */
+#push-banner {
+  position: absolute;
+  top: 42px;
+  left: 12px;
+  right: 12px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 18px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 100;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(14px);
+  animation: slideDown 0.25s ease-out;
+}
+@keyframes slideDown {
+  from { transform: translateY(-20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.push-icon { font-size: 24px; }
+.push-title { font-size: 13px; font-weight: 700; color: #38bdf8; }
+.push-text { font-size: 12px; color: #e2e8f0; margin-top: 2px; }
+
+.hidden { display: none !important; }
+
+/* Главный экран */
+#home-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  gap: 18px;
+  overflow-y: auto;
+}
+
+.glass-widget {
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 26px;
+  backdrop-filter: blur(16px);
+}
+
+.hero-widget {
+  padding: 18px;
+}
+.widget-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+.widget-label { font-size: 12px; color: #cbd5e1; }
+.widget-balance { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; margin-top: 2px; }
+.widget-badge {
+  background: rgba(56, 189, 248, 0.2);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  color: #7dd3fc;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.widget-stats-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.mini-stat {
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  color: #94a3b8;
+}
+.mini-stat strong { font-size: 13px; color: #f8fafc; margin-top: 2px; }
+.danger-text { color: #fb7185 !important; }
+.accent-text { color: #34d399 !important; }
+
+/* Иконки приложений */
+.app-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px 10px;
+  margin-top: 6px;
+}
+.app-icon-btn {
+  background: none;
+  border: none;
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.app-tile {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+  transition: transform 0.1s;
+}
+.app-icon-btn:active .app-tile { transform: scale(0.92); }
+.tile-code { background: linear-gradient(135deg, #6366f1, #3b82f6); }
+.tile-msg { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+.tile-bank { background: linear-gradient(135deg, #10b981, #047857); }
+.tile-shop { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+.tile-shelf { background: linear-gradient(135deg, #ec4899, #8b5cf6); }
+.tile-phone { background: linear-gradient(135deg, #22c55e, #15803d); }
+.tile-set { background: linear-gradient(135deg, #475569, #1e293b); }
+
+.badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #0b0f1a;
+}
+
+/* Док */
+.dock {
+  margin-top: auto;
+  padding: 10px 16px;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+}
+.dock-btn {
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+  border: none;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 24px;
+}
+.dock-btn:active { transform: scale(0.9); }
+
+/* Окно приложения */
+#app-window {
+  position: absolute;
+  top: 36px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #0b1120;
+  display: flex;
+  flex-direction: column;
+  z-index: 20;
+}
+.app-header {
+  height: 52px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #0f172a;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.back-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 18px;
+}
+.app-title { font-size: 16px; font-weight: 700; }
+.app-header-right { font-size: 13px; font-weight: 700; color: #34d399; }
+
+.app-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nav-pill-wrap {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0b1120;
+}
+.nav-pill {
+  width: 110px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+/* Общие карточки и кнопки */
+.card {
+  background: #131c31;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  padding: 14px;
+}
+.card-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.card-sub { font-size: 12px; color: #94a3b8; line-height: 1.4; }
+
+.btn {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: none;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  background: #2563eb;
+}
+.btn:active { transform: scale(0.98); }
+.btn-green { background: #10b981; }
+.btn-red { background: #ef4444; }
+.btn-amber { background: #f59e0b; color: #0f172a; }
+.btn-ghost { background: rgba(255, 255, 255, 0.1); }
+.btn-sm { padding: 8px 10px; font-size: 12px; width: auto; }
+.btn-row { display: flex; gap: 8px; margin-top: 10px; }
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.tab-btn {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #131c31;
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tab-btn.active {
+  background: #38bdf8;
+  color: #0b1120;
+  border-color: #38bdf8;
+}
+
+/* ВайбКод */
+.terminal {
+  background: #020617;
+  border: 1px solid #1e293b;
+  border-radius: 14px;
+  padding: 12px;
+  font-family: monospace;
+  font-size: 12px;
+  color: #4ade80;
+  min-height: 110px;
+  max-height: 140px;
+  overflow-y: auto;
+  line-height: 1.5;
+}
+.progress-bar {
+  width: 100%;
+  height: 12px;
+  background: #1e293b;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 10px 0;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #34d399);
+  transition: width 0.15s;
+}
+.bug-alert {
+  background: rgba(239, 68, 68, 0.18);
+  border: 1px solid #ef4444;
+  border-radius: 14px;
+  padding: 12px;
+  margin-top: 8px;
+}
+
+/* Мессенджер */
+.chat-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: #131c31;
+  border-radius: 16px;
+}
+.chat-ava {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #1e293b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+.chat-meta { flex: 1; min-width: 0; }
+.chat-name-row { display: flex; justify-content: space-between; align-items: center; }
+.chat-name { font-weight: 700; font-size: 14px; }
+.chat-preview {
+  font-size: 12px;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 3px;
+}
+.msg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+.bubble {
+  max-width: 82%;
+  padding: 10px 12px;
+  border-radius: 16px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.bubble.in {
+  align-self: flex-start;
+  background: #1e293b;
+  border-bottom-left-radius: 4px;
+}
+.bubble.out {
+  align-self: flex-end;
+  background: #2563eb;
+  border-bottom-right-radius: 4px;
+}
+.reply-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* GooFish и Полка — рендер смартфонов */
+.phone-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.phone-card {
+  background: #131c31;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.phone-visual {
+  height: 110px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.phone-body {
+  width: 52px;
+  height: 92px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  position: relative;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+}
+.cam-module {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  background: rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.cam-circle {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.cam-square {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+.cam-strip {
+  width: 11px;
+  height: 30px;
+  border-radius: 6px;
+}
+.cam-bar {
+  width: 38px;
+  height: 13px;
+  border-radius: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.owned-tag {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: #10b981;
+  color: #022c22;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+.phone-brand { font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
+.phone-model { font-size: 13px; font-weight: 700; line-height: 1.2; }
+.phone-price { font-size: 14px; font-weight: 800; color: #fbbf24; }
+.phone-bonus { font-size: 11px; color: #34d399; }
+
+/* Звонок */
+#call-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 10, 20, 0.94);
+  backdrop-filter: blur(18px);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.call-box {
+  width: 100%;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.call-avatar {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: #1e293b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 46px;
+  box-shadow: 0 0 30px rgba(239, 68, 68, 0.35);
+}
+.call-name { font-size: 24px; font-weight: 800; }
+.call-sub { font-size: 14px; color: #94a3b8; }
+.call-dialog {
+  width: 100%;
+  background: #131c31;
+  border-radius: 16px;
+  padding: 14px;
+  font-size: 14px;
+  line-height: 1.45;
+  margin-top: 8px;
+}
+.call-actions {
+  width: 100%;
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+}
+.call-btn {
+  flex: 1;
+  padding: 16px;
+  border-radius: 999px;
+  border: none;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+}
+.call-btn.decline { background: #ef4444; }
+.call-btn.accept { background: #22c55e; }
