@@ -17,7 +17,7 @@ html, body {
 
 .hidden { display: none !important; }
 
-/* ==================== 3D КОМНАТА И HUD ==================== */
+/* ==================== 3D КОМНАТА И HUD (ГОРИЗОНТАЛЬ) ==================== */
 
 #room-layer {
   position: fixed;
@@ -36,11 +36,12 @@ html, body {
 #hud-top {
   position: absolute;
   top: 10px;
-  left: 10px;
-  right: 10px;
+  left: 16px;
+  right: 16px;
   display: flex;
   justify-content: space-between;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 10px;
   pointer-events: none;
   z-index: 10;
 }
@@ -48,8 +49,8 @@ html, body {
 .hud-chip {
   background: rgba(10, 15, 28, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 16px;
-  padding: 8px 12px;
+  border-radius: 14px;
+  padding: 6px 12px;
   backdrop-filter: blur(12px);
   display: flex;
   flex-direction: column;
@@ -67,7 +68,7 @@ html, body {
 }
 
 .hud-money {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
   color: #34d399;
 }
@@ -94,33 +95,34 @@ html, body {
 
 #hud-hint {
   position: absolute;
-  top: 74px;
+  top: 12px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.48);
   padding: 4px 12px;
   border-radius: 999px;
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(255, 255, 255, 0.8);
   white-space: nowrap;
   pointer-events: none;
   z-index: 10;
 }
 
+/* Кнопка взаимодействия внизу по центру */
 #interact-btn {
   position: absolute;
-  bottom: 168px;
+  bottom: 22px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 13px 22px;
+  padding: 11px 22px;
   border-radius: 999px;
-  border: 1px solid rgba(56, 189, 248, 0.75);
-  background: rgba(14, 165, 233, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.8);
+  background: rgba(14, 165, 233, 0.92);
   color: #ffffff;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 800;
   white-space: nowrap;
-  box-shadow: 0 10px 28px rgba(14, 165, 233, 0.45);
+  box-shadow: 0 8px 24px rgba(14, 165, 233, 0.45);
   backdrop-filter: blur(10px);
   z-index: 15;
 }
@@ -131,10 +133,10 @@ html, body {
 /* Джойстик ходьбы */
 #joy-zone {
   position: absolute;
-  bottom: 24px;
+  bottom: 14px;
   left: 20px;
-  width: 126px;
-  height: 126px;
+  width: 118px;
+  height: 118px;
   z-index: 15;
   touch-action: none;
   display: flex;
@@ -143,8 +145,8 @@ html, body {
 }
 
 #joy-base {
-  width: 112px;
-  height: 112px;
+  width: 104px;
+  height: 104px;
   border-radius: 50%;
   background: rgba(15, 23, 42, 0.55);
   border: 2px solid rgba(255, 255, 255, 0.22);
@@ -156,8 +158,8 @@ html, body {
 }
 
 #joy-knob {
-  width: 46px;
-  height: 46px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   background: rgba(56, 189, 248, 0.85);
   border: 2px solid rgba(255, 255, 255, 0.7);
@@ -168,11 +170,11 @@ html, body {
 /* Кнопка достать телефон */
 #open-phone-btn {
   position: absolute;
-  bottom: 36px;
-  right: 22px;
-  width: 82px;
-  height: 82px;
-  border-radius: 26px;
+  bottom: 20px;
+  right: 24px;
+  width: 76px;
+  height: 76px;
+  border-radius: 22px;
   border: 1px solid rgba(255, 255, 255, 0.28);
   background: linear-gradient(145deg, rgba(37, 99, 235, 0.92), rgba(14, 165, 233, 0.88));
   color: #fff;
@@ -180,14 +182,12 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
   z-index: 15;
 }
-#open-phone-btn:active {
-  transform: scale(0.93);
-}
-.phone-fab-icon { font-size: 30px; line-height: 1; }
+#open-phone-btn:active { transform: scale(0.93); }
+.phone-fab-icon { font-size: 26px; line-height: 1; }
 .phone-fab-text { font-size: 11px; font-weight: 700; }
 
 /* ==================== ОВЕРЛЕЙ ТЕЛЕФОНА / ПК ==================== */
@@ -196,19 +196,20 @@ html, body {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgba(4, 7, 15, 0.62);
+  background: rgba(4, 7, 15, 0.58);
   backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px;
+  padding: 8px 20px;
 }
 
 #phone-root {
   position: relative;
   width: 100%;
+  max-width: 720px;
   height: 100%;
-  border-radius: 28px;
+  border-radius: 24px;
   overflow: hidden;
   border: 2px solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
@@ -225,13 +226,14 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 
 /* Режим монитора ПК */
 #phone-shell.pc-mode #phone-root {
-  border-color: rgba(56, 189, 248, 0.55);
-  border-radius: 16px;
+  max-width: 860px;
+  border-color: rgba(56, 189, 248, 0.6);
+  border-radius: 14px;
 }
 
 /* Статус-бар */
 #status-bar {
-  height: 38px;
+  height: 34px;
   padding: 0 12px;
   display: flex;
   align-items: center;
@@ -239,7 +241,7 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   font-size: 12px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.92);
-  background: rgba(0, 0, 0, 0.32);
+  background: rgba(0, 0, 0, 0.34);
   backdrop-filter: blur(10px);
   z-index: 30;
   flex-shrink: 0;
@@ -250,7 +252,7 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   gap: 8px;
 }
 .sb-close-btn {
-  padding: 4px 10px;
+  padding: 3px 10px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.25);
   background: rgba(239, 68, 68, 0.85);
@@ -262,13 +264,16 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 /* Пуш-уведомление */
 #push-banner {
   position: fixed;
-  top: 44px;
-  left: 12px;
-  right: 12px;
-  background: rgba(15, 23, 42, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 18px;
-  padding: 12px 14px;
+  top: 12px;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: calc(100% - 24px);
+  max-width: 440px;
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 16px;
+  padding: 10px 14px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -281,68 +286,80 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   from { transform: translateY(-20px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
-.push-icon { font-size: 24px; }
+.push-icon { font-size: 22px; }
 .push-title { font-size: 13px; font-weight: 700; color: #38bdf8; }
 .push-text { font-size: 12px; color: #e2e8f0; margin-top: 2px; }
 
-/* Главный экран телефона */
+/* Главный экран телефона в 2 колонки под горизонталь */
 #home-screen {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  padding: 14px;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: 245px 1fr;
+  grid-template-rows: 1fr auto;
+  grid-template-areas:
+    "hero apps"
+    "dock apps";
+  padding: 12px;
+  gap: 12px;
   overflow-y: auto;
+  align-items: center;
 }
 
 .glass-widget {
   background: rgba(255, 255, 255, 0.09);
   border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 24px;
+  border-radius: 20px;
   backdrop-filter: blur(16px);
 }
 
-.hero-widget { padding: 16px; }
+.hero-widget {
+  grid-area: hero;
+  align-self: stretch;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
 .widget-top {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
-.widget-label { font-size: 12px; color: #cbd5e1; }
-.widget-balance { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; margin-top: 2px; }
+.widget-label { font-size: 11px; color: #cbd5e1; }
+.widget-balance { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; margin-top: 2px; }
 .widget-badge {
   background: rgba(56, 189, 248, 0.2);
   border: 1px solid rgba(56, 189, 248, 0.5);
   color: #7dd3fc;
-  padding: 5px 10px;
+  padding: 4px 8px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
 }
 .widget-stats-row {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
-  padding-top: 10px;
+  gap: 6px;
+  padding-top: 8px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 .mini-stat {
   display: flex;
   flex-direction: column;
-  font-size: 11px;
+  font-size: 10px;
   color: #94a3b8;
 }
-.mini-stat strong { font-size: 13px; color: #f8fafc; margin-top: 2px; }
+.mini-stat strong { font-size: 12px; color: #f8fafc; margin-top: 2px; }
 .danger-text { color: #fb7185 !important; }
 .accent-text { color: #34d399 !important; }
 
-/* Иконки приложений */
+/* Иконки приложений (4x2 справа) */
 .app-grid {
+  grid-area: apps;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 14px 8px;
-  margin-top: 4px;
 }
 .app-icon-btn {
   background: none;
@@ -351,19 +368,19 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   font-size: 11px;
   font-weight: 500;
 }
 .app-tile {
   position: relative;
-  width: 56px;
-  height: 56px;
-  border-radius: 18px;
+  width: 54px;
+  height: 54px;
+  border-radius: 17px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 26px;
+  font-size: 24px;
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
   transition: transform 0.1s;
 }
@@ -381,13 +398,13 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   position: absolute;
   top: -5px;
   right: -5px;
-  min-width: 20px;
-  height: 20px;
+  min-width: 19px;
+  height: 19px;
   padding: 0 5px;
   border-radius: 999px;
   background: #ef4444;
   color: #fff;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -395,28 +412,28 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   border: 2px solid #0b0f1a;
 }
 
-/* Док */
+/* Док (внизу слева) */
 .dock {
-  margin-top: auto;
-  padding: 10px 14px;
+  grid-area: dock;
+  padding: 8px 10px;
   display: flex;
   justify-content: space-around;
   align-items: center;
 }
 .dock-btn {
-  width: 48px;
-  height: 48px;
-  border-radius: 15px;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
   border: none;
   background: rgba(255, 255, 255, 0.12);
-  font-size: 22px;
+  font-size: 20px;
 }
 .dock-btn:active { transform: scale(0.9); }
 
 /* Окно приложения */
 #app-window {
   position: absolute;
-  top: 38px;
+  top: 34px;
   left: 0;
   right: 0;
   bottom: 0;
@@ -426,7 +443,7 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   z-index: 20;
 }
 .app-header {
-  height: 50px;
+  height: 44px;
   padding: 0 12px;
   display: flex;
   align-items: center;
@@ -436,28 +453,28 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   flex-shrink: 0;
 }
 .back-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   border: none;
   background: rgba(255, 255, 255, 0.08);
   color: #fff;
-  font-size: 18px;
+  font-size: 17px;
 }
-.app-title { font-size: 15px; font-weight: 700; }
+.app-title { font-size: 14px; font-weight: 700; }
 .app-header-right { font-size: 13px; font-weight: 700; color: #34d399; }
 
 .app-content {
   flex: 1;
   overflow-y: auto;
-  padding: 14px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .nav-pill-wrap {
-  height: 26px;
+  height: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -466,7 +483,7 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 }
 .nav-pill {
   width: 110px;
-  height: 5px;
+  height: 4px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.35);
 }
@@ -475,19 +492,19 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 .card {
   background: #131c31;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 18px;
-  padding: 14px;
+  border-radius: 16px;
+  padding: 12px 14px;
   flex-shrink: 0;
 }
-.card-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
-.card-sub { font-size: 12px; color: #94a3b8; line-height: 1.4; }
+.card-title { font-size: 14px; font-weight: 700; margin-bottom: 5px; }
+.card-sub { font-size: 12px; color: #94a3b8; line-height: 1.38; }
 
 .btn {
   width: 100%;
-  padding: 12px 14px;
-  border-radius: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
   border: none;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: #fff;
   background: #2563eb;
@@ -497,8 +514,8 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 .btn-red { background: #ef4444; }
 .btn-amber { background: #f59e0b; color: #0f172a; }
 .btn-ghost { background: rgba(255, 255, 255, 0.1); }
-.btn-sm { padding: 8px 10px; font-size: 12px; width: auto; }
-.btn-row { display: flex; gap: 8px; margin-top: 10px; }
+.btn-sm { padding: 7px 10px; font-size: 12px; width: auto; }
+.btn-row { display: flex; gap: 8px; margin-top: 8px; }
 
 /* Вкладки GooFish */
 .tabs {
@@ -508,19 +525,19 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   overflow-x: auto;
   padding: 2px 0 6px;
   flex-shrink: 0;
-  min-height: 44px;
+  min-height: 40px;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
 .tabs::-webkit-scrollbar { display: none; }
 .tab-btn {
   flex-shrink: 0;
-  padding: 9px 15px;
+  padding: 7px 14px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: #131c31;
   color: #cbd5e1;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -534,23 +551,23 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 .terminal {
   background: #020617;
   border: 1px solid #1e293b;
-  border-radius: 14px;
-  padding: 12px;
+  border-radius: 12px;
+  padding: 10px;
   font-family: monospace;
-  font-size: 12px;
+  font-size: 11px;
   color: #4ade80;
-  min-height: 110px;
-  max-height: 140px;
+  min-height: 82px;
+  max-height: 110px;
   overflow-y: auto;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 .progress-bar {
   width: 100%;
-  height: 12px;
+  height: 10px;
   background: #1e293b;
   border-radius: 999px;
   overflow: hidden;
-  margin: 10px 0;
+  margin: 8px 0;
 }
 .progress-fill {
   height: 100%;
@@ -561,8 +578,8 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   background: rgba(239, 68, 68, 0.18);
   border: 1px solid #ef4444;
   border-radius: 14px;
-  padding: 12px;
-  margin-top: 8px;
+  padding: 10px;
+  margin-top: 6px;
 }
 
 /* Мессенджер */
@@ -570,45 +587,45 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px;
+  padding: 10px 12px;
   background: #131c31;
-  border-radius: 16px;
+  border-radius: 14px;
   flex-shrink: 0;
 }
 .chat-ava {
-  width: 46px;
-  height: 46px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   background: #1e293b;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 22px;
+  font-size: 20px;
   flex-shrink: 0;
 }
 .chat-meta { flex: 1; min-width: 0; }
 .chat-name-row { display: flex; justify-content: space-between; align-items: center; }
-.chat-name { font-weight: 700; font-size: 14px; }
+.chat-name { font-weight: 700; font-size: 13px; }
 .chat-preview {
   font-size: 12px;
   color: #94a3b8;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin-top: 3px;
+  margin-top: 2px;
 }
 .msg-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
   flex: 1;
 }
 .bubble {
-  max-width: 82%;
-  padding: 10px 12px;
-  border-radius: 16px;
-  font-size: 13px;
-  line-height: 1.4;
+  max-width: 78%;
+  padding: 8px 12px;
+  border-radius: 14px;
+  font-size: 12px;
+  line-height: 1.38;
 }
 .bubble.in {
   align-self: flex-start;
@@ -623,30 +640,30 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 .reply-box {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 10px;
+  gap: 6px;
+  margin-top: 8px;
   flex-shrink: 0;
 }
 
-/* GooFish и Полка */
+/* GooFish и Полка (3-4 колонки на широком экране) */
 .phone-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 10px;
   flex-shrink: 0;
 }
 .phone-card {
   background: #131c31;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 18px;
-  padding: 12px;
+  border-radius: 16px;
+  padding: 10px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 .phone-visual {
-  height: 110px;
-  border-radius: 14px;
+  height: 98px;
+  border-radius: 12px;
   background: rgba(0, 0, 0, 0.35);
   display: flex;
   align-items: center;
@@ -654,41 +671,41 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   position: relative;
 }
 .phone-body {
-  width: 52px;
-  height: 92px;
-  border-radius: 12px;
+  width: 48px;
+  height: 84px;
+  border-radius: 11px;
   border: 2px solid rgba(255, 255, 255, 0.25);
   position: relative;
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
 }
 .cam-module {
   position: absolute;
-  top: 7px;
-  left: 7px;
+  top: 6px;
+  left: 6px;
   background: rgba(0, 0, 0, 0.65);
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
-.cam-circle { width: 26px; height: 26px; border-radius: 50%; left: 50%; transform: translateX(-50%); }
-.cam-square { width: 22px; height: 22px; border-radius: 6px; }
-.cam-strip  { width: 11px; height: 30px; border-radius: 6px; }
-.cam-bar    { width: 38px; height: 13px; border-radius: 7px; left: 50%; transform: translateX(-50%); }
+.cam-circle { width: 24px; height: 24px; border-radius: 50%; left: 50%; transform: translateX(-50%); }
+.cam-square { width: 20px; height: 20px; border-radius: 5px; }
+.cam-strip  { width: 10px; height: 28px; border-radius: 5px; }
+.cam-bar    { width: 34px; height: 12px; border-radius: 6px; left: 50%; transform: translateX(-50%); }
 .owned-tag {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 5px;
+  right: 5px;
   background: #10b981;
   color: #022c22;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 800;
   padding: 2px 6px;
   border-radius: 999px;
 }
 .phone-brand { font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
-.phone-model { font-size: 13px; font-weight: 700; line-height: 1.2; }
-.phone-price { font-size: 14px; font-weight: 800; color: #fbbf24; }
+.phone-model { font-size: 12px; font-weight: 700; line-height: 1.2; }
+.phone-price { font-size: 13px; font-weight: 800; color: #fbbf24; }
 .phone-bonus { font-size: 11px; color: #34d399; }
 
-/* Входящий звонок */
+/* Входящий звонок (компактный под горизонталь) */
 #call-overlay {
   position: fixed;
   inset: 0;
@@ -698,50 +715,51 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: 16px;
 }
 .call-box {
   width: 100%;
+  max-width: 440px;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 .call-avatar {
-  width: 96px;
-  height: 96px;
+  width: 68px;
+  height: 68px;
   border-radius: 50%;
   background: #1e293b;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 46px;
-  box-shadow: 0 0 30px rgba(239, 68, 68, 0.35);
+  font-size: 34px;
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.35);
 }
-.call-name { font-size: 24px; font-weight: 800; }
-.call-sub { font-size: 14px; color: #94a3b8; }
+.call-name { font-size: 20px; font-weight: 800; }
+.call-sub { font-size: 13px; color: #94a3b8; }
 .call-dialog {
   width: 100%;
   background: #131c31;
-  border-radius: 16px;
-  padding: 14px;
-  font-size: 14px;
-  line-height: 1.45;
-  margin-top: 8px;
+  border-radius: 14px;
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  margin-top: 4px;
 }
 .call-actions {
   width: 100%;
   display: flex;
   gap: 12px;
-  margin-top: 24px;
+  margin-top: 12px;
 }
 .call-btn {
   flex: 1;
-  padding: 16px;
+  padding: 12px;
   border-radius: 999px;
   border: none;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   color: #fff;
 }
