@@ -1,4 +1,4 @@
-// ==================== ЗВУКОВОЙ ДВИЖОК (SFX + ГОЛОС TTS) ====================
+// ==================== ЗВУКОВОЙ ДВИЖОК (SFX + ГОЛОС TTS + АССЕТЫ) ====================
 
 let audioCtx = null;
 let ringtoneTimer = null;
@@ -139,7 +139,24 @@ function stopVoice() {
   }
 }
 
-// ==================== КАТАЛОГ ТЕЛЕФОНОВ (50 МОДЕЛЕЙ) ====================
+function playPixel6Meme() {
+  if (!state || (!state.sfxEnabled && !state.voiceEnabled)) return;
+  stopVoice();
+  if (window.AndroidTTS && typeof window.AndroidTTS.playAssetSound === 'function') {
+    const candidates = ['pixel6.mp4', 'pixel6.mp3', 'video_1.mp4'];
+    for (let i = 0; i < candidates.length; i++) {
+      if (window.AndroidTTS.playAssetSound(candidates[i])) return;
+    }
+  }
+  try {
+    const audio = new Audio('pixel6.mp4');
+    audio.play().catch(() => speakVoice('system', 'У меня Пиксель шесть!'));
+  } catch (e) {
+    speakVoice('system', 'У меня Пиксель шесть!');
+  }
+}
+
+// ==================== КАТАЛОГ ТЕЛЕФОНОВ (51 МОДЕЛЬ) ====================
 
 const PHONES_CATALOG = [
   // Samsung (11)
@@ -193,7 +210,8 @@ const PHONES_CATALOG = [
   { id: 'xm_15p', brand: 'Xiaomi', model: 'Xiaomi 15 Pro', price: 116000, chip: 'Snapdragon 8 Elite', cam: '6100 мАч + 5x Tele', bonus: 26, prestige: 54, color: '#475569', style: 'cam-square', wp: 'wp-5' },
   { id: 'xm_15u', brand: 'Xiaomi', model: 'Xiaomi 15 Ultra', price: 146000, chip: 'Snapdragon 8 Elite', cam: 'Leica 200 МП', bonus: 36, prestige: 74, color: '#f8fafc', style: 'cam-circle', wp: 'wp-5' },
 
-  // Другие (9)
+  // Другие (10)
+  { id: 'px_6', brand: 'Другие', model: 'Google Pixel 6', price: 29000, chip: 'Google Tensor', cam: '50 МП • «У меня Пиксель 6»', bonus: 7, prestige: 18, color: '#374151', style: 'cam-bar', wp: 'wp-5' },
   { id: 'nt_3', brand: 'Другие', model: 'Nothing Phone (3)', price: 64000, chip: 'Snapdragon 8s Gen 3', cam: 'Глифы и стиль', bonus: 12, prestige: 26, color: '#e5e7eb', style: 'cam-strip', wp: 'wp-5' },
   { id: 'px_9p', brand: 'Другие', model: 'Google Pixel 9 Pro', price: 89000, chip: 'Tensor G4', cam: 'AI-камера', bonus: 18, prestige: 38, color: '#d6d3d1', style: 'cam-bar', wp: 'wp-5' },
   { id: 'px_10pxl', brand: 'Другие', model: 'Google Pixel 10 Pro XL', price: 124000, chip: 'Tensor G5 (TSMC)', cam: 'Чистый Android + AI', bonus: 28, prestige: 58, color: '#3f6212', style: 'cam-bar', wp: 'wp-3' },
@@ -540,7 +558,7 @@ let orderProgress = 0;
 let orderBug = false;
 let bugGrid = [];
 let promptCooldownUntil = 0;
-let codeLog = ['> Добро пожаловать в VibeCode IDE v3.3', '> Выбери заказ и начни промптить!'];
+let codeLog = ['> Добро пожаловать в VibeCode IDE v3.4', '> Выбери заказ и начни промптить!'];
 
 let flashGame = null;
 let flashInterval = null;
@@ -628,8 +646,8 @@ function addMoney(amount, text) {
   updateHomeUI();
 }
 
-function showPush(icon, title, text, targetApp) {
-  SFX.push();
+function showPush(icon, title, text, targetApp, silent = false) {
+  if (!silent) SFX.push();
   pushTargetApp = targetApp;
   document.getElementById('push-icon').textContent = icon;
   document.getElementById('push-title').textContent = title;
@@ -988,7 +1006,7 @@ setInterval(() => {
   }
 }, 100);
 
-// ==================== 2. ОЛЕГРАМ (МЕССЕНДЖЕР БЕЗ СПАМА) ====================
+// ==================== 2. ОЛЕГРАМ (МЕССЕНДЖЕР) ====================
 
 function renderMessenger(el) {
   if (!subView) {
@@ -1087,7 +1105,6 @@ function sendReply(key, idx) {
     }
   }
 
-  // После ответа собеседник уходит в офлайн до следующего события
   chat.poolIdx = (chat.poolIdx + 1) % pool.length;
   chat.waiting = true;
 
@@ -1229,19 +1246,31 @@ function buyPhone(id) {
     showPush('🐟', 'GooFish', `Не хватает на ${p.model}! Нужно ${fmt(p.price)}`, 'vibecode');
     return;
   }
-  SFX.win();
+
   state.ownedPhones.push(id);
   state.stress = Math.max(0, state.stress - 10);
   addMoney(-p.price, 'GooFish: ' + p.model);
-  showPush('📱', 'Обновка в Полке!', `${p.model} теперь в «Моей Полке» (+${p.bonus}% к доходу)`, 'shelf');
 
-  if (getTotalDebt() > 0) {
-    const wifeLine = `Олег! Ты реально купил ${p.model} при живых кредитах?!`;
-    state.chats.wife.msgs.push({ from: 'in', text: wifeLine + ' 😤' });
-    state.chats.wife.unread += 1;
-    state.chats.wife.waiting = false;
-    speakVoice('wife', wifeLine);
+  if (id === 'px_6') {
+    playPixel6Meme();
+    showPush('📱', 'У меня Пиксель 6!', 'Google Pixel 6 добавлен в «Мою Полку» (+7% к доходу)', 'shelf', true);
+    if (getTotalDebt() > 0) {
+      state.chats.wife.msgs.push({ from: 'in', text: 'ОЛЕГ!! Ты реально купил Pixel 6 и теперь ходишь по квартире и орёшь «У меня Пиксель 6»?! 😤' });
+      state.chats.wife.unread += 1;
+      state.chats.wife.waiting = false;
+    }
+  } else {
+    SFX.win();
+    showPush('📱', 'Обновка в Полке!', `${p.model} теперь в «Моей Полке» (+${p.bonus}% к доходу)`, 'shelf');
+    if (getTotalDebt() > 0) {
+      const wifeLine = `Олег! Ты реально купил ${p.model} при живых кредитах?!`;
+      state.chats.wife.msgs.push({ from: 'in', text: wifeLine + ' 😤' });
+      state.chats.wife.unread += 1;
+      state.chats.wife.waiting = false;
+      speakVoice('wife', wifeLine);
+    }
   }
+
   saveState();
   renderApp();
 }
@@ -1359,7 +1388,13 @@ function renderShelf(el) {
         <div class="card-sub">Фишка: ${p.cam}</div>
         <div class="phone-bonus" style="margin-top:8px;font-size:13px;">Бонус к вайбкоду: +${actualBonus}% ${isFlashed ? '(Удвоен!)' : ''} • Престиж: +${p.prestige}</div>
 
-        <div class="btn-row" style="margin-top:16px;">
+        ${p.id === 'px_6' ? `
+          <div class="btn-row" style="margin-top:14px;">
+            <button class="btn" onclick="playPixel6Meme()">🔊 Похвастаться («У меня Пиксель 6»)</button>
+          </div>
+        ` : ''}
+
+        <div class="btn-row" style="margin-top:12px;">
           <button class="btn ${isMain ? 'btn-ghost' : 'btn-green'}" onclick="equipPhone('${p.id}')">
             ${isMain ? '✓ Основной телефон Олега' : 'Переехать на этот телефон'}
           </button>
@@ -1385,7 +1420,7 @@ function renderShelf(el) {
       <div class="card" style="text-align:center;padding:28px 16px;">
         <div style="font-size:44px;margin-bottom:10px;">📦</div>
         <div class="card-title">Полка пока пуста</div>
-        <div class="card-sub">Заработай на вайбкодинге и собери коллекцию из 50 смартфонов в GooFish!</div>
+        <div class="card-sub">Заработай на вайбкодинге и собери коллекцию из ${PHONES_CATALOG.length} смартфонов в GooFish!</div>
         <div class="btn-row" style="margin-top:14px;">
           <button class="btn btn-amber" onclick="openApp('goofish')">Перейти в GooFish</button>
         </div>
@@ -1615,7 +1650,7 @@ function renderSettings(el) {
     { title: 'Поймал 16:00 по Пекину (прошил телефон)', done: state.flashedPhones.length >= 1 },
     { title: 'Коллекционер (10 телефонов)', done: state.ownedPhones.length >= 10 },
     { title: 'Магнат Полки (25 телефонов)', done: state.ownedPhones.length >= 25 },
-    { title: 'Собрал все 50 смартфонов!', done: state.ownedPhones.length >= PHONES_CATALOG.length },
+    { title: `Собрал все ${PHONES_CATALOG.length} смартфонов!`, done: state.ownedPhones.length >= PHONES_CATALOG.length },
     { title: 'Миллионер Олег', done: state.totalEarned >= 1000000 },
     { title: 'Закрыл все 7 кредитов!', done: getTotalDebt() === 0 }
   ];
