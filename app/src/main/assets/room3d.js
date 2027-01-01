@@ -1,4 +1,5 @@
-// ==================== РЕАЛИСТИЧНАЯ 3D КОМНАТА ОЛЕГА v5.0 (Three.js PBR) ====================
+
+// ==================== РЕАЛИСТИЧНАЯ 3D КОМНАТА ОЛЕГА v5.1 (Рабочий стол внутри 3D-экрана ПК) ====================
 
 const Room3D = (() => {
   let scene, camera, renderer;
@@ -7,6 +8,7 @@ const Room3D = (() => {
   let pcRigGroup = null;
   let shelfPhonesGroup = null;
 
+  let activePcScreen = null; // { mesh, w, h, tiltX }
   let pcFans = [];
   let steamParticles = [];
   let trafficCars = [];
@@ -22,12 +24,12 @@ const Room3D = (() => {
   let coffeeMugGroup = null;
   let coffeeSipAnim = 0;
 
-  // 3D руки Олега и 3D-телефон из кармана (прикреплены к камере)
+  // 3D руки Олега и 3D-телефон из кармана
   let fistsGroup = null;
   let leftFist = null;
   let rightFist = null;
   let pocketPhoneGroup = null;
-  let pocketPhoneProgress = 0; // 0 = в кармане, 1 = в руке
+  let pocketPhoneProgress = 0;
 
   let punchAnim = 0;
   let punchHand = 1;
@@ -40,7 +42,6 @@ const Room3D = (() => {
   let currentPcLevel = -1;
   let currentHour = 10;
 
-  // Игрок
   const player = {
     x: 0.25,
     y: 1.56,
@@ -50,10 +51,8 @@ const Room3D = (() => {
     bob: 0
   };
 
-  // Плавная камера при посадке за ПК
   const camCurrent = { x: 0.25, y: 1.56, z: 0.95, yaw: 0.15, pitch: -0.04 };
 
-  // Коллизии мебели
   const colliders = [
     { x1: -2.45, x2: 0.65, z1: -3.6,  z2: -2.05 }, // Стол и кресло
     { x1: 2.65,  x2: 3.6,  z1: -1.85, z2: 1.45  }, // 3D витрина с телефонами
@@ -72,7 +71,6 @@ const Room3D = (() => {
 
   let activeStation = null;
 
-  // Управление
   const joy = { id: null, dx: 0, dy: 0, cx: 0, cy: 0, maxR: 36 };
   const look = { id: null, lastX: 0, lastY: 0, mouseDown: false };
 
@@ -80,13 +78,165 @@ const Room3D = (() => {
   const labelTexCache = {};
   let fight = null;
 
+  // Переиспользуемые векторы для проекции 3D-экрана монитора
+  const _corners = [];
+  const _worldCenter = new THREE.Vector3();
+  const _worldQuat = new THREE.Quaternion();
+  const _worldNormal = new THREE.Vector3();
+
+  // ==================== НАСТРОЙКА HTML-РАБОЧЕГО СТОЛА ВНУТРИ 3D-ЭКРАНА ====================
+
+  function setupInScreenPcOverlay() {
+    const overlay = document.getElementById('pc-overlay');
+    const bezel = document.getElementById('pc-monitor-bezel');
+    const screen = document.getElementById('pc-screen');
+    const leftSide = document.getElementById('pc-desk-side-left');
+    const rightSide = document.getElementById('pc-desk-side-right');
+
+    if (overlay) {
+      overlay.style.background = 'transparent';
+      overlay.style.padding = '0';
+      overlay.style.pointerEvents = 'none';
+      overlay.style.animation = 'none';
+      overlay.style.transform = 'none';
+    }
+
+    if (bezel) {
+      // Убираем фейковую HTML-рамку — теперь рамкой служит реальный 3D-монитор/ноутбук!
+      bezel.style.position = 'fixed';
+      bezel.style.padding = '0';
+      bezel.style.margin = '0';
+      bezel.style.border = 'none';
+      bezel.style.background = 'transparent';
+      bezel.style.boxShadow = 'none';
+      bezel.style.borderRadius = '0';
+      bezel.style.maxWidth = 'none';
+      bezel.style.maxHeight = 'none';
+      bezel.style.pointerEvents = 'auto';
+      bezel.style.opacity = '0';
+
+      const camDot = bezel.querySelector('.pc-cam-dot');
+      const chin = bezel.querySelector('.pc-brand-chin');
+      if (camDot) camDot.style.display = 'none';
+      if (chin) chin.style.display = 'none';
+    }
+
+    if (screen) {
+      screen.style.width = '100%';
+      screen.style.height = '100%';
+      screen.style.borderRadius = '4px';
+      screen.style.border = '1px solid rgba(56, 189, 248, 0.25)';
+      screen.style.boxShadow = 'inset 0 0 18px rgba(56, 189, 248, 0.12)';
+    }
+
+    if (leftSide) {
+      leftSide.style.position = 'fixed';
+      leftSide.style.left = '14px';
+      leftSide.style.bottom = '14px';
+      leftSide.style.height = 'auto';
+      leftSide.style.width = 'auto';
+      leftSide.style.padding = '0';
+      leftSide.style.pointerEvents = 'auto';
+      leftSide.style.zIndex = '60';
+    }
+
+    if (rightSide) {
+      rightSide.style.position = 'fixed';
+      rightSide.style.right = '14px';
+      rightSide.style.bottom = '14px';
+      rightSide.style.height = 'auto';
+      rightSide.style.width = 'auto';
+      rightSide.style.padding = '0';
+      rightSide.style.pointerEvents = 'auto';
+      rightSide.style.zIndex = '60';
+    }
+  }
+
+  function getPcCameraTarget() {
+    if (!activePcScreen || !activePcScreen.mesh) {
+      return { x: -1.08, y: 1.2, z: -2.68, yaw: 0, pitch: 0 };
+    }
+    const mesh = activePcScreen.mesh;
+    mesh.updateWorldMatrix(true, false);
+    mesh.getWorldPosition(_worldCenter);
+    mesh.getWorldQuaternion(_worldQuat);
+    _worldNormal.set(0, 0, 1).applyQuaternion(_worldQuat).normalize();
+
+    const vFovRad = THREE.MathUtils.degToRad(camera.fov);
+    const tanHalfV = Math.tan(vFovRad / 2);
+    // Экран 3D-монитора занимает ~78% высоты и не более 74% ширины, чтобы вокруг оставалась живая 3D-комната
+    const dForH = (activePcScreen.h / 0.78) / (2 * tanHalfV);
+    const dForW = (activePcScreen.w / 0.74) / (2 * tanHalfV * camera.aspect);
+    const dist = Math.max(dForH, dForW);
+
+    return {
+      x: _worldCenter.x + _worldNormal.x * dist,
+      y: _worldCenter.y + _worldNormal.y * dist,
+      z: _worldCenter.z + _worldNormal.z * dist,
+      yaw: 0,
+      pitch: activePcScreen.tiltX || 0
+    };
+  }
+
+  function updatePcScreenOverlay(camDistToTarget) {
+    const bezel = document.getElementById('pc-monitor-bezel');
+    if (!bezel || cameraMode !== 'pc' || !activePcScreen || !activePcScreen.mesh) return;
+
+    const mesh = activePcScreen.mesh;
+    mesh.updateWorldMatrix(true, false);
+    camera.updateMatrixWorld(true);
+
+    const hw = activePcScreen.w / 2;
+    const hh = activePcScreen.h / 2;
+    if (_corners.length === 0) {
+      for (let i = 0; i < 4; i++) _corners.push(new THREE.Vector3());
+    }
+
+    _corners[0].set(-hw,  hh, 0);
+    _corners[1].set( hw,  hh, 0);
+    _corners[2].set(-hw, -hh, 0);
+    _corners[3].set( hw, -hh, 0);
+
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    let behind = false;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    for (let i = 0; i < 4; i++) {
+      _corners[i].applyMatrix4(mesh.matrixWorld);
+      _corners[i].project(camera);
+      if (_corners[i].z > 1) behind = true;
+      const sx = (_corners[i].x * 0.5 + 0.5) * vw;
+      const sy = (-_corners[i].y * 0.5 + 0.5) * vh;
+      if (sx < minX) minX = sx;
+      if (sx > maxX) maxX = sx;
+      if (sy < minY) minY = sy;
+      if (sy > maxY) maxY = sy;
+    }
+
+    const rectW = maxX - minX;
+    const rectH = maxY - minY;
+
+    if (behind || rectW < 60 || rectH < 40) {
+      bezel.style.opacity = '0';
+      return;
+    }
+
+    bezel.style.left = Math.round(minX) + 'px';
+    bezel.style.top = Math.round(minY) + 'px';
+    bezel.style.width = Math.round(rectW) + 'px';
+    bezel.style.height = Math.round(rectH) + 'px';
+
+    // Плавно проявляем интерактивный рабочий стол, когда камера долетает до 3D-монитора
+    const alpha = Math.max(0, Math.min(1, 1 - (camDistToTarget - 0.12) / 0.55));
+    bezel.style.opacity = alpha.toFixed(2);
+  }
+
   // ==================== ХЕЛПЕРЫ ГЕОМЕТРИИ И ТЕКСТУР ====================
 
   function clearGroup(grp) {
     if (!grp) return;
-    while (grp.children.length > 0) {
-      grp.remove(grp.children[0]);
-    }
+    while (grp.children.length > 0) grp.remove(grp.children[0]);
   }
 
   function makeRoundedShape(w, h, r) {
@@ -155,7 +305,6 @@ const Room3D = (() => {
     const g = c.getContext('2d');
 
     if (style === 'soviet') {
-      // Старый советский линолеум/паркет
       g.fillStyle = '#7c5836';
       g.fillRect(0, 0, 512, 512);
       for (let y = 0; y < 512; y += 32) {
@@ -167,7 +316,6 @@ const Room3D = (() => {
         }
       }
     } else if (style === 'marble') {
-      // Полированный мрамор Москва-Сити
       g.fillStyle = '#181c26';
       g.fillRect(0, 0, 512, 512);
       g.strokeStyle = 'rgba(251, 191, 36, 0.22)';
@@ -185,7 +333,6 @@ const Room3D = (() => {
         g.strokeRect(0, p, 512, 128);
       }
     } else {
-      // Современный паркет (светлый, тёмный лофт, орех)
       const palettes = {
         studio:   ['#9b7a58', '#8d6d4d', '#a58462', '#826345'],
         loft:     ['#473123', '#3e291c', '#523828', '#352217'],
@@ -221,7 +368,6 @@ const Room3D = (() => {
     const g = c.getContext('2d');
 
     if (style === 'soviet') {
-      // Советские бежево-зелёные обои в полоску с ромбиками
       g.fillStyle = '#c8bd9e';
       g.fillRect(0, 0, 256, 256);
       for (let x = 0; x < 256; x += 32) {
@@ -236,7 +382,6 @@ const Room3D = (() => {
         }
       }
     } else if (style === 'loft') {
-      // Кирпичная кладка лофта
       g.fillStyle = '#3b261f';
       g.fillRect(0, 0, 256, 256);
       const reds = ['#7c3526', '#6b2c20', '#8c3d2c', '#5e251b'];
@@ -256,7 +401,6 @@ const Room3D = (() => {
         g.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
       }
     } else if (style === 'marble') {
-      // Стеновые панели Москва-Сити (тёмный графит + тонкое золото)
       g.fillStyle = '#141a29';
       g.fillRect(0, 0, 256, 256);
       g.fillStyle = 'rgba(251, 191, 36, 0.28)';
@@ -287,7 +431,6 @@ const Room3D = (() => {
     g.strokeStyle = '#d97706'; g.lineWidth = 14; g.strokeRect(14, 14, 484, 292);
     g.strokeStyle = '#fef3c7'; g.lineWidth = 4; g.strokeRect(32, 32, 448, 256);
     g.strokeStyle = '#1e293b'; g.lineWidth = 10; g.strokeRect(48, 48, 416, 224);
-    // Центральный медальон советского ковра
     g.fillStyle = '#1e293b';
     g.beginPath();
     g.moveTo(256, 70); g.lineTo(395, 160); g.lineTo(256, 250); g.lineTo(117, 160);
@@ -319,7 +462,74 @@ const Room3D = (() => {
     return tex;
   }
 
-  function makeScreenTex(title, accent) {
+  // Текстура рабочего стола на 3D-мониторе (видна, когда Олег ходит по комнате)
+  function makeDesktopPreviewTex(subtitle, accent) {
+    const c = document.createElement('canvas');
+    c.width = 640; c.height = 340;
+    const g = c.getContext('2d');
+
+    const bg = g.createRadialGradient(130, 80, 20, 320, 170, 420);
+    bg.addColorStop(0, '#172554');
+    bg.addColorStop(1, '#090d1a');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, 640, 340);
+
+    // Верхняя карточка OlegOS Desktop
+    g.fillStyle = 'rgba(255,255,255,0.08)';
+    g.fillRect(20, 18, 600, 52);
+    g.fillStyle = '#f8fafc';
+    g.font = 'bold 20px sans-serif';
+    g.fillText('OlegOS Desktop', 36, 44);
+    g.fillStyle = '#94a3b8';
+    g.font = '13px sans-serif';
+    g.fillText(subtitle || 'Рабочий стол Олега', 36, 62);
+    g.fillStyle = '#34d399';
+    g.font = 'bold 22px sans-serif';
+    g.textAlign = 'right';
+    g.fillText('ONLINE', 604, 52);
+    g.textAlign = 'left';
+
+    // 12 цветных иконок приложений (2 ряда по 6)
+    const icons = [
+      ['#3b82f6', 'ВайбКод'], ['#0ea5e9', 'ПК'],     ['#f97316', 'Квартиры'],
+      ['#f59e0b', 'GooFish'], ['#10b981', 'Биржа'],  ['#22c55e', 'Хакер'],
+      ['#ec4899', 'Аркада'],  ['#14b8a6', 'Банк'],   ['#38bdf8', 'ОлеГрам'],
+      ['#a855f7', 'Полка'],   ['#f43f5e', 'Радио'],  ['#475569', 'Настр.']
+    ];
+    icons.forEach(([col, name], idx) => {
+      const colIdx = idx % 6;
+      const rowIdx = Math.floor(idx / 6);
+      const bx = 24 + colIdx * 100;
+      const by = 88 + rowIdx * 96;
+
+      g.fillStyle = 'rgba(255,255,255,0.05)';
+      g.fillRect(bx, by, 88, 82);
+      g.fillStyle = col;
+      g.fillRect(bx + 22, by + 12, 44, 42);
+      g.fillStyle = '#e2e8f0';
+      g.font = '12px sans-serif';
+      g.textAlign = 'center';
+      g.fillText(name, bx + 44, by + 72);
+    });
+    g.textAlign = 'left';
+
+    // Панель задач внизу
+    g.fillStyle = '#020617';
+    g.fillRect(0, 302, 640, 38);
+    g.fillStyle = accent || '#38bdf8';
+    g.fillRect(14, 310, 74, 22);
+    g.fillStyle = '#020617';
+    g.font = 'bold 13px sans-serif';
+    g.fillText('Пуск', 34, 325);
+    g.fillStyle = '#94a3b8';
+    g.fillText('OlegOS 3D • Рабочий стол', 235, 325);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function makeSideScreenTex(title, accent) {
     const c = document.createElement('canvas');
     c.width = 512; c.height = 280;
     const g = c.getContext('2d');
@@ -331,16 +541,16 @@ const Room3D = (() => {
     g.font = 'bold 16px monospace';
     g.fillText(title, 14, 22);
     const lines = [
-      '> OlegOS Desktop v5.0',
-      'const cash = await vibeCode();',
-      'AI: Сгенерировано 12 400 строк',
-      'STATUS: Биржа + GooFish OK',
-      'git push origin main --force'
+      '> stream_chat: Олег тащи!!',
+      '> BTC/OLEG: +14.2% 🚀',
+      '> AI Agent: 0 багов в проде',
+      '> GooFish: +51 модель',
+      '> Beijing: 15:59:58...'
     ];
     g.font = '14px monospace';
     lines.forEach((ln, i) => {
       g.fillStyle = i % 2 === 0 ? '#4ade80' : '#94a3b8';
-      g.fillText(ln, 16, 68 + i * 34);
+      g.fillText(ln, 16, 68 + i * 36);
     });
     const tex = new THREE.CanvasTexture(c);
     tex.encoding = THREE.sRGBEncoding;
@@ -413,7 +623,6 @@ const Room3D = (() => {
         }
       }
     } else if (kind === 'city') {
-      // Стеклянный небоскрёб Москва-Сити
       const grad = g.createLinearGradient(0, 0, 256, 512);
       grad.addColorStop(0, '#0f2942');
       grad.addColorStop(0.5, '#1e3a5f');
@@ -428,7 +637,6 @@ const Room3D = (() => {
         }
       }
     } else {
-      // Современный ЖК / центр города
       g.fillStyle = kind === 'loft' ? '#5c3b2e' : '#334155';
       g.fillRect(0, 0, 256, 512);
       for (let y = 16; y < 500; y += 44) {
@@ -467,7 +675,6 @@ const Room3D = (() => {
   // ==================== 3D РУКИ ОЛЕГА И 3D ТЕЛЕФОН ИЗ КАРМАНА ====================
 
   function buildCameraAttachments() {
-    // 1. 3D кулаки для боя
     fistsGroup = new THREE.Group();
     const skinMat = new THREE.MeshStandardMaterial({ color: 0xebb98f, roughness: 0.55 });
     const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.8 });
@@ -513,7 +720,6 @@ const Room3D = (() => {
     fistsGroup.visible = false;
     camera.add(fistsGroup);
 
-    // 2. 3D-руки, достающие 3D-смартфон из кармана (видны по краям #phone-device!)
     pocketPhoneGroup = new THREE.Group();
     const metalFrame = new THREE.Mesh(
       makeRoundedBoxGeo(0.36, 0.20, 0.016, 0.024, 0.004),
@@ -526,7 +732,6 @@ const Room3D = (() => {
     screenGlow.position.z = 0.009;
     pocketPhoneGroup.add(metalFrame, screenGlow);
 
-    // Обе руки Олега держат смартфон по бокам
     [-1, 1].forEach(side => {
       const hand = new THREE.Group();
       const palm = new THREE.Mesh(makeRoundedBoxGeo(0.05, 0.09, 0.045, 0.016, 0.008), skinMat);
@@ -554,7 +759,6 @@ const Room3D = (() => {
     trafficCars = [];
     beaconLights = [];
 
-    // Земля / асфальт / тротуар снаружи (z < -3.6)
     const groundY = aptLevel >= 4 ? -6.5 : (aptLevel === 3 ? -3.0 : -0.6);
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(60, 40),
@@ -564,7 +768,6 @@ const Room3D = (() => {
     ground.position.set(0, groundY, -16);
     exteriorGroup.add(ground);
 
-    // Многополосная трасса с разметкой
     const roadZ = -10.5;
     const roadW = 48;
     const roadD = aptLevel >= 3 ? 6.4 : 4.6;
@@ -576,7 +779,6 @@ const Room3D = (() => {
     road.position.set(1.5, groundY + 0.02, roadZ);
     exteriorGroup.add(road);
 
-    // Белые пунктирные полосы разметки
     const dashMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
     for (let dx = -20; dx <= 24; dx += 2.2) {
       const dash = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.12), dashMat);
@@ -585,7 +787,6 @@ const Room3D = (() => {
       exteriorGroup.add(dash);
     }
 
-    // Фонарные столбы вдоль трассы
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7 });
     const lampMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
     for (let lx = -12; lx <= 16; lx += 7) {
@@ -596,7 +797,6 @@ const Room3D = (() => {
       exteriorGroup.add(pole, bulb);
     }
 
-    // 3D машины на трассе (2 направления, фары + стоп-сигналы)
     const carColors = [0xef4444, 0x38bdf8, 0xf8fafc, 0xf59e0b, 0x22c55e, 0x6366f1, 0x1e293b];
     const headMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
     const tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
@@ -609,15 +809,13 @@ const Room3D = (() => {
       const laneOffset = dir === 1 ? (roadD * 0.24) : -(roadD * 0.24);
       const car = new THREE.Group();
 
-      const bodyCol = carColors[i % carColors.length];
-      const bodyMat = new THREE.MeshStandardMaterial({ color: bodyCol, roughness: 0.3, metalness: 0.45 });
+      const bodyMat = new THREE.MeshStandardMaterial({ color: carColors[i % carColors.length], roughness: 0.3, metalness: 0.45 });
       const chassis = new THREE.Mesh(makeRoundedBoxGeo(1.75, 0.46, 0.86, 0.08, 0.02), bodyMat);
       chassis.position.y = 0.34;
       const cabin = new THREE.Mesh(makeRoundedBoxGeo(0.95, 0.36, 0.76, 0.08, 0.02), glassMat);
       cabin.position.set(-0.08 * dir, 0.68, 0);
       car.add(chassis, cabin);
 
-      // Колёса
       [[-0.54, -0.44], [0.54, -0.44], [-0.54, 0.44], [0.54, 0.44]].forEach(([wx, wz]) => {
         const w = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.1, 10), wheelMat);
         w.rotation.x = Math.PI / 2;
@@ -625,7 +823,6 @@ const Room3D = (() => {
         car.add(w);
       });
 
-      // Фары и стоп-сигналы
       [-0.26, 0.26].forEach(fz => {
         const hl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.16), headMat);
         hl.position.set(dir * 0.88, 0.36, fz);
@@ -634,8 +831,7 @@ const Room3D = (() => {
         car.add(hl, tl);
       });
 
-      const startX = -18 + (i * 4.7) % 36;
-      car.position.set(startX, groundY, roadZ + laneOffset);
+      car.position.set(-18 + (i * 4.7) % 36, groundY, roadZ + laneOffset);
       exteriorGroup.add(car);
       trafficCars.push({
         mesh: car,
@@ -644,12 +840,10 @@ const Room3D = (() => {
       });
     }
 
-    // Соседние дома / небоскрёбы за трассой (меняются в зависимости от квартиры!)
     const facadeKind = aptLevel === 0 ? 'soviet' : (aptLevel === 2 ? 'loft' : (aptLevel >= 4 ? 'city' : 'modern'));
     const facadeTex = makeBuildingFacadeTex(facadeKind);
 
     if (aptLevel === 4) {
-      // МОСКВА-СИТИ: высокие стеклянные башни с маячками и шпилями!
       const towers = [
         { x: -7.5, z: -20, w: 3.8, h: 22, d: 3.8, col: 0x38bdf8, twist: 0 },
         { x: -2.2, z: -22, w: 4.2, h: 28, d: 4.2, col: 0xfbbf24, twist: 0.2 },
@@ -658,13 +852,14 @@ const Room3D = (() => {
         { x: 14.0, z: -23, w: 3.6, h: 20, d: 3.6, col: 0xc084fc, twist: 0 }
       ];
       towers.forEach(t => {
-        const bMat = new THREE.MeshStandardMaterial({ map: facadeTex, color: t.col, roughness: 0.18, metalness: 0.72 });
-        const b = new THREE.Mesh(new THREE.BoxGeometry(t.w, t.h, t.d), bMat);
+        const b = new THREE.Mesh(
+          new THREE.BoxGeometry(t.w, t.h, t.d),
+          new THREE.MeshStandardMaterial({ map: facadeTex, color: t.col, roughness: 0.18, metalness: 0.72 })
+        );
         b.position.set(t.x, groundY + t.h / 2, t.z);
         b.rotation.y = t.twist;
         exteriorGroup.add(b);
 
-        // Светящаяся корона и красный авиационный маячок на крыше
         const crown = new THREE.Mesh(
           new THREE.BoxGeometry(t.w + 0.12, 0.22, t.d + 0.12),
           new THREE.MeshBasicMaterial({ color: t.col })
@@ -680,22 +875,18 @@ const Room3D = (() => {
         beaconLights.push(beacon);
       });
     } else {
-      // Соседние жилые дома: панельки, новостройки или лофт-квартал
-      const count = 6;
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < 6; i++) {
         const bw = aptLevel === 0 ? 5.2 : 4.2;
         const bh = aptLevel === 0 ? (7.5 + (i % 2) * 2.5) : (10 + (i % 3) * 4.5);
-        const bd = 4.0;
-        const bx = -10.5 + i * 5.2;
-        const bz = -17.5 - (i % 2) * 2.5;
-        const bMat = new THREE.MeshStandardMaterial({ map: facadeTex, roughness: 0.75 });
-        const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), bMat);
-        b.position.set(bx, groundY + bh / 2, bz);
+        const b = new THREE.Mesh(
+          new THREE.BoxGeometry(bw, bh, 4.0),
+          new THREE.MeshStandardMaterial({ map: facadeTex, roughness: 0.75 })
+        );
+        b.position.set(-10.5 + i * 5.2, groundY + bh / 2, -17.5 - (i % 2) * 2.5);
         exteriorGroup.add(b);
       }
     }
 
-    // Небо (фон сзади) + солнце/луна + звёзды
     skyMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.BackSide });
     skyMesh = new THREE.Mesh(new THREE.SphereGeometry(38, 16, 12), skyMat);
     exteriorGroup.add(skyMesh);
@@ -714,7 +905,7 @@ const Room3D = (() => {
     exteriorGroup.add(starsGroup);
   }
 
-  // ==================== СТРОИТЕЛЬСТВО КВАРТИРЫ (5 УРОВНЕЙ НЕДВИЖИМОСТИ) ====================
+  // ==================== СТРОИТЕЛЬСТВО КВАРТИРЫ (5 УРОВНЕЙ) ====================
 
   function syncApartment(level) {
     if (!initialized) return;
@@ -726,20 +917,17 @@ const Room3D = (() => {
 
     const floorStyles = ['soviet', 'studio', 'loft', 'business', 'marble'];
     const wallStyles  = ['soviet', 'studio', 'loft', 'business', 'marble'];
-    const floorTex = makeFloorTexture(floorStyles[lvl]);
-    const wallTex  = makeWallTexture(wallStyles[lvl]);
 
     const floorMat = new THREE.MeshStandardMaterial({
-      map: floorTex,
+      map: makeFloorTexture(floorStyles[lvl]),
       roughness: lvl === 4 ? 0.16 : (lvl === 0 ? 0.78 : 0.45),
       metalness: lvl === 4 ? 0.25 : 0.05
     });
     const wallMat = new THREE.MeshStandardMaterial({
-      map: wallTex,
+      map: makeWallTexture(wallStyles[lvl]),
       roughness: lvl === 4 ? 0.42 : 0.88
     });
 
-    // Пол и потолок
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 7.2), floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
@@ -751,7 +939,6 @@ const Room3D = (() => {
     ceiling.position.y = 3.12;
     aptGroup.add(ceiling);
 
-    // Ковёр на полу (или знаменитый советский ковёр на стене в панельке!)
     if (lvl === 0) {
       const wallCarpet = new THREE.Mesh(
         new THREE.PlaneGeometry(2.35, 1.48),
@@ -770,7 +957,6 @@ const Room3D = (() => {
       aptGroup.add(rug);
     }
 
-    // Южная, Западная, Восточная стены
     const wallS = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 3.12), wallMat);
     wallS.rotation.y = Math.PI;
     wallS.position.set(0, 1.56, 3.56);
@@ -782,7 +968,7 @@ const Room3D = (() => {
     wallE.position.set(3.56, 1.56, 0);
     aptGroup.add(wallS, wallW, wallE);
 
-    // СЕВЕРНАЯ СТЕНА СО СКВОЗНЫМ ОКНОМ В 3D МИР!
+    // Северная стена со сквозным окном
     const winX1 = lvl === 4 ? -0.25 : (lvl === 3 ? 0.35 : 0.65);
     const winX2 = lvl >= 3 ? 3.35 : 2.75;
     const winY1 = lvl === 4 ? 0.18 : (lvl === 3 ? 0.38 : 0.95);
@@ -801,7 +987,6 @@ const Room3D = (() => {
     addNorthPiece(winX1, winX2, 0, winY1);
     addNorthPiece(winX1, winX2, winY2, 3.12);
 
-    // Оконная рама и полупрозрачное стекло
     const frameCol = lvl === 0 ? 0xd6cfc2 : (lvl >= 3 ? 0x0f172a : 0xf1f5f9);
     const frameMat = new THREE.MeshStandardMaterial({ color: frameCol, roughness: 0.35, metalness: lvl >= 3 ? 0.7 : 0.1 });
     const winW = winX2 - winX1;
@@ -827,7 +1012,6 @@ const Room3D = (() => {
     glassPane.position.set(winCX, winCY, wallZ);
     aptGroup.add(wfTop, wfBot, wfL, wfR, wfMid, glassPane);
 
-    // Батарея отопления (если окно не в пол)
     if (lvl < 3) {
       for (let rx = winX1 + 0.35; rx <= winX2 - 0.35; rx += 0.12) {
         const rib = new THREE.Mesh(makeRoundedBoxGeo(0.065, 0.54, 0.1, 0.02, 0.008), frameMat);
@@ -836,7 +1020,6 @@ const Room3D = (() => {
       }
     }
 
-    // Деревянные рейки за столом (для ремонта от студии и выше)
     if (lvl >= 1) {
       const slatCol = lvl === 4 ? 0xfbbf24 : 0x7c5132;
       const slatMat = new THREE.MeshStandardMaterial({ color: slatCol, roughness: lvl === 4 ? 0.25 : 0.55, metalness: lvl === 4 ? 0.8 : 0.05 });
@@ -847,11 +1030,10 @@ const Room3D = (() => {
       }
     }
 
-    // Люстра (меняется по уровню квартиры!)
     const metalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.28 });
     const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.9, roughness: 0.2 });
+
     if (lvl === 0) {
-      // Старая советская круглая люстра
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.35, 8), goldMat);
       stem.position.set(0, 2.94, 0);
       const dome = new THREE.Mesh(
@@ -862,7 +1044,6 @@ const Room3D = (() => {
       dome.position.set(0, 2.75, 0);
       aptGroup.add(stem, dome);
     } else if (lvl === 4) {
-      // Двойное золотое LED-кольцо Москва-Сити
       [0.58, 0.34].forEach((rad, i) => {
         const ring = new THREE.Mesh(
           new THREE.TorusGeometry(rad, 0.026, 12, 42),
@@ -882,7 +1063,7 @@ const Room3D = (() => {
       aptGroup.add(ring);
     }
 
-    // ДИВАН (от старого коричневого до кожаного пентхауса)
+    // Диван
     const sofaCol = lvl === 0 ? 0x6b3e26 : (lvl === 4 ? 0x0f172a : 0x334155);
     const sofaMat = new THREE.MeshStandardMaterial({ color: sofaCol, roughness: lvl === 4 ? 0.32 : 0.88 });
     const sofaGroup = new THREE.Group();
@@ -905,7 +1086,7 @@ const Room3D = (() => {
     });
     aptGroup.add(sofaGroup);
 
-    // Столик с пиццей, шкаф, торшер, фикус, дверь и часы
+    // Столик, пицца, шкаф, торшер, фикус, дверь, часы
     const woodMat = new THREE.MeshStandardMaterial({ color: lvl === 4 ? 0x111827 : 0x5c3a21, roughness: 0.4 });
     const tableTop = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.44, 0.045, 24), woodMat);
     tableTop.position.set(-1.38, 0.44, 0.58);
@@ -921,12 +1102,10 @@ const Room3D = (() => {
     pizzaBox.rotation.y = 0.32;
     aptGroup.add(pizzaBox);
 
-    // Шкаф
     const ward = new THREE.Mesh(makeRoundedBoxGeo(0.92, 2.25, 1.12, 0.03, 0.01), new THREE.MeshStandardMaterial({ color: lvl === 4 ? 0x1e293b : 0x3f2e21, roughness: 0.5 }));
     ward.position.set(-2.98, 1.125, 2.92);
     aptGroup.add(ward);
 
-    // Торшер и комнатное растение
     const shade = new THREE.Mesh(
       new THREE.CylinderGeometry(0.18, 0.27, 0.34, 20, 1, true),
       new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.65, side: THREE.DoubleSide })
@@ -950,7 +1129,6 @@ const Room3D = (() => {
       aptGroup.add(leaf);
     }
 
-    // Входная дверь и настенные часы
     const door = new THREE.Mesh(makeRoundedBoxGeo(1.12, 2.22, 0.09, 0.015, 0.008), new THREE.MeshStandardMaterial({ color: lvl === 4 ? 0x0f172a : 0x451a03, roughness: 0.5 }));
     door.position.set(0.35, 1.12, 3.5);
     const handle = new THREE.Mesh(new THREE.CapsuleGeometry(0.013, 0.11, 6, 10), goldMat);
@@ -973,7 +1151,7 @@ const Room3D = (() => {
     clockGroup.add(clockRim, clockFace, clockHourHand, clockMinHand);
     aptGroup.add(clockGroup);
 
-    // 3D ПОЛАЯ СТЕКЛЯННАЯ ВИТРИНА ДЛЯ ТЕЛЕФОНОВ
+    // 3D полая стеклянная витрина для телефонов
     const cabWoodMat = new THREE.MeshStandardMaterial({ color: lvl === 4 ? 0x0f172a : 0x111827, roughness: 0.35, metalness: 0.35 });
     const cabBackMat = new THREE.MeshStandardMaterial({ color: 0x0b1222, roughness: 0.8 });
     const glassShelfMat = new THREE.MeshPhysicalMaterial({ color: 0xcffafe, transparent: true, opacity: 0.34, roughness: 0.08, clearcoat: 1.0 });
@@ -1006,12 +1184,11 @@ const Room3D = (() => {
       aptGroup.add(glass, led);
     });
 
-    // Перестраиваем внешний 3D-вид за окном (дома + трасса + машины)
     buildExterior(lvl);
     updateLighting(currentHour);
   }
 
-  // ==================== ПРОКАЧКА ПК В 3D (ОТ НОУТА ДО СТРИМЕР-СЕТАПА С МИКРОФОНОМ) ====================
+  // ==================== ПРОКАЧКА ПК В 3D + ПРИВЯЗКА РАБОЧЕГО СТОЛА К 3D-ЭКРАНУ ====================
 
   function syncPcRig(level) {
     if (!initialized) return;
@@ -1022,13 +1199,13 @@ const Room3D = (() => {
     clearGroup(pcRigGroup);
     pcFans = [];
     steamParticles = [];
+    activePcScreen = null;
 
     const metalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.3 });
     const darkMat  = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.4, roughness: 0.4 });
     const woodCol  = lvl === 0 ? 0x6b4423 : (lvl >= 3 ? 0x111827 : 0x5c3a21);
     const deskMat  = new THREE.MeshStandardMaterial({ color: woodCol, roughness: 0.38, metalness: lvl >= 3 ? 0.25 : 0.06 });
 
-    // Стол и ножки
     const deskTop = new THREE.Mesh(makeRoundedBoxGeo(2.38, 0.065, 0.96, 0.05, 0.012), deskMat);
     deskTop.position.set(-0.9, 0.76, -3.02);
     deskTop.castShadow = true;
@@ -1043,7 +1220,6 @@ const Room3D = (() => {
       pcRigGroup.add(l1, l2);
     });
 
-    // RGB лента за столом с уровня 2+
     if (lvl >= 2) {
       const led = new THREE.Mesh(
         new THREE.BoxGeometry(2.32, 0.025, 0.025),
@@ -1053,11 +1229,10 @@ const Room3D = (() => {
       pcRigGroup.add(led);
     }
 
-    // Кресло (от табурета на 0 уровне до геймерского кресла)
+    // Кресло
     const chair = new THREE.Group();
-    chair.position.set(-1.12, 0, -2.18);
+    chair.position.set(-1.12, 0, -2.12);
     if (lvl === 0) {
-      // Старый деревянный стул
       const seat = new THREE.Mesh(makeRoundedBoxGeo(0.46, 0.05, 0.46, 0.03, 0.008), deskMat);
       seat.position.y = 0.46;
       const back = new THREE.Mesh(makeRoundedBoxGeo(0.44, 0.52, 0.04, 0.02, 0.006), deskMat);
@@ -1083,9 +1258,9 @@ const Room3D = (() => {
     }
     pcRigGroup.add(chair);
 
-    // ===== КРУЖКА КОФЕ С ЖИВЫМ ПАРОМ НА СТОЛЕ (ВСЕГДА ВИДНА СЛЕВА!) =====
+    // Кружка кофе с паром (всегда видна слева на столе!)
     coffeeMugGroup = new THREE.Group();
-    coffeeMugGroup.position.set(-1.76, 0.84, -2.78);
+    coffeeMugGroup.position.set(-1.74, 0.84, -2.84);
     const mugCol = lvl >= 3 ? 0x0f172a : 0xf59e0b;
     const mugBody = new THREE.Mesh(
       new THREE.CylinderGeometry(0.048, 0.042, 0.105, 18),
@@ -1105,7 +1280,6 @@ const Room3D = (() => {
     coffeeLiquid.position.y = 0.053;
     coffeeMugGroup.add(mugBody, mugHandle, coffeeLiquid);
 
-    // Частицы пара над кофе
     const steamMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.36 });
     for (let i = 0; i < 4; i++) {
       const puff = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), steamMat.clone());
@@ -1115,65 +1289,80 @@ const Room3D = (() => {
     }
     pcRigGroup.add(coffeeMugGroup);
 
-    // ===== УРОВЕНЬ 0: СТАРЫЙ НОУТБУК =====
+    // ===== УРОВЕНЬ 0: СТАРЫЙ НОУТБУК (рабочий стол прямо внутри крышки ноутбука!) =====
     if (lvl === 0) {
       const laptop = new THREE.Group();
       laptop.position.set(-1.1, 0.805, -2.92);
-      const base = new THREE.Mesh(makeRoundedBoxGeo(0.44, 0.02, 0.30, 0.015, 0.004), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5 }));
-      const kbArea = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.005, 0.16), darkMat);
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.45, metalness: 0.3 });
+      const base = new THREE.Mesh(makeRoundedBoxGeo(0.54, 0.02, 0.34, 0.015, 0.004), bodyMat);
+      const kbArea = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.005, 0.18), darkMat);
       kbArea.position.set(0, 0.011, -0.02);
-      const lid = new THREE.Mesh(makeRoundedBoxGeo(0.44, 0.28, 0.016, 0.014, 0.004), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5 }));
-      lid.position.set(0, 0.145, -0.155);
-      lid.rotation.x = -0.16;
-      const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.40, 0.24), new THREE.MeshBasicMaterial({ map: makeScreenTex('Старый ноутбук Олега', '#94a3b8') }));
-      scr.position.set(0, 0.145, -0.145);
-      scr.rotation.x = -0.16;
-      laptop.add(base, kbArea, lid, scr);
+
+      // Крышка с экраном
+      const lidPivot = new THREE.Group();
+      lidPivot.position.set(0, 0.01, -0.165);
+      lidPivot.rotation.x = -0.16;
+
+      const lid = new THREE.Mesh(makeRoundedBoxGeo(0.54, 0.32, 0.016, 0.014, 0.004), bodyMat);
+      lid.position.set(0, 0.16, 0);
+      const scrW = 0.49, scrH = 0.275;
+      const scr = new THREE.Mesh(
+        new THREE.PlaneGeometry(scrW, scrH),
+        new THREE.MeshBasicMaterial({ map: makeDesktopPreviewTex('Старый ноутбук Олега', '#94a3b8') })
+      );
+      scr.position.set(0, 0.16, 0.010);
+
+      lidPivot.add(lid, scr);
+      laptop.add(base, kbArea, lidPivot);
       pcRigGroup.add(laptop);
+
+      activePcScreen = { mesh: scr, w: scrW, h: scrH, tiltX: -0.16 };
       return;
     }
 
-    // ===== УРОВНИ 1..4: ПОЛНОЦЕННЫЙ ПК, МОНИТОРЫ, МИКРОФОН, КОЛОНКИ =====
-    const mainMonW = lvl === 1 ? 0.72 : (lvl === 2 ? 1.08 : 1.16);
-    const mainMonH = lvl === 1 ? 0.42 : 0.52;
+    // ===== УРОВНИ 1..4: МОНИТОРЫ, СИСТЕМНИК, МИКРОФОН, КОЛОНКИ =====
+    const mainMonW = lvl === 1 ? 0.86 : (lvl === 2 ? 1.12 : 1.20);
+    const mainMonH = lvl === 1 ? 0.48 : 0.56;
+    const scrW = mainMonW - 0.055;
+    const scrH = mainMonH - 0.055;
 
-    // Основной монитор
-    const monFrame = new THREE.Mesh(makeRoundedBoxGeo(mainMonW, mainMonH, 0.04, 0.025, 0.007), darkMat);
-    monFrame.position.set(-1.08, 1.2, -3.22);
+    const monFrame = new THREE.Mesh(makeRoundedBoxGeo(mainMonW, mainMonH, 0.042, 0.024, 0.007), darkMat);
+    monFrame.position.set(-1.08, 1.22, -3.22);
     const monScr = new THREE.Mesh(
-      new THREE.PlaneGeometry(mainMonW - 0.06, mainMonH - 0.06),
-      new THREE.MeshBasicMaterial({ map: makeScreenTex(`OlegOS PC • Уровень ${lvl}`, lvl >= 3 ? '#38bdf8' : '#4ade80') })
+      new THREE.PlaneGeometry(scrW, scrH),
+      new THREE.MeshBasicMaterial({ map: makeDesktopPreviewTex(`OlegOS PC • Уровень ${lvl}`, lvl >= 3 ? '#38bdf8' : '#4ade80') })
     );
-    monScr.position.set(-1.08, 1.2, -3.195);
-    const monStand = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.4, 10), metalMat);
+    monScr.position.set(-1.08, 1.22, -3.194);
+    const monStand = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.42, 10), metalMat);
     monStand.position.set(-1.08, 0.96, -3.28);
     const monBase = new THREE.Mesh(makeRoundedBoxGeo(0.36, 0.02, 0.22, 0.04, 0.004), metalMat);
     monBase.position.set(-1.08, 0.80, -3.24);
     pcRigGroup.add(monFrame, monScr, monStand, monBase);
 
+    activePcScreen = { mesh: monScr, w: scrW, h: scrH, tiltX: 0 };
+
     // Клавиатура и мышь
     const pad = new THREE.Mesh(makeRoundedBoxGeo(0.95, 0.008, 0.36, 0.03, 0.002), darkMat);
-    pad.position.set(-1.08, 0.796, -2.8);
+    pad.position.set(-1.08, 0.796, -2.82);
     const kb = new THREE.Mesh(makeRoundedBoxGeo(0.45, 0.022, 0.15, 0.014, 0.004), metalMat);
-    kb.position.set(-1.16, 0.81, -2.8);
+    kb.position.set(-1.16, 0.81, -2.82);
     const kbLight = new THREE.Mesh(
       new THREE.BoxGeometry(0.42, 0.008, 0.12),
       new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: lvl >= 2 ? 0x38bdf8 : 0x475569, emissiveIntensity: lvl >= 2 ? 0.8 : 0.1 })
     );
-    kbLight.position.set(-1.16, 0.822, -2.8);
+    kbLight.position.set(-1.16, 0.822, -2.82);
     const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 10), metalMat);
     mouse.scale.set(0.85, 0.5, 1.35);
-    mouse.position.set(-0.76, 0.814, -2.8);
+    mouse.position.set(-0.76, 0.814, -2.82);
     pcRigGroup.add(pad, kb, kbLight, mouse);
 
     // Системный блок справа на столе
     const pcBox = new THREE.Group();
-    pcBox.position.set(0.02, 1.07, -3.02);
+    pcBox.position.set(0.04, 1.07, -3.02);
     const tower = new THREE.Mesh(makeRoundedBoxGeo(0.26, 0.54, 0.52, 0.02, 0.008), darkMat);
     pcBox.add(tower);
 
     if (lvl >= 2) {
-      // Прозрачное стекло + видеокарта + 3 крутящихся RGB-вентилятора
       const glass = new THREE.Mesh(
         new THREE.PlaneGeometry(0.45, 0.45),
         new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.22, roughness: 0.08, clearcoat: 1 })
@@ -1203,71 +1392,66 @@ const Room3D = (() => {
     }
     pcRigGroup.add(pcBox);
 
-    // ===== УРОВЕНЬ 3+: ВЕРТИКАЛЬНЫЙ 2-Й МОНИТОР + СТУДИЙНЫЙ МИКРОФОН НА ПАНТОГРАФЕ + КОЛЬЦЕВАЯ ЛАМПА =====
+    // Уровень 3+: второй вертикальный монитор + студийный микрофон на пантографе + кольцевая лампа
     if (lvl >= 3) {
-      // Второй вертикальный монитор слева
       const mon2 = new THREE.Mesh(makeRoundedBoxGeo(0.36, 0.62, 0.035, 0.02, 0.005), darkMat);
-      mon2.position.set(-1.84, 1.24, -3.12);
-      mon2.rotation.y = 0.36;
+      mon2.position.set(-1.88, 1.24, -3.12);
+      mon2.rotation.y = 0.38;
       const mon2Scr = new THREE.Mesh(
         new THREE.PlaneGeometry(0.32, 0.56),
-        new THREE.MeshBasicMaterial({ map: makeScreenTex('Чат / Логи', '#a855f7') })
+        new THREE.MeshBasicMaterial({ map: makeSideScreenTex('Чат / Логи', '#a855f7') })
       );
-      mon2Scr.position.set(-1.825, 1.24, -3.10);
-      mon2Scr.rotation.y = 0.36;
+      mon2Scr.position.set(-1.865, 1.24, -3.10);
+      mon2Scr.rotation.y = 0.38;
       pcRigGroup.add(mon2, mon2Scr);
 
-      // Студийный микрофон на пантографе с поп-фильтром (справа от клавиатуры!)
+      // Микрофон аккуратно справа от главного монитора (виден сбоку, не перекрывает экран!)
       const micGroup = new THREE.Group();
-      micGroup.position.set(-0.34, 0.80, -2.74);
+      micGroup.position.set(-0.22, 0.80, -2.86);
       const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.06, 0.07), metalMat);
       const arm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.42, 8), metalMat);
-      arm1.position.set(-0.08, 0.18, 0);
-      arm1.rotation.z = 0.42;
-      const arm2 = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.36, 8), metalMat);
-      arm2.position.set(-0.24, 0.33, 0.08);
-      arm2.rotation.z = 1.25;
+      arm1.position.set(-0.06, 0.18, 0);
+      arm1.rotation.z = 0.35;
+      const arm2 = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.32, 8), metalMat);
+      arm2.position.set(-0.18, 0.33, 0.08);
+      arm2.rotation.z = 1.2;
       arm2.rotation.y = -0.3;
       const micBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.08, 8, 12), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8, roughness: 0.25 }));
-      micBody.position.set(-0.36, 0.32, 0.14);
+      micBody.position.set(-0.28, 0.32, 0.14);
       micBody.rotation.z = 0.35;
       const micRing = new THREE.Mesh(new THREE.TorusGeometry(0.027, 0.004, 6, 16), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
       micRing.rotation.x = Math.PI / 2;
-      micRing.position.set(-0.36, 0.36, 0.14);
-      // Круглый поп-фильтр перед микрофоном
-      const popFilter = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.006, 16), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 }));
+      micRing.position.set(-0.28, 0.36, 0.14);
+      const popFilter = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.006, 16), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 }));
       popFilter.rotation.x = Math.PI / 2;
-      popFilter.position.set(-0.36, 0.33, 0.21);
+      popFilter.position.set(-0.28, 0.33, 0.20);
       micGroup.add(clamp, arm1, arm2, micBody, micRing, popFilter);
       pcRigGroup.add(micGroup);
 
-      // Кольцевая стримерская лампа за монитором
       const ringLamp = new THREE.Mesh(
         new THREE.TorusGeometry(0.16, 0.016, 10, 28),
         new THREE.MeshBasicMaterial({ color: 0xfffbeb })
       );
-      ringLamp.position.set(-0.55, 1.54, -3.32);
-      const ringPole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.62, 8), metalMat);
-      ringPole.position.set(-0.55, 1.1, -3.32);
+      ringLamp.position.set(-0.48, 1.56, -3.32);
+      const ringPole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.64, 8), metalMat);
+      ringPole.position.set(-0.48, 1.12, -3.32);
       pcRigGroup.add(ringLamp, ringPole);
     }
 
-    // ===== УРОВЕНЬ 4: ТОПОВЫЙ СТРИМЕР/ИИ-СЕТАП (3-Й МОНИТОР + КОЛОНКИ + МИКШЕР) =====
+    // Уровень 4: третий монитор + студийные колонки + аудио-микшер
     if (lvl >= 4) {
-      // Третий монитор справа
-      const mon3 = new THREE.Mesh(makeRoundedBoxGeo(0.56, 0.38, 0.035, 0.02, 0.005), darkMat);
-      mon3.position.set(-0.35, 1.22, -3.14);
-      mon3.rotation.y = -0.35;
+      const mon3 = new THREE.Mesh(makeRoundedBoxGeo(0.54, 0.38, 0.035, 0.02, 0.005), darkMat);
+      mon3.position.set(-0.30, 1.24, -3.14);
+      mon3.rotation.y = -0.38;
       const mon3Scr = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.51, 0.33),
-        new THREE.MeshBasicMaterial({ map: makeScreenTex('ОлегБиржа • BTC', '#fbbf24') })
+        new THREE.PlaneGeometry(0.49, 0.33),
+        new THREE.MeshBasicMaterial({ map: makeSideScreenTex('ОлегБиржа • BTC', '#fbbf24') })
       );
-      mon3Scr.position.set(-0.365, 1.22, -3.12);
-      mon3Scr.rotation.y = -0.35;
+      mon3Scr.position.set(-0.315, 1.24, -3.12);
+      mon3Scr.rotation.y = -0.38;
       pcRigGroup.add(mon3, mon3Scr);
 
-      // Две студийные колонки с жёлтыми динамиками
-      [-2.02, -0.18].forEach(sx => {
+      [-2.04, -0.14].forEach(sx => {
         const spk = new THREE.Mesh(makeRoundedBoxGeo(0.16, 0.26, 0.18, 0.015, 0.005), darkMat);
         spk.position.set(sx, 0.92, -3.28);
         const woofer = new THREE.Mesh(new THREE.CircleGeometry(0.052, 16), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 }));
@@ -1275,12 +1459,11 @@ const Room3D = (() => {
         pcRigGroup.add(spk, woofer);
       });
 
-      // Аудио-микшер с RGB-кнопками на столе
       const mixer = new THREE.Mesh(makeRoundedBoxGeo(0.18, 0.03, 0.14, 0.01, 0.004), metalMat);
-      mixer.position.set(-1.56, 0.81, -2.76);
+      mixer.position.set(-1.54, 0.81, -2.76);
       mixer.rotation.x = 0.2;
       const pads = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.01, 0.08), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-      pads.position.set(-1.56, 0.825, -2.76);
+      pads.position.set(-1.54, 0.825, -2.76);
       pads.rotation.x = 0.2;
       pcRigGroup.add(mixer, pads);
     }
@@ -1304,13 +1487,11 @@ const Room3D = (() => {
       islandStripGeo:  makeRoundedBoxGeo(0.024, 0.072, 0.005, 0.008, 0.001),
       lensGeo:         new THREE.CylinderGeometry(0.0082, 0.0085, 0.005, 14),
       lensRingGeo:     new THREE.TorusGeometry(0.0085, 0.0015, 6, 16),
-      flashGeo:        new THREE.CircleGeometry(0.0035, 10),
       frameMat:   new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9, roughness: 0.2 }),
       screenMat:  new THREE.MeshPhysicalMaterial({ color: 0x050914, roughness: 0.08, clearcoat: 1.0 }),
       islandMat:  new THREE.MeshStandardMaterial({ color: 0x0b0f19, metalness: 0.55, roughness: 0.25 }),
       lensMat:    new THREE.MeshPhysicalMaterial({ color: 0x020617, roughness: 0.05, clearcoat: 1.0 }),
       lensBezel:  new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.92, roughness: 0.18 }),
-      flashMat:   new THREE.MeshBasicMaterial({ color: 0xfef9c3 }),
       standMat:   new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.4, roughness: 0.35 }),
       acrylicMat: new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.42, roughness: 0.1, clearcoat: 1 }),
       flashedMat: new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.85 }),
@@ -1453,7 +1634,6 @@ const Room3D = (() => {
     const scale = cfg.archetype === 'tank' ? 1.12 : (cfg.archetype === 'boss' ? 1.16 : 1.0);
     group.scale.set(scale, scale, scale);
 
-    // Ноги с коленями
     function makeLeg(side) {
       const hip = new THREE.Group();
       hip.position.set(side * 0.145, 0.84, 0);
@@ -1473,7 +1653,6 @@ const Room3D = (() => {
     const legR = makeLeg(1);
     group.add(legL.hip, legR.hip);
 
-    // Торс с дыханием, лацканами куртки, ремнём и цепью
     const torso = new THREE.Group();
     torso.position.set(0, 0.86, 0);
     const chest = new THREE.Mesh(makeRoundedBoxGeo(0.54, 0.65, 0.30, 0.11, 0.03), jacketMat);
@@ -1492,7 +1671,6 @@ const Room3D = (() => {
     chain.rotation.x = Math.PI / 2.6;
     chain.position.set(0, 0.53, 0.09);
 
-    // Живая голова с отдельными 3D-глазами (моргают!), бровями, ртом (шевелится!) и головным убором
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.082, 0.14, 12), skinMat);
     neck.position.y = 0.71;
 
@@ -1513,13 +1691,11 @@ const Room3D = (() => {
       e.add(w, p);
     });
 
-    // Сердитые брови
     const browL = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.018, 0.02), darkMat);
     browL.position.set(-0.058, 0.072, 0.162); browL.rotation.z = -0.28;
     const browR = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.018, 0.02), darkMat);
     browR.position.set( 0.058, 0.072, 0.162); browR.rotation.z =  0.28;
 
-    // Борода / челюсть (анимируется при крике!)
     const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.024, 0.03), new THREE.MeshStandardMaterial({ color: 0x7f1d1d }));
     jaw.position.set(0, -0.075, 0.155);
     const beard = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 10, 0, Math.PI * 2, Math.PI * 0.52, Math.PI * 0.48), darkMat);
@@ -1527,7 +1703,6 @@ const Room3D = (() => {
 
     head.add(skull, nose, eyeL, eyeR, browL, browR, jaw, beard);
 
-    // Разные головные уборы по типажу коллектора
     if (cfg.hatType === 'cap') {
       const capCrown = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.48), darkMat);
       capCrown.position.y = 0.04;
@@ -1548,7 +1723,6 @@ const Room3D = (() => {
       beanie.position.y = 0.035;
       head.add(beanie);
     } else {
-      // Лысый вышибала в чёрных очках
       const shL = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.04, 0.025), pupilMat);
       shL.position.set(-0.056, 0.036, 0.175);
       const shR = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.04, 0.025), pupilMat);
@@ -1556,7 +1730,6 @@ const Room3D = (() => {
       head.add(shL, shR);
     }
 
-    // Руки с плечом и локтем!
     function makeArmPivot(side) {
       const shoulder = new THREE.Group();
       shoulder.position.set(side * 0.35, 0.58, 0);
@@ -1609,7 +1782,7 @@ const Room3D = (() => {
     setTimeout(() => el.remove(), 820);
   }
 
-  // ==================== БОЕВАЯ СИСТЕМА (УМНЫЙ И ЖИВОЙ ИИ КОЛЛЕКТОРА) ====================
+  // ==================== БОЕВАЯ СИСТЕМА ====================
 
   function updateFightUI() {
     if (!fight) return;
@@ -1665,7 +1838,7 @@ const Room3D = (() => {
       blinkTimer: 2.0,
       strafeDir: 1,
       strafeTimer: 1.4,
-      aiState: 'taunt', // taunt -> chase -> windup -> recover / guard / stun / knockout
+      aiState: 'taunt',
       aiTimer: 0.85,
       attackType: 'hook',
       hitFlash: 0,
@@ -1811,7 +1984,6 @@ const Room3D = (() => {
     const dz = player.z - fight.z;
     const dist = Math.hypot(dx, dz) || 0.001;
 
-    // Нокаут — эффектное падение на спину
     if (fight.aiState === 'knockout') {
       fight.aiTimer -= dt;
       m.group.rotation.x = Math.max(-Math.PI / 2, m.group.rotation.x - dt * 3.8);
@@ -1822,7 +1994,6 @@ const Room3D = (() => {
       return;
     }
 
-    // Живое дыхание, моргание, поворот лицом к Олегу и отдача от ударов
     fight.breathPhase += dt * 4.5;
     fight.blinkTimer -= dt;
     if (fight.blinkTimer <= 0) fight.blinkTimer = 2.4 + Math.random() * 2.2;
@@ -1845,13 +2016,11 @@ const Room3D = (() => {
       m.jacketMat.emissiveIntensity = 0;
     }
 
-    // Анимация челюсти при крике или замахе
     m.jaw.scale.y = (fight.aiState === 'taunt' || fight.aiState === 'windup')
       ? (1.0 + Math.abs(Math.sin(now * 0.025)) * 1.4)
       : 0.7;
 
     if (fight.aiState === 'taunt') {
-      // Насмешка при появлении — бьёт кулак о кулак и кричит
       fight.aiTimer -= dt;
       m.armL.shoulder.rotation.x = -1.1;
       m.armR.shoulder.rotation.x = -1.1;
@@ -1859,7 +2028,6 @@ const Room3D = (() => {
       m.armR.elbow.rotation.x = -1.2;
       if (fight.aiTimer <= 0) fight.aiState = 'chase';
     } else if (fight.aiState === 'chase') {
-      // Боевое перемещение + стрейф вбок
       fight.strafeTimer -= dt;
       if (fight.strafeTimer <= 0) {
         fight.strafeDir = -fight.strafeDir;
@@ -1878,13 +2046,11 @@ const Room3D = (() => {
         m.legR.hip.rotation.x = -Math.sin(fight.walkPhase) * 0.48;
         m.legL.knee.rotation.x = Math.max(0, -Math.sin(fight.walkPhase) * 0.45);
         m.legR.knee.rotation.x = Math.max(0,  Math.sin(fight.walkPhase) * 0.45);
-        // Боксёрская стойка
         m.armL.shoulder.rotation.x = -0.95 + Math.cos(fight.walkPhase) * 0.14;
         m.armR.shoulder.rotation.x = -0.95 - Math.cos(fight.walkPhase) * 0.14;
         m.armL.elbow.rotation.x = -1.35;
         m.armR.elbow.rotation.x = -1.35;
       } else {
-        // Решает: поставить блок или пойти в атаку
         if (Math.random() < 0.24) {
           fight.aiState = 'guard';
           fight.aiTimer = 0.85;
@@ -1947,10 +2113,7 @@ const Room3D = (() => {
             if (typeof SFX !== 'undefined') SFX.hurt();
           }
           updateFightUI();
-          if (fight.olegHp <= 0) {
-            finishFightNow(false);
-            return;
-          }
+          if (fight.olegHp <= 0) { finishFightNow(false); return; }
         } else {
           fight.aiState = 'recover';
           fight.aiTimer = 0.55;
@@ -1976,7 +2139,6 @@ const Room3D = (() => {
 
     m.group.position.set(fight.x, 0, fight.z);
 
-    // Кулаки Олега
     const blocking = now < fight.blockUntil;
     if (punchAnim > 0) punchAnim = Math.max(0, punchAnim - dt * 5.2);
     const thrust = Math.sin(punchAnim * Math.PI);
@@ -2007,16 +2169,12 @@ const Room3D = (() => {
     const isDay = hour >= 7 && hour < 17;
     const isSunset = hour >= 17 && hour < 21;
 
-    if (skyMat) {
-      skyMat.color.setHex(isDay ? 0x38bdf8 : (isSunset ? 0xc2410c : 0x060b18));
-    }
+    if (skyMat) skyMat.color.setHex(isDay ? 0x38bdf8 : (isSunset ? 0xc2410c : 0x060b18));
     if (sunMesh) {
       sunMesh.material.color.setHex(isDay ? 0xfef08a : (isSunset ? 0xfb923c : 0xe2e8f0));
       sunMesh.position.y = isDay ? 12 : (isSunset ? 4.5 : 10);
     }
-    if (starsGroup) {
-      starsGroup.visible = !isDay && !isSunset;
-    }
+    if (starsGroup) starsGroup.visible = !isDay && !isSunset;
     if (sunLight && ceilingLight) {
       if (isDay) {
         sunLight.color.setHex(0xfffbeb); sunLight.intensity = 0.9; ceilingLight.intensity = 0.85;
@@ -2028,7 +2186,7 @@ const Room3D = (() => {
     }
   }
 
-  // ==================== РЕЖИМЫ КАМЕРЫ (ХОДЬБА / ЗА ПК / 3D ТЕЛЕФОН) ====================
+  // ==================== РЕЖИМЫ КАМЕРЫ ====================
 
   function setCameraMode(mode) {
     cameraMode = mode;
@@ -2047,11 +2205,11 @@ const Room3D = (() => {
       document.getElementById('drink-coffee-btn').classList.add('hidden');
     } else {
       activeStation = null;
+      const bezel = document.getElementById('pc-monitor-bezel');
+      if (bezel) bezel.style.opacity = '0';
     }
 
-    if (pocketPhoneGroup) {
-      pocketPhoneGroup.visible = mode === 'phone';
-    }
+    if (pocketPhoneGroup) pocketPhoneGroup.visible = mode === 'phone';
   }
 
   function playCoffeeSip() {
@@ -2205,7 +2363,14 @@ const Room3D = (() => {
     }
   }
 
-  // ==================== ГЛАВНЫЙ ЦИКЛ 3D (ЖИВАЯ КОМНАТА И ЗА ПК, И С ТЕЛЕФОНОМ!) ====================
+  function lerpAngle(cur, target, k) {
+    let diff = target - cur;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    return cur + diff * k;
+  }
+
+  // ==================== ГЛАВНЫЙ ЦИКЛ 3D ====================
 
   let lastTime = performance.now();
 
@@ -2215,12 +2380,8 @@ const Room3D = (() => {
     lastTime = now;
     if (paused) return;
 
-    // 1. Вентиляторы ПК всегда крутятся
-    for (let i = 0; i < pcFans.length; i++) {
-      pcFans[i].rotation.z -= dt * 7.5;
-    }
+    for (let i = 0; i < pcFans.length; i++) pcFans[i].rotation.z -= dt * 7.5;
 
-    // 2. Пар над кружкой кофе всегда поднимается
     for (let i = 0; i < steamParticles.length; i++) {
       const sp = steamParticles[i];
       sp.phase += dt * 1.4;
@@ -2231,7 +2392,6 @@ const Room3D = (() => {
       sp.mesh.material.opacity = (1 - cycle) * 0.35;
     }
 
-    // Анимация поднятия кружки при глотке кофе
     if (coffeeSipAnim > 0 && coffeeMugGroup) {
       coffeeSipAnim = Math.max(0, coffeeSipAnim - dt * 1.6);
       const lift = Math.sin(coffeeSipAnim * Math.PI);
@@ -2239,7 +2399,6 @@ const Room3D = (() => {
       coffeeMugGroup.rotation.z = -lift * 0.45;
     }
 
-    // 3. Машины едут по трассе за окном
     for (let i = 0; i < trafficCars.length; i++) {
       const tc = trafficCars[i];
       tc.mesh.position.x += tc.dir * tc.speed * dt;
@@ -2247,13 +2406,11 @@ const Room3D = (() => {
       if (tc.dir === -1 && tc.mesh.position.x < -20) tc.mesh.position.x = 22;
     }
 
-    // Мигание авиационных маячков на башнях Москва-Сити
     const blinkOn = Math.sin(now * 0.005) > 0;
-    for (let i = 0; i < beaconLights.length; i++) {
-      beaconLights[i].visible = blinkOn;
-    }
+    for (let i = 0; i < beaconLights.length; i++) beaconLights[i].visible = blinkOn;
 
-    // 4. Движение игрока и плавный переход камеры
+    let pcDistToTarget = 0;
+
     if (cameraMode === 'walk') {
       const fwd = -joy.dy;
       const strafe = joy.dx;
@@ -2270,29 +2427,29 @@ const Room3D = (() => {
       camCurrent.x += (player.x - camCurrent.x) * lerpK;
       camCurrent.y += ((player.y + Math.sin(player.bob) * 0.022) - camCurrent.y) * lerpK;
       camCurrent.z += (player.z - camCurrent.z) * lerpK;
-      camCurrent.yaw += (player.yaw - camCurrent.yaw) * lerpK;
+      camCurrent.yaw = lerpAngle(camCurrent.yaw, player.yaw, lerpK);
       camCurrent.pitch += (player.pitch - camCurrent.pitch) * lerpK;
     } else if (cameraMode === 'pc') {
-      // Камера сидит за креслом Олега — виден монитор, кофе слева, ПК/окно с трассой справа!
-      const sway = Math.sin(now * 0.0012) * 0.015;
-      const lerpK = Math.min(1, dt * 7);
-      camCurrent.x += (-0.98 - camCurrent.x) * lerpK;
-      camCurrent.y += (1.28 + sway - camCurrent.y) * lerpK;
-      camCurrent.z += (-2.12 - camCurrent.z) * lerpK;
-      camCurrent.yaw += (-0.12 - camCurrent.yaw) * lerpK;
-      camCurrent.pitch += (-0.08 - camCurrent.pitch) * lerpK;
+      const tgt = getPcCameraTarget();
+      const sway = Math.sin(now * 0.0014) * 0.006;
+      const lerpK = Math.min(1, dt * 8.5);
+      camCurrent.x += (tgt.x - camCurrent.x) * lerpK;
+      camCurrent.y += (tgt.y + sway - camCurrent.y) * lerpK;
+      camCurrent.z += (tgt.z - camCurrent.z) * lerpK;
+      camCurrent.yaw = lerpAngle(camCurrent.yaw, tgt.yaw, lerpK);
+      camCurrent.pitch += (tgt.pitch - camCurrent.pitch) * lerpK;
+
+      pcDistToTarget = Math.hypot(tgt.x - camCurrent.x, tgt.y - camCurrent.y, tgt.z - camCurrent.z);
     } else if (cameraMode === 'phone') {
-      // Олег держит 3D-телефон, комната слегка покачивается вокруг
       const sway = Math.sin(now * 0.0015) * 0.012;
       const lerpK = Math.min(1, dt * 8);
       camCurrent.x += (player.x - camCurrent.x) * lerpK;
       camCurrent.y += (player.y + sway - camCurrent.y) * lerpK;
       camCurrent.z += (player.z - camCurrent.z) * lerpK;
-      camCurrent.yaw += (player.yaw - camCurrent.yaw) * lerpK;
+      camCurrent.yaw = lerpAngle(camCurrent.yaw, player.yaw, lerpK);
       camCurrent.pitch += (-0.18 - camCurrent.pitch) * lerpK;
     }
 
-    // Плавное выезжание 3D-телефона из кармана
     const targetPhoneP = cameraMode === 'phone' ? 1 : 0;
     pocketPhoneProgress += (targetPhoneP - pocketPhoneProgress) * Math.min(1, dt * 10);
     if (pocketPhoneGroup) {
@@ -2301,9 +2458,7 @@ const Room3D = (() => {
       pocketPhoneGroup.visible = pocketPhoneProgress > 0.05;
     }
 
-    if (fight) {
-      updateFightAI(dt);
-    }
+    if (fight) updateFightAI(dt);
 
     let sx = 0, sy = 0;
     if (shakeTimer > 0) {
@@ -2318,6 +2473,11 @@ const Room3D = (() => {
 
     checkStations();
     renderer.render(scene, camera);
+
+    // Проецируем HTML рабочий стол прямо внутрь 3D-экрана ПК после рендера кадра!
+    if (cameraMode === 'pc') {
+      updatePcScreenOverlay(pcDistToTarget);
+    }
   }
 
   function init() {
@@ -2329,7 +2489,7 @@ const Room3D = (() => {
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0b1120);
 
-    camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.06, 65);
+    camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.05, 65);
     camera.rotation.order = 'YXZ';
     scene.add(camera);
 
@@ -2345,14 +2505,12 @@ const Room3D = (() => {
     const env = createEnvMap();
     if (env) scene.environment = env;
 
-    // Основные группы сцены
     aptGroup = new THREE.Group();
     exteriorGroup = new THREE.Group();
     pcRigGroup = new THREE.Group();
     shelfPhonesGroup = new THREE.Group();
     scene.add(aptGroup, exteriorGroup, pcRigGroup, shelfPhonesGroup);
 
-    // Освещение
     const hemi = new THREE.HemisphereLight(0xdbeafe, 0x2c1d13, 0.58);
     scene.add(hemi);
 
@@ -2383,6 +2541,7 @@ const Room3D = (() => {
     scene.add(shelfLight2);
 
     buildCameraAttachments();
+    setupInScreenPcOverlay();
     bindControls();
     initialized = true;
 
