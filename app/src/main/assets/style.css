@@ -17,7 +17,7 @@ html, body {
 
 .hidden { display: none !important; }
 
-/* ==================== 3D КОМНАТА И HUD (ГОРИЗОНТАЛЬ) ==================== */
+/* ==================== 3D МИР И HUD (ГОРИЗОНТАЛЬ) ==================== */
 
 #room-layer {
   position: fixed;
@@ -43,6 +43,17 @@ html, body {
   z-index: 18;
 }
 #damage-flash.show { opacity: 1; }
+
+#lightning-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgba(224, 242, 254, 0.72);
+  opacity: 0;
+  transition: opacity 0.08s;
+  z-index: 17;
+}
+#lightning-flash.show { opacity: 1; }
 
 #dmg-numbers {
   position: absolute;
@@ -79,7 +90,7 @@ html, body {
 }
 
 .hud-chip {
-  background: rgba(10, 15, 28, 0.72);
+  background: rgba(10, 15, 28, 0.74);
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 14px;
   padding: 6px 12px;
@@ -94,22 +105,26 @@ html, body {
   align-items: flex-end;
 }
 
-.hud-sub {
-  font-size: 11px;
-  color: #cbd5e1;
-}
+.hud-sub { font-size: 11px; color: #cbd5e1; }
+.hud-loc { font-size: 10px; color: #7dd3fc; font-weight: 700; }
+.hud-money { font-size: 15px; font-weight: 800; color: #34d399; }
 
-.hud-loc {
+.hud-needs-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.need-pill {
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  padding: 2px 7px;
   font-size: 10px;
-  color: #7dd3fc;
-  font-weight: 700;
+  color: #e2e8f0;
 }
-
-.hud-money {
-  font-size: 15px;
-  font-weight: 800;
-  color: #34d399;
-}
+.need-pill b { font-weight: 800; }
+.need-low { color: #fb7185 !important; }
 
 #crosshair {
   position: absolute;
@@ -139,7 +154,7 @@ html, body {
   top: 12px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.52);
   padding: 4px 12px;
   border-radius: 999px;
   font-size: 11px;
@@ -160,7 +175,7 @@ html, body {
 
 .fight-top-bars {
   position: absolute;
-  top: 66px;
+  top: 72px;
   left: 50%;
   transform: translateX(-50%);
   width: min(92%, 520px);
@@ -200,7 +215,7 @@ html, body {
 
 #fight-warn {
   position: absolute;
-  top: 124px;
+  top: 130px;
   left: 50%;
   transform: translateX(-50%);
   background: rgba(220, 38, 38, 0.94);
@@ -216,7 +231,7 @@ html, body {
 }
 @keyframes pulseWarn {
   from { transform: translateX(-50%) scale(1); }
-  to { transform: translateX(-50%) scale(1.07); }
+  to   { transform: translateX(-50%) scale(1.07); }
 }
 
 .fight-controls {
@@ -248,11 +263,7 @@ html, body {
 .fight-btn:active { transform: scale(0.9); }
 .fight-btn.cd { opacity: 0.45; }
 
-.btn-punch {
-  width: 82px;
-  height: 82px;
-  background: linear-gradient(145deg, #ef4444, #b91c1c);
-}
+.btn-punch { width: 82px; height: 82px; background: linear-gradient(145deg, #ef4444, #b91c1c); }
 .btn-heavy { background: linear-gradient(145deg, #f59e0b, #c2410c); }
 .btn-block { background: linear-gradient(145deg, #0ea5e9, #1d4ed8); }
 .btn-block.active-block {
@@ -261,18 +272,25 @@ html, body {
   transform: scale(1.06);
 }
 
-/* ==================== КНОПКИ ВЗАИМОДЕЙСТВИЯ В КОМНАТЕ ==================== */
+/* ==================== КНОПКИ ВЗАИМОДЕЙСТВИЯ В 3D ==================== */
 
 #interact-wrap {
   position: absolute;
-  bottom: 20px;
+  bottom: 18px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   z-index: 15;
+}
+
+.interact-sub-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 #interact-btn {
@@ -290,7 +308,7 @@ html, body {
 #interact-btn:active { transform: scale(0.95); }
 
 #drink-coffee-btn {
-  padding: 8px 16px;
+  padding: 8px 14px;
   border-radius: 999px;
   border: 1px solid rgba(251, 191, 36, 0.85);
   background: rgba(180, 83, 9, 0.92);
@@ -300,7 +318,29 @@ html, body {
   white-space: nowrap;
   box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
 }
-#drink-coffee-btn:active { transform: scale(0.95); }
+#eat-food-btn {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(52, 211, 153, 0.85);
+  background: rgba(5, 150, 105, 0.92);
+  color: #ecfdf5;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
+}
+#door-alt-btn {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(168, 85, 247, 0.85);
+  background: rgba(109, 40, 217, 0.92);
+  color: #f3e8ff;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(139, 92, 246, 0.35);
+}
+#drink-coffee-btn:active, #eat-food-btn:active, #door-alt-btn:active { transform: scale(0.95); }
 
 /* Джойстик ходьбы */
 #joy-zone {
@@ -362,43 +402,36 @@ html, body {
 .phone-fab-icon { font-size: 26px; line-height: 1; }
 .phone-fab-text { font-size: 11px; font-weight: 700; }
 
-/* ==================== 3D РЕЖИМ РАБОТЫ ЗА ПК (ВОКРУГ ВИДНА КОМНАТА!) ==================== */
+/* ==================== 3D РЕЖИМ РАБОТЫ ЗА ПК (ВНУТРИ 3D-ЭКРАНА) ==================== */
 
 #pc-overlay {
   position: fixed;
   inset: 0;
   z-index: 45;
-  /* Прозрачный фон по краям — видна живая 3D комната, окно, рейки и кружка кофе */
-  background: radial-gradient(circle at center, rgba(2, 6, 23, 0.08) 45%, rgba(2, 6, 23, 0.48) 100%);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 16px;
-  gap: 10px;
-  pointer-events: auto;
-  animation: zoomPcIn 0.24s ease-out;
-}
-@keyframes zoomPcIn {
-  from { opacity: 0; transform: scale(0.92); }
-  to   { opacity: 1; transform: scale(1); }
+  background: transparent;
+  pointer-events: none;
 }
 
-#pc-desk-side-left, #pc-desk-side-right {
-  width: 72px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  height: 100%;
-  padding-bottom: 12px;
-  flex-shrink: 0;
+#pc-desk-side-left {
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  z-index: 60;
+  pointer-events: auto;
+}
+#pc-desk-side-right {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 60;
+  pointer-events: auto;
 }
 
 .desk-quick-btn {
-  width: 66px;
-  height: 66px;
-  border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.26);
+  width: 64px;
+  height: 64px;
+  border-radius: 19px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
   color: #fff;
   display: flex;
   flex-direction: column;
@@ -408,75 +441,50 @@ html, body {
   backdrop-filter: blur(10px);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
 }
-.desk-quick-btn span { font-size: 24px; line-height: 1; }
+.desk-quick-btn span { font-size: 23px; line-height: 1; }
 .desk-quick-btn small { font-size: 10px; font-weight: 800; }
 .desk-quick-btn:active { transform: scale(0.92); }
 
 .coffee-btn {
-  background: linear-gradient(145deg, rgba(217, 119, 6, 0.9), rgba(146, 64, 14, 0.9));
+  background: linear-gradient(145deg, rgba(217, 119, 6, 0.92), rgba(146, 64, 14, 0.92));
   border-color: rgba(253, 224, 71, 0.55);
 }
 .coffee-btn.cd { opacity: 0.5; }
 .stand-btn {
-  background: linear-gradient(145deg, rgba(239, 68, 68, 0.9), rgba(153, 27, 27, 0.9));
+  background: linear-gradient(145deg, rgba(239, 68, 68, 0.92), rgba(153, 27, 27, 0.92));
 }
 
-/* Рамка реального монитора на столе (76% ширины, по краям видно комнату) */
 #pc-monitor-bezel {
-  flex: 1;
-  max-width: 670px;
-  height: 86%;
-  max-height: 360px;
-  background: linear-gradient(160deg, #1e293b 0%, #090d16 100%);
-  border-radius: 16px;
-  border: 2px solid rgba(148, 163, 184, 0.35);
-  padding: 9px 9px 4px;
+  position: fixed;
+  pointer-events: auto;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(56, 189, 248, 0.22);
-  position: relative;
+  opacity: 0;
 }
 
-.pc-cam-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #38bdf8;
-  box-shadow: 0 0 6px #38bdf8;
-  margin: 0 auto 4px;
-  flex-shrink: 0;
-}
+.pc-cam-dot, .pc-brand-chin { display: none; }
 
 #pc-screen {
-  flex: 1;
+  width: 100%;
+  height: 100%;
   min-height: 0;
-  border-radius: 8px;
+  border-radius: 4px;
   overflow: hidden;
   background: radial-gradient(circle at 18% 20%, #172554, #090d1a 72%);
   display: flex;
   flex-direction: column;
   position: relative;
   border: 1px solid rgba(56, 189, 248, 0.25);
+  box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.12);
 }
 
-.pc-brand-chin {
-  text-align: center;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 2.5px;
-  color: rgba(148, 163, 184, 0.65);
-  padding-top: 3px;
-  flex-shrink: 0;
-}
-
-/* Рабочий стол ПК */
 #pc-desktop {
   flex: 1;
-  padding: 10px 12px;
+  padding: 8px 10px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .pc-desk-header {
@@ -485,68 +493,74 @@ html, body {
   align-items: center;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  padding: 7px 12px;
+  border-radius: 10px;
+  padding: 6px 10px;
   flex-shrink: 0;
 }
-.pc-os-title { font-size: 13px; font-weight: 800; color: #f8fafc; }
-.pc-os-sub { font-size: 10px; color: #94a3b8; margin-top: 1px; }
-.pc-desk-balance { font-size: 15px; font-weight: 900; color: #34d399; }
+.pc-os-title { font-size: 12px; font-weight: 800; color: #f8fafc; }
+.pc-os-sub { font-size: 9px; color: #94a3b8; margin-top: 1px; }
+.pc-desk-balance { font-size: 14px; font-weight: 900; color: #34d399; }
 
 .pc-icon-grid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 10px 6px;
-  margin-top: 2px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px 5px;
 }
 
 .pc-app-icon {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 12px;
-  padding: 7px 4px;
+  border-radius: 10px;
+  padding: 5px 3px;
   color: #f1f5f9;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  font-size: 10px;
+  gap: 3px;
+  font-size: 9px;
   font-weight: 600;
 }
 .pc-app-icon:active { transform: scale(0.93); background: rgba(56, 189, 248, 0.18); }
 
 .pc-tile {
   position: relative;
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  font-size: 18px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
 }
 
 .t-code   { background: linear-gradient(135deg, #6366f1, #2563eb); }
+.t-stream { background: linear-gradient(135deg, #9333ea, #6b21a8); }
 .t-pc     { background: linear-gradient(135deg, #0ea5e9, #0369a1); }
-.t-house  { background: linear-gradient(135deg, #f97316, #b45309); }
 .t-shop   { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+.t-flip   { background: linear-gradient(135deg, #84cc16, #4d7c0f); }
+.t-house  { background: linear-gradient(135deg, #f97316, #b45309); }
+.t-car    { background: linear-gradient(135deg, #ef4444, #991b1b); }
+.t-decor  { background: linear-gradient(135deg, #ec4899, #9d174d); }
+.t-office { background: linear-gradient(135deg, #0284c7, #1e3a8a); }
+.t-food   { background: linear-gradient(135deg, #fb923c, #c2410c); }
 .t-crypto { background: linear-gradient(135deg, #10b981, #047857); }
-.t-hack   { background: linear-gradient(135deg, #22c55e, #14532d); }
-.t-game   { background: linear-gradient(135deg, #ec4899, #9d174d); }
 .t-bank   { background: linear-gradient(135deg, #14b8a6, #0f766e); }
 .t-msg    { background: linear-gradient(135deg, #38bdf8, #2563eb); }
 .t-shelf  { background: linear-gradient(135deg, #a855f7, #6d28d9); }
+.t-hack   { background: linear-gradient(135deg, #22c55e, #14532d); }
+.t-snake  { background: linear-gradient(135deg, #16a34a, #166534); }
+.t-2048   { background: linear-gradient(135deg, #eab308, #a16207); }
+.t-game   { background: linear-gradient(135deg, #e11d48, #881337); }
 .t-music  { background: linear-gradient(135deg, #f43f5e, #be123c); }
 .t-set    { background: linear-gradient(135deg, #475569, #1e293b); }
 
-/* Окно приложения внутри монитора ПК */
 #pc-window {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  bottom: 28px;
+  bottom: 26px;
   background: #0b1120;
   display: flex;
   flex-direction: column;
@@ -554,7 +568,7 @@ html, body {
 }
 
 .pc-win-bar {
-  height: 38px;
+  height: 36px;
   padding: 0 8px;
   background: #0f172a;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -563,51 +577,49 @@ html, body {
   gap: 8px;
   flex-shrink: 0;
 }
-.pc-win-title { flex: 1; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pc-win-right { font-size: 12px; font-weight: 800; color: #34d399; }
+.pc-win-title { flex: 1; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-win-right { font-size: 11px; font-weight: 800; color: #34d399; }
 .pc-win-close {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
   border: none;
   background: rgba(239, 68, 68, 0.85);
   color: #fff;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
 }
 
-/* Панель задач ПК */
 #pc-taskbar {
-  height: 28px;
-  padding: 0 10px;
-  background: rgba(2, 6, 23, 0.92);
+  height: 26px;
+  padding: 0 8px;
+  background: rgba(2, 6, 23, 0.94);
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 10px;
   flex-shrink: 0;
   z-index: 20;
 }
 .pc-start-btn {
-  padding: 3px 9px;
-  border-radius: 6px;
+  padding: 2px 8px;
+  border-radius: 5px;
   border: none;
   background: rgba(56, 189, 248, 0.25);
   color: #7dd3fc;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
 }
 .pc-task-info { color: #cbd5e1; font-weight: 600; }
 .pc-task-time { color: #94a3b8; font-weight: 600; }
 
-/* ==================== 3D ТЕЛЕФОН ИЗ КАРМАНА (ВОКРУГ ВИДНА КОМНАТА!) ==================== */
+/* ==================== 3D ТЕЛЕФОН ИЗ КАРМАНА ==================== */
 
 #phone-overlay {
   position: fixed;
   inset: 0;
   z-index: 50;
-  /* Прозрачный по бокам — видна живая 3D-комната, как будто Олег держит смартфон в руке */
   background: radial-gradient(circle at center, rgba(2, 6, 23, 0.12) 40%, rgba(2, 6, 23, 0.5) 100%);
   display: flex;
   align-items: center;
@@ -676,11 +688,7 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   z-index: 30;
   flex-shrink: 0;
 }
-.sb-left, .sb-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+.sb-left, .sb-right { display: flex; align-items: center; gap: 8px; }
 .sb-close-btn {
   padding: 3px 9px;
   border-radius: 999px;
@@ -694,15 +702,15 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 #home-screen {
   flex: 1;
   display: grid;
-  grid-template-columns: 205px 1fr;
+  grid-template-columns: 196px 1fr;
   grid-template-rows: 1fr auto;
   grid-template-areas:
     "hero apps"
     "dock apps";
   padding: 10px 10px 10px 20px;
   gap: 10px;
-  overflow-y: auto;
-  align-items: center;
+  overflow: hidden;
+  align-items: stretch;
 }
 
 .glass-widget {
@@ -714,27 +722,21 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 
 .hero-widget {
   grid-area: hero;
-  align-self: stretch;
   padding: 12px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
 }
-.widget-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 4px;
-}
+.widget-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; }
 .widget-label { font-size: 10px; color: #cbd5e1; }
-.widget-balance { font-size: 19px; font-weight: 800; letter-spacing: -0.5px; margin-top: 2px; }
+.widget-balance { font-size: 18px; font-weight: 800; letter-spacing: -0.5px; margin-top: 2px; }
 .widget-badge {
   background: rgba(56, 189, 248, 0.2);
   border: 1px solid rgba(56, 189, 248, 0.5);
   color: #7dd3fc;
-  padding: 3px 7px;
+  padding: 3px 6px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -745,13 +747,8 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   padding-top: 8px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
-.mini-stat {
-  display: flex;
-  flex-direction: column;
-  font-size: 9px;
-  color: #94a3b8;
-}
-.mini-stat strong { font-size: 11px; color: #f8fafc; margin-top: 1px; }
+.mini-stat { display: flex; flex-direction: column; font-size: 9px; color: #94a3b8; }
+.mini-stat strong { font-size: 10px; color: #f8fafc; margin-top: 1px; }
 .danger-text { color: #fb7185 !important; }
 .accent-text { color: #34d399 !important; }
 
@@ -759,7 +756,10 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   grid-area: apps;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 10px 6px;
+  gap: 8px 5px;
+  overflow-y: auto;
+  align-content: start;
+  padding-right: 2px;
 }
 .app-icon-btn {
   background: none;
@@ -769,19 +769,19 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 500;
 }
 .app-tile {
   position: relative;
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+  font-size: 19px;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.35);
   transition: transform 0.1s;
 }
 .app-icon-btn:active .app-tile { transform: scale(0.92); }
@@ -789,10 +789,16 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 .tile-msg    { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
 .tile-bank   { background: linear-gradient(135deg, #10b981, #047857); }
 .tile-shop   { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+.tile-flip   { background: linear-gradient(135deg, #84cc16, #4d7c0f); }
 .tile-shelf  { background: linear-gradient(135deg, #ec4899, #8b5cf6); }
+.tile-food   { background: linear-gradient(135deg, #fb923c, #c2410c); }
+.tile-car    { background: linear-gradient(135deg, #ef4444, #991b1b); }
 .tile-house  { background: linear-gradient(135deg, #f97316, #b45309); }
+.tile-decor  { background: linear-gradient(135deg, #d946ef, #86198f); }
+.tile-office { background: linear-gradient(135deg, #0284c7, #1e3a8a); }
 .tile-crypto { background: linear-gradient(135deg, #14b8a6, #0f766e); }
 .tile-phone  { background: linear-gradient(135deg, #22c55e, #15803d); }
+.tile-snake  { background: linear-gradient(135deg, #16a34a, #166534); }
 .tile-game   { background: linear-gradient(135deg, #e11d48, #9f1239); }
 .tile-music  { background: linear-gradient(135deg, #f43f5e, #881337); }
 .tile-set    { background: linear-gradient(135deg, #475569, #1e293b); }
@@ -824,12 +830,12 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   align-items: center;
 }
 .dock-btn {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
   border: none;
   background: rgba(255, 255, 255, 0.12);
-  font-size: 18px;
+  font-size: 17px;
 }
 .dock-btn:active { transform: scale(0.9); }
 
@@ -883,12 +889,7 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   background: #0b1120;
   flex-shrink: 0;
 }
-.nav-pill {
-  width: 96px;
-  height: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.35);
-}
+.nav-pill { width: 96px; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.35); }
 
 /* ==================== ОБЩИЕ КОМПОНЕНТЫ ПРИЛОЖЕНИЙ ==================== */
 
@@ -916,6 +917,7 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 .btn-green { background: #10b981; }
 .btn-red { background: #ef4444; }
 .btn-amber { background: #f59e0b; color: #0f172a; }
+.btn-purple { background: #9333ea; }
 .btn-ghost { background: rgba(255, 255, 255, 0.1); }
 .btn-sm { padding: 6px 10px; font-size: 11px; width: auto; }
 .btn-row { display: flex; gap: 7px; margin-top: 8px; }
@@ -943,11 +945,7 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   font-weight: 600;
   white-space: nowrap;
 }
-.tab-btn.active {
-  background: #38bdf8;
-  color: #0b1120;
-  border-color: #38bdf8;
-}
+.tab-btn.active { background: #38bdf8; color: #0b1120; border-color: #38bdf8; }
 
 .terminal {
   background: #020617;
@@ -957,8 +955,8 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   font-family: monospace;
   font-size: 11px;
   color: #4ade80;
-  min-height: 70px;
-  max-height: 98px;
+  min-height: 68px;
+  max-height: 96px;
   overflow-y: auto;
   line-height: 1.42;
 }
@@ -970,11 +968,7 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   overflow: hidden;
   margin: 7px 0;
 }
-.progress-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #38bdf8, #34d399);
-  transition: width 0.15s;
-}
+.progress-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #34d399); transition: width 0.15s; }
 .bug-alert {
   background: rgba(239, 68, 68, 0.18);
   border: 1px solid #ef4444;
@@ -1015,27 +1009,16 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   text-overflow: ellipsis;
   margin-top: 2px;
 }
-.msg-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  flex: 1;
-}
-.bubble {
-  max-width: 80%;
-  padding: 7px 11px;
-  border-radius: 13px;
-  font-size: 12px;
-  line-height: 1.35;
-}
+.msg-list { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.bubble { max-width: 80%; padding: 7px 11px; border-radius: 13px; font-size: 12px; line-height: 1.35; }
 .bubble.in { align-self: flex-start; background: #1e293b; border-bottom-left-radius: 4px; }
 .bubble.out { align-self: flex-end; background: #2563eb; border-bottom-right-radius: 4px; }
 .reply-box { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; flex-shrink: 0; }
 
-/* GooFish, Полка, Магазин ПК, Квартиры */
+/* GooFish, Полка */
 .phone-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(134px, 1fr));
   gap: 9px;
   flex-shrink: 0;
 }
@@ -1049,7 +1032,7 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   gap: 5px;
 }
 .phone-visual {
-  height: 86px;
+  height: 84px;
   border-radius: 10px;
   background: rgba(0, 0, 0, 0.35);
   display: flex;
@@ -1059,19 +1042,13 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 }
 .phone-body {
   width: 44px;
-  height: 76px;
+  height: 74px;
   border-radius: 10px;
   border: 2px solid rgba(255, 255, 255, 0.25);
   position: relative;
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
 }
-.cam-module {
-  position: absolute;
-  top: 5px;
-  left: 5px;
-  background: rgba(0, 0, 0, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
+.cam-module { position: absolute; top: 5px; left: 5px; background: rgba(0, 0, 0, 0.65); border: 1px solid rgba(255, 255, 255, 0.2); }
 .cam-circle { width: 22px; height: 22px; border-radius: 50%; left: 50%; transform: translateX(-50%); }
 .cam-square { width: 18px; height: 18px; border-radius: 5px; }
 .cam-strip  { width: 9px;  height: 24px; border-radius: 4px; }
@@ -1092,84 +1069,193 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 .phone-price { font-size: 13px; font-weight: 800; color: #fbbf24; }
 .phone-bonus { font-size: 10px; color: #34d399; }
 
-/* Мини-игры: Хакер-Бут, Баг-Хантер, Биржа */
-.hack-seq-box {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin: 8px 0;
-}
+/* ==================== МИНИ-ИГРЫ И НОВЫЕ ПРИЛОЖЕНИЯ ==================== */
+
+/* Хакер-Бут */
+.hack-seq-box { display: flex; justify-content: center; gap: 8px; margin: 8px 0; }
 .hack-code-pill {
-  padding: 7px 11px;
-  border-radius: 10px;
+  padding: 6px 10px;
+  border-radius: 9px;
   background: #020617;
   border: 1px solid #38bdf8;
   font-family: monospace;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 800;
   color: #7dd3fc;
 }
-.hack-code-pill.done {
-  background: #064e3b;
-  border-color: #34d399;
-  color: #34d399;
-}
-
-.hack-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 7px;
-  margin-top: 8px;
-}
+.hack-code-pill.done { background: #064e3b; border-color: #34d399; color: #34d399; }
+.hack-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
 .hack-cell {
-  padding: 10px 4px;
-  border-radius: 10px;
+  padding: 9px 4px;
+  border-radius: 9px;
   border: 1px solid rgba(56, 189, 248, 0.3);
   background: #0f172a;
   color: #e2e8f0;
   font-family: monospace;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
 }
 .hack-cell:active { background: #38bdf8; color: #020617; }
 
-.arcade-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  margin-top: 8px;
-}
+/* Баг-Хантер */
+.arcade-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 8px; }
 .arcade-cell {
-  height: 48px;
-  border-radius: 12px;
+  height: 44px;
+  border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: #0f172a;
-  font-size: 22px;
+  font-size: 20px;
   color: #fff;
 }
-.arcade-cell.has-bug {
-  background: rgba(239, 68, 68, 0.25);
-  border-color: #ef4444;
-}
-.arcade-cell.has-gold {
-  background: rgba(245, 158, 11, 0.28);
-  border-color: #fbbf24;
-}
+.arcade-cell.has-bug  { background: rgba(239, 68, 68, 0.25); border-color: #ef4444; }
+.arcade-cell.has-gold { background: rgba(245, 158, 11, 0.28); border-color: #fbbf24; }
 
+/* Биржа */
 .crypto-bars {
   display: flex;
   align-items: flex-end;
   gap: 4px;
-  height: 54px;
+  height: 50px;
   padding: 6px;
   background: #020617;
-  border-radius: 10px;
-  margin: 8px 0;
+  border-radius: 9px;
+  margin: 7px 0;
 }
-.crypto-bar {
-  flex: 1;
-  border-radius: 3px 3px 0 0;
-  min-height: 6px;
+.crypto-bar { flex: 1; border-radius: 3px 3px 0 0; min-height: 6px; }
+
+/* Змейка */
+.snake-layout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.snake-canvas {
+  background: #020617;
+  border: 2px solid #10b981;
+  border-radius: 10px;
+  display: block;
+}
+.dpad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 40px);
+  grid-template-rows: repeat(3, 40px);
+  gap: 5px;
+}
+.dpad-btn {
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #1e293b;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+}
+.dpad-btn:active { background: #38bdf8; color: #020617; }
+
+/* 2048 */
+.g2048-layout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.g2048-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 42px);
+  grid-template-rows: repeat(4, 42px);
+  gap: 5px;
+  background: #0f172a;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.g2048-tile {
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 13px;
+  background: #1e293b;
+  color: #f8fafc;
+}
+.g2048-tile.v2    { background: #334155; }
+.g2048-tile.v4    { background: #475569; }
+.g2048-tile.v8    { background: #d97706; }
+.g2048-tile.v16   { background: #ea580c; }
+.g2048-tile.v32   { background: #dc2626; }
+.g2048-tile.v64   { background: #be123c; }
+.g2048-tile.v128  { background: #7c3aed; }
+.g2048-tile.v256  { background: #2563eb; }
+.g2048-tile.v512  { background: #0284c7; }
+.g2048-tile.v1024 { background: #059669; font-size: 11px; }
+.g2048-tile.v2048 { background: #eab308; color: #020617; font-size: 11px; }
+
+/* ОлегТвич (Стримы) */
+.stream-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.stream-pill {
+  background: rgba(147, 51, 234, 0.25);
+  border: 1px solid rgba(192, 132, 252, 0.5);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.stream-chat {
+  background: #020617;
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+  padding: 8px;
+  height: 82px;
+  overflow-y: auto;
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.stream-msg b { color: #c084fc; }
+.stream-msg.donate { color: #fbbf24; font-weight: 700; }
+
+/* Перекупство GooFish */
+.inspect-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.inspect-chip {
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  background: #1e293b;
+  color: #cbd5e1;
+}
+.inspect-chip.ok  { background: rgba(16, 185, 129, 0.22); color: #34d399; border: 1px solid #10b981; }
+.inspect-chip.bad { background: rgba(239, 68, 68, 0.22); color: #fb7185; border: 1px solid #ef4444; }
+
+/* Декор / цвета стен */
+.swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 6px;
+}
+.color-swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+}
+.color-swatch.active {
+  border-color: #38bdf8;
+  transform: scale(1.14);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
 }
 
 /* ==================== ПУШ И ЗВОНОК ==================== */
