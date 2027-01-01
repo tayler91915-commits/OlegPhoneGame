@@ -15,11 +15,15 @@
     <!-- Красная вспышка при получении урона -->
     <div id="damage-flash"></div>
 
+    <!-- Всплывающие цифры урона / бонусов -->
+    <div id="dmg-numbers"></div>
+
     <!-- Верхний HUD комнаты -->
     <div id="hud-top">
       <div class="hud-chip">
         <span class="hud-sub" id="hud-time">09:00 • День 1</span>
         <strong class="hud-money" id="hud-balance">3 000 ₽</strong>
+        <span class="hud-loc" id="hud-apt-name">🏚️ Панелька (СССР)</span>
       </div>
       <div class="hud-chip hud-right">
         <span class="hud-sub">Долг: <b class="danger-text" id="hud-debt">5 793 000 ₽</b></span>
@@ -53,7 +57,7 @@
         </div>
       </div>
 
-      <div id="fight-warn" class="hidden">⚠️ КОЛЛЕКТОР ЗАМАХНУЛСЯ! ЖМИ БЛОК!</div>
+      <div id="fight-warn" class="hidden">⚠️ ЗАМАХ! ЖМИ БЛОК!</div>
 
       <div class="fight-controls">
         <button class="fight-btn btn-block" id="btn-fight-block" onclick="Room3D.playerBlock()">
@@ -68,8 +72,11 @@
       </div>
     </div>
 
-    <!-- Кнопка взаимодействия с мебелью -->
-    <button id="interact-btn" class="hidden" onclick="onRoomInteract()">💻 Сесть за ПК</button>
+    <!-- Кнопки взаимодействия с мебелью -->
+    <div id="interact-wrap">
+      <button id="interact-btn" class="hidden" onclick="onRoomInteract()">💻 Сесть за ПК</button>
+      <button id="drink-coffee-btn" class="hidden" onclick="drinkCoffeeFromDesk()">☕ Выпить кофе (-18% стресса)</button>
+    </div>
 
     <!-- Виртуальный джойстик -->
     <div id="joy-zone">
@@ -78,7 +85,7 @@
       </div>
     </div>
 
-    <!-- Кнопка достать телефон -->
+    <!-- Кнопка достать 3D-телефон из кармана -->
     <button id="open-phone-btn" onclick="openPhone()">
       <span class="phone-fab-icon">📱</span>
       <span class="phone-fab-text">Телефон</span>
@@ -86,120 +93,233 @@
     </button>
   </div>
 
-  <!-- ОВЕРЛЕЙ ТЕЛЕФОНА / ПК ОЛЕГА -->
-  <div id="phone-shell" class="hidden">
-    <div id="phone-root">
+  <!-- 3D РЕЖИМ РАБОТЫ ЗА ПК (ВИД ИЗ ГЛАЗ ОЛЕГА, ВОКРУГ ВИДНА ЖИВАЯ КОМНАТА) -->
+  <div id="pc-overlay" class="hidden">
+    <div id="pc-desk-side-left">
+      <button class="desk-quick-btn coffee-btn" id="pc-coffee-btn" onclick="drinkCoffeeFromDesk()">
+        <span>☕</span>
+        <small id="pc-coffee-label">Кофе</small>
+      </button>
+    </div>
 
-      <!-- Статус-бар -->
-      <header id="status-bar">
-        <div class="sb-left">
-          <span id="sb-time">09:00</span>
-          <span id="sb-day">День 1</span>
-        </div>
-        <div class="sb-right">
-          <span id="sb-device">Старый Android</span>
-          <button class="sb-close-btn" onclick="closePhone()">✕ В комнату</button>
-        </div>
-      </header>
-
-      <!-- ГЛАВНЫЙ ЭКРАН ТЕЛЕФОНА -->
-      <main id="home-screen">
-        <section class="glass-widget hero-widget">
-          <div class="widget-top">
+    <div id="pc-monitor-bezel">
+      <div class="pc-cam-dot"></div>
+      <div id="pc-screen">
+        <!-- Рабочий стол ПК с множеством приложений -->
+        <div id="pc-desktop">
+          <div class="pc-desk-header">
             <div>
-              <div class="widget-label">Баланс Олега</div>
-              <div class="widget-balance" id="home-balance">3 000 ₽</div>
+              <div class="pc-os-title">OlegOS Desktop</div>
+              <div class="pc-os-sub" id="pc-rig-label">💻 Старый ноутбук • Буст +0%</div>
             </div>
-            <div class="widget-badge" id="home-vibe-lvl">Вайб Lv.1</div>
+            <div class="pc-desk-balance" id="pc-desk-balance">3 000 ₽</div>
           </div>
-          <div class="widget-stats-row">
-            <div class="mini-stat">
-              <span>Долг:</span>
-              <strong class="danger-text" id="home-debt">5 793 000 ₽</strong>
+
+          <div class="pc-icon-grid">
+            <button class="pc-app-icon" onclick="openApp('vibecode')">
+              <div class="pc-tile t-code">💻</div>
+              <span>ВайбКод IDE</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('pcshop')">
+              <div class="pc-tile t-pc">🖥️</div>
+              <span>Компуктер</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('realestate')">
+              <div class="pc-tile t-house">🏢</div>
+              <span>ЦианОлег</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('goofish')">
+              <div class="pc-tile t-shop">🐟</div>
+              <span>GooFish</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('crypto')">
+              <div class="pc-tile t-crypto">📈</div>
+              <span>ОлегБиржа</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('hacker')">
+              <div class="pc-tile t-hack">🔓</div>
+              <span>Хакер-Бут</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('arcade')">
+              <div class="pc-tile t-game">👾</div>
+              <span>Баг-Хантер</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('bank')">
+              <div class="pc-tile t-bank">🏦</div>
+              <span>ОлегБанк</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('messenger')">
+              <div class="pc-tile t-msg">
+                💬
+                <span class="badge hidden" id="badge-pc-msg">0</span>
+              </div>
+              <span>ОлеГрам</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('shelf')">
+              <div class="pc-tile t-shelf">📱</div>
+              <span>Моя Полка</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('music')">
+              <div class="pc-tile t-music">🎵</div>
+              <span>Lo-Fi Радио</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('settings')">
+              <div class="pc-tile t-set">⚙️</div>
+              <span>Настройки</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Открытое окно на рабочем столе ПК -->
+        <div id="pc-window" class="hidden">
+          <div class="pc-win-bar">
+            <button class="back-btn" onclick="handleBack()">←</button>
+            <div class="pc-win-title" id="pc-win-title">Приложение</div>
+            <div class="pc-win-right" id="pc-win-right">3 000 ₽</div>
+            <button class="pc-win-close" onclick="closeAppWindow()">✕</button>
+          </div>
+          <div class="app-content" id="pc-win-content"></div>
+        </div>
+
+        <!-- Панель задач ПК -->
+        <div id="pc-taskbar">
+          <button class="pc-start-btn" onclick="closeAppWindow()">⊞ Пуск</button>
+          <span class="pc-task-info" id="pc-task-info">Рабочий стол</span>
+          <span class="pc-task-time" id="pc-task-time">09:00 • День 1</span>
+        </div>
+      </div>
+      <div class="pc-brand-chin">OLEG•TECH</div>
+    </div>
+
+    <div id="pc-desk-side-right">
+      <button class="desk-quick-btn stand-btn" onclick="closeDevices()">
+        <span>🚶</span>
+        <small>Встать</small>
+      </button>
+    </div>
+  </div>
+
+  <!-- 3D ТЕЛЕФОН ИЗ КАРМАНА (ВИДНА ЖИВАЯ КОМНАТА ВОКРУГ ТЕЛЕФОНА) -->
+  <div id="phone-overlay" class="hidden">
+    <div id="phone-device">
+      <div class="phone-island"></div>
+      <div id="phone-root">
+        <header id="status-bar">
+          <div class="sb-left">
+            <span id="sb-time">09:00</span>
+            <span id="sb-day">Д1</span>
+          </div>
+          <div class="sb-right">
+            <span id="sb-device">Старый Android</span>
+            <button class="sb-close-btn" onclick="closeDevices()">✕ В карман</button>
+          </div>
+        </header>
+
+        <main id="home-screen">
+          <section class="glass-widget hero-widget">
+            <div class="widget-top">
+              <div>
+                <div class="widget-label">Баланс Олега</div>
+                <div class="widget-balance" id="home-balance">3 000 ₽</div>
+              </div>
+              <div class="widget-badge" id="home-vibe-lvl">Вайб Lv.1</div>
             </div>
-            <div class="mini-stat">
-              <span>Стресс:</span>
-              <strong id="home-stress">15%</strong>
+            <div class="widget-stats-row">
+              <div class="mini-stat">
+                <span>Долг:</span>
+                <strong class="danger-text" id="home-debt">5 793 000 ₽</strong>
+              </div>
+              <div class="mini-stat">
+                <span>Стресс:</span>
+                <strong id="home-stress">15%</strong>
+              </div>
+              <div class="mini-stat">
+                <span>Полка:</span>
+                <strong class="accent-text" id="home-phones">0/51</strong>
+              </div>
             </div>
-            <div class="mini-stat">
-              <span>Трубки:</span>
-              <strong class="accent-text" id="home-phones">0/51</strong>
-            </div>
+          </section>
+
+          <section class="app-grid">
+            <button class="app-icon-btn" onclick="openApp('vibecode')">
+              <div class="app-tile tile-code">💻</div>
+              <span>ВайбКод</span>
+            </button>
+            <button class="app-icon-btn" onclick="openApp('messenger')">
+              <div class="app-tile tile-msg">
+                💬
+                <span class="badge hidden" id="badge-msg">0</span>
+              </div>
+              <span>ОлеГрам</span>
+            </button>
+            <button class="app-icon-btn" onclick="openApp('bank')">
+              <div class="app-tile tile-bank">
+                🏦
+                <span class="badge hidden" id="badge-bank">!</span>
+              </div>
+              <span>ОлегБанк</span>
+            </button>
+            <button class="app-icon-btn" onclick="openApp('goofish')">
+              <div class="app-tile tile-shop">🐟</div>
+              <span>GooFish</span>
+            </button>
+            <button class="app-icon-btn" onclick="openApp('shelf')">
+              <div class="app-tile tile-shelf">📱</div>
+              <span>Полка</span>
+            </button>
+            <button class="app-icon-btn" onclick="openApp('realestate')">
+              <div class="app-tile tile-house">🏢</div>
+              <span>Квартиры</span>
+            </button>
+            <button class="app-icon-btn" onclick="openApp('crypto')">
+              <div class="app-tile tile-crypto">📈</div>
+              <span>Биржа</span>
+            </button>
+            <button class="app-icon-btn" onclick="openApp('dialer')">
+              <div class="app-tile tile-phone">
+                📞
+                <span class="badge hidden" id="badge-phone">0</span>
+              </div>
+              <span>Телефон</span>
+            </button>
+            <button class="app-icon-btn" onclick="openApp('arcade')">
+              <div class="app-tile tile-game">👾</div>
+              <span>Игры</span>
+            </button>
+            <button class="app-icon-btn" onclick="openApp('music')">
+              <div class="app-tile tile-music">🎵</div>
+              <span>Радио</span>
+            </button>
+            <button class="app-icon-btn" onclick="openApp('settings')">
+              <div class="app-tile tile-set">⚙️</div>
+              <span>Настройки</span>
+            </button>
+            <button class="app-icon-btn" onclick="closeDevices()">
+              <div class="app-tile tile-room">👖</div>
+              <span>В карман</span>
+            </button>
+          </section>
+
+          <footer class="dock glass-widget">
+            <button class="dock-btn" onclick="openApp('dialer')">📞</button>
+            <button class="dock-btn" onclick="openApp('messenger')">💬</button>
+            <button class="dock-btn" onclick="openApp('goofish')">🐟</button>
+            <button class="dock-btn" onclick="openApp('crypto')">📈</button>
+          </footer>
+        </main>
+
+        <section id="app-window" class="hidden">
+          <div class="app-header">
+            <button class="back-btn" id="app-back-btn" onclick="handleBack()">←</button>
+            <div class="app-title" id="app-title">Приложение</div>
+            <div class="app-header-right" id="app-header-right"></div>
+          </div>
+          <div class="app-content" id="app-content"></div>
+          <div class="nav-pill-wrap" onclick="closeAppWindow()">
+            <div class="nav-pill"></div>
           </div>
         </section>
-
-        <section class="app-grid">
-          <button class="app-icon-btn" onclick="openApp('vibecode')">
-            <div class="app-tile tile-code">💻</div>
-            <span>ВайбКод</span>
-          </button>
-
-          <button class="app-icon-btn" onclick="openApp('messenger')">
-            <div class="app-tile tile-msg">
-              💬
-              <span class="badge hidden" id="badge-msg">0</span>
-            </div>
-            <span>ОлеГрам</span>
-          </button>
-
-          <button class="app-icon-btn" onclick="openApp('bank')">
-            <div class="app-tile tile-bank">
-              🏦
-              <span class="badge hidden" id="badge-bank">!</span>
-            </div>
-            <span>ОлегБанк</span>
-          </button>
-
-          <button class="app-icon-btn" onclick="openApp('goofish')">
-            <div class="app-tile tile-shop">🐟</div>
-            <span>GooFish</span>
-          </button>
-
-          <button class="app-icon-btn" onclick="openApp('shelf')">
-            <div class="app-tile tile-shelf">📱</div>
-            <span>Моя Полка</span>
-          </button>
-
-          <button class="app-icon-btn" onclick="openApp('dialer')">
-            <div class="app-tile tile-phone">
-              📞
-              <span class="badge hidden" id="badge-phone">0</span>
-            </div>
-            <span>Телефон</span>
-          </button>
-
-          <button class="app-icon-btn" onclick="openApp('settings')">
-            <div class="app-tile tile-set">⚙️</div>
-            <span>Настройки</span>
-          </button>
-
-          <button class="app-icon-btn" onclick="closePhone()">
-            <div class="app-tile tile-room">🚪</div>
-            <span>В комнату</span>
-          </button>
-        </section>
-
-        <footer class="dock glass-widget">
-          <button class="dock-btn" onclick="openApp('dialer')">📞</button>
-          <button class="dock-btn" onclick="openApp('messenger')">💬</button>
-          <button class="dock-btn" onclick="openApp('vibecode')">💻</button>
-          <button class="dock-btn" onclick="openApp('goofish')">🐟</button>
-        </footer>
-      </main>
-
-      <!-- ОКНО ОТКРЫТОГО ПРИЛОЖЕНИЯ -->
-      <section id="app-window" class="hidden">
-        <div class="app-header">
-          <button class="back-btn" id="app-back-btn" onclick="handleBack()">←</button>
-          <div class="app-title" id="app-title">Приложение</div>
-          <div class="app-header-right" id="app-header-right"></div>
-        </div>
-        <div class="app-content" id="app-content"></div>
-        <div class="nav-pill-wrap" onclick="goHome()">
-          <div class="nav-pill"></div>
-        </div>
-      </section>
-
+      </div>
     </div>
   </div>
 
