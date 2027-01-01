@@ -1,8 +1,10 @@
-// ==================== ЗВУКОВОЙ ДВИЖОК (SFX + 8-БИТ ГОЛОСА + АССЕТЫ) ====================
+// ==================== ЗВУКОВОЙ ДВИЖОК (SFX + 8-БИТ ГОЛОСА + LO-FI РАДИО) ====================
 
 let audioCtx = null;
 let ringtoneTimer = null;
 let voiceTimers = [];
+let radioInterval = null;
+let radioStep = 0;
 
 function getAudioCtx() {
   if (!audioCtx) {
@@ -45,6 +47,11 @@ const SFX = {
   money() {
     playTone(987, 0.08, 'sine', 0.13, 0);
     playTone(1318, 0.18, 'sine', 0.13, 0.08);
+  },
+  coffee() {
+    playTone(320, 0.09, 'sine', 0.11, 0);
+    playTone(460, 0.09, 'sine', 0.11, 0.1);
+    playTone(640, 0.14, 'triangle', 0.12, 0.2);
   },
   bugAlert() {
     playTone(220, 0.14, 'sawtooth', 0.12, 0);
@@ -109,93 +116,20 @@ const SFX = {
 
 // Характерные 8-битные голоса для каждого персонажа
 const VOICE_8BIT_PROFILES = {
-  // Грубый низкий рычащий голос коллекторов
-  collector: {
-    wave: 'sawtooth',
-    baseFreq: 112,
-    range: 42,
-    stepMs: 92,
-    dur: 0.072,
-    slide: -24,
-    filterHz: 680,
-    vol: 0.12
-  },
-  // Мягкий, тёплый, певучий голос Мамы
-  mama: {
-    wave: 'triangle',
-    baseFreq: 455,
-    range: 110,
-    stepMs: 78,
-    dur: 0.064,
-    slide: 30,
-    filterHz: 2400,
-    vol: 0.13
-  },
-  // Высокий, быстрый, эмоциональный голос Жены Лены
-  wife: {
-    wave: 'square',
-    baseFreq: 540,
-    range: 195,
-    stepMs: 58,
-    dur: 0.048,
-    slide: 48,
-    filterHz: 2600,
-    vol: 0.085
-  },
-  // Глубокий, неспешный, хрипловатый бас Бати
-  dad: {
-    wave: 'square',
-    baseFreq: 158,
-    range: 36,
-    stepMs: 108,
-    dur: 0.082,
-    slide: -14,
-    filterHz: 760,
-    vol: 0.1
-  },
-  // Шустрый, прыгающий, весёлый голос Димона
-  dimon: {
-    wave: 'square',
-    baseFreq: 310,
-    range: 155,
-    stepMs: 54,
-    dur: 0.044,
-    slide: 22,
-    filterHz: 1900,
-    vol: 0.09
-  },
-  // Чёткий, деловой, ровный голос Заказчика Артура
-  artur: {
-    wave: 'triangle',
-    baseFreq: 255,
-    range: 65,
-    stepMs: 68,
-    dur: 0.052,
-    slide: -8,
-    filterHz: 1500,
-    vol: 0.12
-  },
-  // Системный чиптюн-голос Олега / ОлегOS
-  system: {
-    wave: 'square',
-    baseFreq: 370,
-    range: 90,
-    stepMs: 60,
-    dur: 0.046,
-    slide: 12,
-    filterHz: 1800,
-    vol: 0.085
-  }
+  collector: { wave: 'sawtooth', baseFreq: 108, range: 40,  stepMs: 92,  dur: 0.072, slide: -24, filterHz: 650,  vol: 0.12  },
+  mama:      { wave: 'triangle', baseFreq: 455, range: 110, stepMs: 78,  dur: 0.064, slide: 30,  filterHz: 2400, vol: 0.13  },
+  wife:      { wave: 'square',   baseFreq: 540, range: 195, stepMs: 58,  dur: 0.048, slide: 48,  filterHz: 2600, vol: 0.085 },
+  dad:       { wave: 'square',   baseFreq: 158, range: 36,  stepMs: 108, dur: 0.082, slide: -14, filterHz: 760,  vol: 0.10  },
+  dimon:     { wave: 'square',   baseFreq: 310, range: 155, stepMs: 54,  dur: 0.044, slide: 22,  filterHz: 1900, vol: 0.09  },
+  artur:     { wave: 'triangle', baseFreq: 255, range: 65,  stepMs: 68,  dur: 0.052, slide: -8,  filterHz: 1500, vol: 0.12  },
+  system:    { wave: 'square',   baseFreq: 370, range: 90,  stepMs: 60,  dur: 0.046, slide: 12,  filterHz: 1800, vol: 0.085 }
 };
-
 VOICE_8BIT_PROFILES.family = VOICE_8BIT_PROFILES.mama;
 VOICE_8BIT_PROFILES.friend = VOICE_8BIT_PROFILES.dimon;
-VOICE_8BIT_PROFILES.work = VOICE_8BIT_PROFILES.artur;
+VOICE_8BIT_PROFILES.work   = VOICE_8BIT_PROFILES.artur;
 
 function stopVoice() {
-  for (let i = 0; i < voiceTimers.length; i++) {
-    clearTimeout(voiceTimers[i]);
-  }
+  for (let i = 0; i < voiceTimers.length; i++) clearTimeout(voiceTimers[i]);
   voiceTimers = [];
   if (window.AndroidTTS && typeof window.AndroidTTS.stop === 'function') {
     window.AndroidTTS.stop();
@@ -212,11 +146,9 @@ function play8BitSyllable(prof, seed, isAccent) {
   const filter = ctx.createBiquadFilter();
   const gain = ctx.createGain();
 
-  // Квантованный 8-битный шаг по высоте на основе символа текста
-  const steps = 6;
-  const stepIdx = Math.abs(seed) % steps;
+  const stepIdx = Math.abs(seed) % 6;
   const jitter = (Math.random() - 0.5) * 14;
-  const startFreq = Math.max(65, prof.baseFreq + (stepIdx / (steps - 1)) * prof.range + (isAccent ? 35 : 0) + jitter);
+  const startFreq = Math.max(65, prof.baseFreq + (stepIdx / 5) * prof.range + (isAccent ? 35 : 0) + jitter);
   const endFreq = Math.max(55, startFreq + prof.slide);
 
   osc.type = prof.wave;
@@ -233,7 +165,6 @@ function play8BitSyllable(prof, seed, isAccent) {
   osc.connect(filter);
   filter.connect(gain);
   gain.connect(ctx.destination);
-
   osc.start(now);
   osc.stop(now + prof.dur + 0.01);
 }
@@ -241,41 +172,25 @@ function play8BitSyllable(prof, seed, isAccent) {
 function speakVoice(who, text) {
   if (!state || !state.voiceEnabled) return;
   stopVoice();
-
   const prof = VOICE_8BIT_PROFILES[who] || VOICE_8BIT_PROFILES.system;
   const raw = String(text || 'бип буп')
     .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
     .trim();
-
   if (!raw) return;
 
-  // Генерируем 7..18 характерных 8-битных слогов с паузами на пробелах и знаках препинания
   const maxBlips = Math.min(18, Math.max(7, Math.floor(raw.length / 3)));
   let tMs = 0;
   let blips = 0;
-
   for (let i = 0; i < raw.length && blips < maxBlips; i++) {
     const ch = raw[i];
-    if (ch === ' ') {
-      tMs += Math.floor(prof.stepMs * 0.45);
-      continue;
-    }
-    if (ch === ',' || ch === '.' || ch === '!' || ch === '?') {
-      tMs += Math.floor(prof.stepMs * 1.1);
-      continue;
-    }
-    // Пропускаем часть букв, чтобы звучало именно как слоги речи
+    if (ch === ' ') { tMs += Math.floor(prof.stepMs * 0.45); continue; }
+    if (ch === ',' || ch === '.' || ch === '!' || ch === '?') { tMs += Math.floor(prof.stepMs * 1.1); continue; }
     if (i % 2 === 1 && blips > 0) continue;
 
     const code = ch.charCodeAt(0) + i * 7;
     const isAccent = raw[i + 1] === '!' || raw[i + 1] === '?' || ch === ch.toUpperCase();
     const delay = tMs;
-
-    const tid = setTimeout(() => {
-      play8BitSyllable(prof, code, isAccent);
-    }, delay);
-    voiceTimers.push(tid);
-
+    voiceTimers.push(setTimeout(() => play8BitSyllable(prof, code, isAccent), delay));
     blips++;
     tMs += prof.stepMs + (code % 3) * 10;
   }
@@ -298,53 +213,61 @@ function playPixel6Meme() {
   }
 }
 
+// Процедурное Lo-Fi Радио
+const RADIO_TRACKS = [
+  { id: 'off',   name: '🔇 Выключено',       tempo: 0,   notes: [] },
+  { id: 'lofi',  name: '🌙 Ночной Вайбкод',  tempo: 420, notes: [261, 329, 392, 493, 293, 349, 440, 523] },
+  { id: 'chill', name: '☕ Кофейный 8-Бит',  tempo: 340, notes: [220, 261, 329, 392, 196, 246, 293, 392] },
+  { id: 'city',  name: '🏙️ Москва-Сити Синт', tempo: 280, notes: [174, 220, 261, 349, 196, 246, 293, 392] }
+];
+
+function setRadioTrack(trackId) {
+  state.radioTrack = trackId;
+  saveState();
+  if (radioInterval) { clearInterval(radioInterval); radioInterval = null; }
+  const tr = RADIO_TRACKS.find(t => t.id === trackId);
+  if (!tr || tr.id === 'off') {
+    if (currentApp === 'music') renderApp();
+    return;
+  }
+  radioStep = 0;
+  radioInterval = setInterval(() => {
+    if (!state.sfxEnabled || state.radioTrack === 'off') return;
+    const note = tr.notes[radioStep % tr.notes.length];
+    playTone(note, 0.28, 'triangle', 0.045, 0);
+    if (radioStep % 2 === 0) playTone(note / 2, 0.24, 'sine', 0.05, 0);
+    radioStep++;
+  }, tr.tempo);
+  if (currentApp === 'music') renderApp();
+}
+
+// ==================== ПРОКАЧКА ПК (5 УРОВНЕЙ) ====================
+
+const PC_RIGS = [
+  { level: 0, name: 'Старый ноутбук', desc: 'Гудит как пылесос, но ВайбКод тянет.', price: 0, bonus: 0, tapBonus: 0, icon: '💻' },
+  { level: 1, name: 'Офисный ПК + Монитор 24"', desc: 'Отдельная клавиатура, мышь и нормальный экран.', price: 35000, bonus: 15, tapBonus: 1, icon: '🖥️' },
+  { level: 2, name: 'Игровой ПК (RTX + RGB)', desc: 'Стеклянный корпус, 3 RGB-кулера и ультраширокий экран.', price: 120000, bonus: 35, tapBonus: 3, icon: '⚡' },
+  { level: 3, name: 'Стримерский ПК + Микрофон', desc: '2 монитора, микрофон на пантографе, поп-фильтр и кольцевая лампа.', price: 340000, bonus: 75, tapBonus: 6, icon: '🎙️' },
+  { level: 4, name: 'ИИ-Студия Олега (Топ)', desc: '3 монитора, микрофон, колонки, микшер и квантовый проц.', price: 980000, bonus: 150, tapBonus: 14, icon: '🚀' }
+];
+
+// ==================== НЕДВИЖИМОСТЬ (5 КВАРТИР) ====================
+
+const APARTMENTS = [
+  { level: 0, name: 'Панелька (СССР)', icon: '🏚️', desc: 'Советские обои, ковёр на стене, вид на хрущёвки и дорогу.', price: 0, bonus: 0 },
+  { level: 1, name: 'Светлая студия', icon: '🏢', desc: 'Свежий ремонт, рейки за столом и новостройки за окном.', price: 240000, bonus: 15 },
+  { level: 2, name: 'Лофт в центре', icon: '🧱', desc: 'Кирпичные стены, тёмный паркет и атмосферный квартал.', price: 820000, bonus: 40 },
+  { level: 3, name: 'Бизнес-апартаменты', icon: '🌆', desc: 'Большие окна, широкая трасса с трафиком и стиль.', price: 2400000, bonus: 85 },
+  { level: 4, name: 'Пентхаус в Москва-Сити', icon: '🏙️', desc: 'Мраморный пол, золотая подсветка и панорама небоскрёбов в пол!', price: 6500000, bonus: 170 }
+];
+
 // ==================== КОЛЛЕКТОРЫ ДЛЯ ЕЖЕДНЕВНЫХ ДРАК ====================
 
 const COLLECTOR_FIGHTERS = [
-  {
-    name: '🤬 Коллектор Игорь',
-    baseHp: 90,
-    baseDmg: 12,
-    speed: 1.55,
-    color: 0x1e293b,
-    accentColor: 0xef4444,
-    hatType: 'beanie',
-    archetype: 'brawler',
-    shout: 'Эй Олег открывай!'
-  },
-  {
-    name: '💪 Славик «Вышибала»',
-    baseHp: 118,
-    baseDmg: 15,
-    speed: 1.65,
-    color: 0x7f1d1d,
-    accentColor: 0xf59e0b,
-    hatType: 'bald',
-    archetype: 'tank',
-    shout: 'Гони деньги за микрозайм!'
-  },
-  {
-    name: '🕶️ Арсен из МФО',
-    baseHp: 132,
-    baseDmg: 17,
-    speed: 1.82,
-    color: 0x3b0764,
-    accentColor: 0xa855f7,
-    hatType: 'cap',
-    archetype: 'fast',
-    shout: 'Забираем телефоны с полки!'
-  },
-  {
-    name: '👹 Бригадир Вован',
-    baseHp: 160,
-    baseDmg: 20,
-    speed: 1.75,
-    color: 0x064e3b,
-    accentColor: 0xfbbf24,
-    hatType: 'ushanka',
-    archetype: 'boss',
-    shout: 'Просрочка по кредитам!'
-  }
+  { name: '🤬 Коллектор Игорь',    baseHp: 90,  baseDmg: 12, speed: 1.55, color: 0x1e293b, accentColor: 0xef4444, hatType: 'beanie',  archetype: 'brawler', shout: 'Эй Олег открывай!' },
+  { name: '💪 Славик «Вышибала»',  baseHp: 118, baseDmg: 15, speed: 1.65, color: 0x7f1d1d, accentColor: 0xf59e0b, hatType: 'bald',    archetype: 'tank',    shout: 'Гони деньги за микрозайм!' },
+  { name: '🕶️ Арсен из МФО',       baseHp: 132, baseDmg: 17, speed: 1.82, color: 0x3b0764, accentColor: 0xa855f7, hatType: 'cap',     archetype: 'fast',    shout: 'Забираем телефоны с полки!' },
+  { name: '👹 Бригадир Вован',     baseHp: 160, baseDmg: 20, speed: 1.75, color: 0x064e3b, accentColor: 0xfbbf24, hatType: 'ushanka', archetype: 'boss',    shout: 'Просрочка по кредитам!' }
 ];
 
 // ==================== КАТАЛОГ ТЕЛЕФОНОВ (51 МОДЕЛЬ) ====================
@@ -440,7 +363,7 @@ const VIBE_UPGRADES = [
   { id: 'up4', name: 'Бот-автокликер на Питоне', desc: 'Пассивно +350 ₽ каждые 4 сек', cost: 55000, power: 0, passive: 350 },
   { id: 'up5', name: 'Cursor + Claude + Gemini комбо', desc: '+6 к силе тапа', cost: 90000, power: 6, passive: 0 },
   { id: 'up6', name: 'Нанять школьника-вайбкодера', desc: 'Пассивно +1 200 ₽ каждые 4 сек', cost: 145000, power: 1, passive: 1200 },
-  { id: 'up7', name: 'Второй монитор для логов', desc: '+10 к силе тапа', cost: 220000, power: 10, passive: 0 },
+  { id: 'up7', name: 'Облачный кластер для логов', desc: '+10 к силе тапа', cost: 220000, power: 10, passive: 0 },
   { id: 'up8', name: 'Ферма из 4x RTX 5090 на балконе', desc: 'Пассивно +3 500 ₽ каждые 4 сек', cost: 360000, power: 4, passive: 3500 },
   { id: 'up9', name: 'Рой автономных ИИ-агентов', desc: '+18 к тапу и +6 000 ₽ пассивно', cost: 600000, power: 18, passive: 6000 },
   { id: 'up10', name: 'Агентство «VibeCode LLC»', desc: 'Пассивно +14 000 ₽ каждые 4 сек', cost: 1100000, power: 10, passive: 14000 },
@@ -464,14 +387,14 @@ const CODE_SNIPPETS = [
 ];
 
 const RANKS = [
-  { min: 0, title: 'Должник с дивана' },
+  { min: 0, title: 'Должник из панельки' },
   { min: 50000, title: 'Начинающий промптер' },
   { min: 200000, title: 'Ночной вайбкодер' },
   { min: 600000, title: 'Гроза коллекторов' },
   { min: 1500000, title: 'Сеньор по промптам' },
   { min: 3500000, title: 'Магнат GooFish' },
   { min: 7000000, title: 'Король Смартфонов' },
-  { min: 15000000, title: 'Бог Вайбкодинга' }
+  { min: 15000000, title: 'Хозяин Москва-Сити' }
 ];
 
 // ==================== ДИАЛОГИ В ОЛЕГРАМ ====================
@@ -489,7 +412,7 @@ const DIALOG_POOLS = {
       in: 'Сынок, мне тётя Люда сказала, что ты какой-то «вайбкодер». Это законно вообще?',
       replies: [
         { text: 'Да, мам, это программирование с нейросетью 😂', reply: 'Ну слава богу! А то я уже испугалась.', stress: -5 },
-        { text: 'Законно, мам, я уже скоро все кредиты закрою!', reply: 'Дай бог, родной! Я в тебя всегда верила.', stress: -8 }
+        { text: 'Законно, мам, скоро в новую квартиру перееду!', reply: 'Дай бог, родной! Я в тебя всегда верила.', stress: -8 }
       ]
     },
     {
@@ -497,13 +420,6 @@ const DIALOG_POOLS = {
       replies: [
         { text: 'Спасибо, мам, ты лучшая! ❤️', reply: 'Кушай хорошо и ложись спать вовремя!', stress: -10, reward: 2000 },
         { text: 'Мам, не надо денег, я сам уже зарабатываю!', reply: 'Ой, какой взрослый стал! Горжусь тобой!', stress: -12 }
-      ]
-    },
-    {
-      in: 'Видела в интернете новый Айфон за 180 тысяч. Это ж целая корова!',
-      replies: [
-        { text: 'Мам, это рабочий инструмент! 😅', reply: 'Ой, сказочник ты мой...', stress: -4 },
-        { text: 'Согласен, лучше Samsung или Oppo возьму', reply: 'Лишь бы звонил нормально и батарейку держал!', stress: -5 }
       ]
     }
   ],
@@ -516,10 +432,10 @@ const DIALOG_POOLS = {
       ]
     },
     {
-      in: 'Ты почему в 3 часа ночи в телефоне светишься? Опять обзоры на Oppo Find X8 Ultra смотришь?',
+      in: 'Когда мы уже из этой панельки переедем в нормальную квартиру?!',
       replies: [
-        { text: 'Нет, я код пишу! Честное слово!', reply: 'Ага, код с камерой Hasselblad... Спи давай!', stress: -3 },
-        { text: 'Когда закрою долги, тебе тоже новый iPhone куплю!', reply: 'Я запомнила и заскринила это сообщение ❤️', stress: -10 }
+        { text: 'Коплю на пентхаус в Москва-Сити, потерпи чуть-чуть 🏙️', reply: 'Ооо, вот это разговор! Я в тебя верю ❤️', stress: -8 },
+        { text: 'Сначала ПК с микрофоном соберу, чтоб быстрее зарабатывать!', reply: 'Ох уж эти программисты...', stress: -2 }
       ]
     },
     {
@@ -527,13 +443,6 @@ const DIALOG_POOLS = {
       replies: [
         { text: 'Уже перевёл 6 000 ₽, держи 💸', reply: 'Спасибо, любимый! Вечером приготовлю твою любимую пасту.', stress: -10, cost: 6000 },
         { text: 'Зай, ща заказ сдам и сразу скину, потерпи часок', reply: 'Ок, жду! Только не потрать их на очередной смартфон!', stress: 3 }
-      ]
-    },
-    {
-      in: 'Зачем тебе столько телефонов на полке?! Весь стеллаж в комнате ими заставил!',
-      replies: [
-        { text: 'Это инвестиция и буст к доходу! 📈', reply: 'Ох уж эти мужские «инвестиции»... 😂', stress: -5 },
-        { text: 'Хочешь, подарю тебе 10 000 ₽ на новую сумку?', reply: 'Вот теперь я полностью поддерживаю твоё хобби! 😍', stress: -15, cost: 10000 }
       ]
     }
   ],
@@ -551,13 +460,6 @@ const DIALOG_POOLS = {
         { text: 'Я просто картинки смотрю, Игорь, отстань!', reply: 'Картинки он смотрит... Завтра снова зайдём!', stress: 4 },
         { text: 'Если будешь хамить — напишу ИИ-бота, который заспамит твой офис!', reply: 'Эээ, ладно, без нервов! Просто внеси платёж по-братски.', stress: -8 }
       ]
-    },
-    {
-      in: 'Олег, наша бригада уже на районе. Жди гостей!',
-      replies: [
-        { text: 'Заходите, разомнусь заодно 😂', reply: 'Шутник, да? Посмотрим, кто кого!', stress: -5 },
-        { text: 'Ок, открываю банк, закину часть', reply: 'Ждём поступления средств.', stress: -3, action: 'open_bank' }
-      ]
     }
   ],
   dad: [
@@ -574,13 +476,6 @@ const DIALOG_POOLS = {
         { text: 'Бать, заходи в Настройки -> Память -> Очистить кэш', reply: 'О, сработало! Красавчик! Держи 3 000 ₽.', stress: -8, reward: 3000 },
         { text: 'Потерпи, скоро подарю тебе нормальный телефон с моей полки!', reply: 'Ого, ловлю на слове! Только не розовый 😂', stress: -6 }
       ]
-    },
-    {
-      in: 'Мы тут с мужиками спорили: что лучше — Айфон или Самсунг?',
-      replies: [
-        { text: 'Бать, бери OnePlus или Oppo, не ошибёшься', reply: 'Записал! Мужики в гараже заценят.', stress: -5 },
-        { text: 'Лучше, когда на полке лежат вообще все сразу 😎', reply: 'Ну ты мажор, Олег! Уважаю.', stress: -6 }
-      ]
     }
   ],
   dimon: [
@@ -589,13 +484,6 @@ const DIALOG_POOLS = {
       replies: [
         { text: 'Ладно, Димон, держи 5 000 ₽, но смотри у меня!', reply: 'От души, брат! Ща всё провернём!', stress: 2, cost: 5000, gamble: { winChance: 0.6, winReward: 12000 } },
         { text: 'Не, Димон, у самого кредитов на миллионы 😅', reply: 'Эх, ладно, пойду у Серёги спрошу.', stress: -2 }
-      ]
-    },
-    {
-      in: 'Бро, ты слышал? На GooFish завезли свежие флагманы, народ с ума сходит!',
-      replies: [
-        { text: 'Уже видел! Коплю на топовую полку 📱', reply: 'Красава! Как возьмёшь — дай пофоткать на 200 МП!', stress: -5 },
-        { text: 'Да мне бы сначала от коллекторов отбиться...', reply: 'Держись, брат! Бей хуком и ставь блок!', stress: -4 }
       ]
     },
     {
@@ -609,7 +497,7 @@ const DIALOG_POOLS = {
       in: 'Есть вариант вложиться в мем-коин «OLEGCOIN». Вкидываешь 15 000 ₽ — либо икс-три, либо ноль!',
       replies: [
         { text: 'Рискну! Вкидываю 15 000 ₽ 🚀', reply: 'Погнали на луну, брат!!', stress: 5, cost: 15000, gamble: { winChance: 0.45, winReward: 45000 } },
-        { text: 'Нет уж, Димон, я лучше честным вайбкодом', reply: 'Скучный ты стал, Олег 😂', stress: -3 }
+        { text: 'Нет уж, Димон, я сам на ОлегБирже торгую', reply: 'Скучный ты стал, Олег 😂', stress: -3 }
       ]
     }
   ],
@@ -626,13 +514,6 @@ const DIALOG_POOLS = {
       replies: [
         { text: 'Уже вкинул промпт «почини кнопку», проверяй!', reply: 'Заработало!! Ты гений, держи 12 000 ₽ за срочность!', stress: 4, reward: 12000 },
         { text: 'Это не баг, это фича, Артур 😎', reply: 'Клиент не оценил шутку, но ладно, сами поправим...', stress: -3 }
-      ]
-    },
-    {
-      in: 'Слушай, Олег, мне тут нужен новый флагман. Что посоветуешь из твоего опыта?',
-      replies: [
-        { text: 'Бери Samsung S26 Ultra или Oppo Find X8 Ultra, не пожалеешь', reply: 'Отлично, закажу! Спасибо за совет, скинул 5 000 ₽ на кофе.', stress: -5, reward: 5000 },
-        { text: 'Бери iPhone 17 Pro Max, классика', reply: 'Принято! С меня 5 000 ₽ за консультацию.', stress: -5, reward: 5000 }
       ]
     }
   ]
@@ -687,6 +568,15 @@ const DEFAULT_STATE = {
   raidsWon: 0,
   raidsLost: 0,
   lastRaidDay: 0,
+  pcLevel: 0,
+  aptLevel: 0,
+  coffeesDrunk: 0,
+  radioTrack: 'off',
+  crypto: {
+    OLEG: { price: 1200, qty: 0, history: [1050, 1120, 1080, 1180, 1150, 1200] },
+    VIBE: { price: 4800, qty: 0, history: [4600, 4900, 4700, 5100, 4650, 4800] },
+    FISH: { price: 12500, qty: 0, history: [11800, 12400, 11900, 13100, 12200, 12500] }
+  },
   day: 1,
   hour: 9,
   minute: 0,
@@ -701,7 +591,6 @@ const DEFAULT_STATE = {
   activePhoneName: 'Старый Android',
   wallpaper: 'wp-1',
   antiSpam: false,
-  collectorBlockedUntilDay: 0,
   sfxEnabled: true,
   voiceEnabled: true,
   loans: [
@@ -730,20 +619,32 @@ const DEFAULT_STATE = {
 };
 
 let state = loadState();
-let phoneOpen = false;
-let pcMode = false;
+let deviceMode = 'none'; // 'none' | 'pc' | 'phone'
 let currentApp = null;
 let subView = null;
 
+// ВайбКод
 let activeOrder = null;
 let orderProgress = 0;
 let orderBug = false;
 let bugGrid = [];
 let promptCooldownUntil = 0;
-let codeLog = ['> Добро пожаловать в VibeCode IDE 3D', '> Выбери заказ и начни промптить!'];
+let codeLog = ['> Добро пожаловать в VibeCode IDE v5.0', '> Выбери заказ и начни промптить!'];
 
+// Кофе
+let coffeeCooldownUntil = 0;
+
+// Мини-игра прошивки (16:00 Пекин)
 let flashGame = null;
 let flashInterval = null;
+
+// Мини-игра Хакер-Бут
+let hackGame = null;
+let hackTimer = null;
+
+// Мини-игра Баг-Хантер (аркада)
+let arcadeGame = null;
+let arcadeTimer = null;
 
 let shopFilter = 'Все';
 let pushTargetApp = null;
@@ -763,6 +664,10 @@ function loadState() {
       if (typeof merged.raidsWon !== 'number') merged.raidsWon = 0;
       if (typeof merged.raidsLost !== 'number') merged.raidsLost = 0;
       if (typeof merged.lastRaidDay !== 'number') merged.lastRaidDay = 0;
+      if (typeof merged.pcLevel !== 'number') merged.pcLevel = 0;
+      if (typeof merged.aptLevel !== 'number') merged.aptLevel = 0;
+      if (typeof merged.coffeesDrunk !== 'number') merged.coffeesDrunk = 0;
+      if (!merged.crypto) merged.crypto = JSON.parse(JSON.stringify(DEFAULT_STATE.crypto));
       Object.values(merged.chats).forEach(c => {
         if (typeof c.waiting !== 'boolean') c.waiting = false;
       });
@@ -778,7 +683,7 @@ function saveState() {
   } catch (e) {}
 }
 
-// ==================== УТИЛИТЫ ====================
+// ==================== УТИЛИТЫ И БОНУСЫ ====================
 
 function fmt(num) {
   return Math.floor(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽';
@@ -800,13 +705,20 @@ function getPhoneBonusPercent() {
   return bonus;
 }
 
-function getPrestige() {
-  let pr = 0;
-  state.ownedPhones.forEach(id => {
-    const p = PHONES_CATALOG.find(x => x.id === id);
-    if (p) pr += p.prestige;
-  });
-  return pr;
+function getPcBonusPercent() {
+  return (PC_RIGS[state.pcLevel] || PC_RIGS[0]).bonus;
+}
+
+function getAptBonusPercent() {
+  return (APARTMENTS[state.aptLevel] || APARTMENTS[0]).bonus;
+}
+
+function getTotalIncomeBonusPercent() {
+  return getPhoneBonusPercent() + getPcBonusPercent() + getAptBonusPercent();
+}
+
+function getEffectiveTapPower() {
+  return state.tapPower + (PC_RIGS[state.pcLevel] || PC_RIGS[0]).tapBonus;
 }
 
 function getRank() {
@@ -847,24 +759,46 @@ function onPushClick() {
   SFX.click();
   document.getElementById('push-banner').classList.add('hidden');
   if (Room3D.isFightActive()) return;
-  if (pushTargetApp) openPhone(pushTargetApp);
+  if (pushTargetApp) {
+    if (deviceMode === 'pc') openApp(pushTargetApp);
+    else openPhone(pushTargetApp);
+  }
+}
+
+// ==================== КРУЖКА КОФЕ (СНИМАЕТ СТРЕСС!) ====================
+
+function drinkCoffeeFromDesk() {
+  if (Room3D.isFightActive()) return;
+  const now = Date.now();
+  if (now < coffeeCooldownUntil) {
+    const left = Math.ceil((coffeeCooldownUntil - now) / 1000);
+    SFX.error();
+    showPush('☕', 'Кофе остывает', `Новая чашка будет готова через ${left}с`, null, true);
+    return;
+  }
+
+  coffeeCooldownUntil = now + 15000;
+  state.stress = Math.max(0, state.stress - 18);
+  state.coffeesDrunk += 1;
+  SFX.coffee();
+  Room3D.playCoffeeSip();
+  speakVoice('system', 'Вкусный кофе!');
+  showPush('☕', 'Бодрящий кофе!', 'Олег сделал глоток кофе — стресс снижен на 18%!', null, true);
+  saveState();
+  updateHomeUI();
 }
 
 // ==================== ЕЖЕДНЕВНЫЙ ВИЗИТ КОЛЛЕКТОРОВ ====================
 
 function startDailyCollectorRaid() {
-  if (Room3D.isFightActive()) return;
-  if (flashGame) return;
-  if (getTotalDebt() <= 0) return;
+  if (Room3D.isFightActive() || flashGame || getTotalDebt() <= 0) return;
 
   if (!document.getElementById('call-overlay').classList.contains('hidden')) {
     SFX.stopRingtone();
     document.getElementById('call-overlay').classList.add('hidden');
     currentCall = null;
   }
-  if (phoneOpen) {
-    closePhone();
-  }
+  if (deviceMode !== 'none') closeDevices();
 
   state.lastRaidDay = state.day;
   saveState();
@@ -873,7 +807,7 @@ function startDailyCollectorRaid() {
   const dayScale = Math.min(state.day - 1, 15);
   const hp = f.baseHp + dayScale * 15;
   const dmg = f.baseDmg + Math.floor(dayScale * 1.2);
-  const reward = 4000 + state.day * 1500;
+  const reward = 4500 + state.day * 1800;
 
   SFX.knock();
   showPush('🥊', `День ${state.day}: ПРИШЛИ КОЛЛЕКТОРЫ!`, `${f.name} ворвался в квартиру! Отбивайся!`, null, true);
@@ -899,7 +833,6 @@ function onCollectorFightWin(enemyName, reward) {
   addMoney(reward, `Трофей после боя (${enemyName})`);
   saveState();
   updateHomeUI();
-
   showPush('🏆', 'КОЛЛЕКТОР ПОВЕРЖЕН!', `Олег выкинул ${enemyName} за дверь и нашёл ${fmt(reward)}!`, null, true);
   speakVoice('collector', 'Ай, всё, ухожу!');
 }
@@ -917,46 +850,69 @@ function onCollectorFightLose(enemyName) {
     state.loans[0].amount += 5000;
     showPush('🤕', 'ОЛЕГ ПРОИГРАЛ БОЙ', `Денег не было — ${enemyName} накинул +5 000 ₽ штрафа к микрозайму!`, null, true);
   }
-
   speakVoice('collector', 'Ха-ха! Завтра снова зайдём!');
   saveState();
   updateHomeUI();
 }
 
-// ==================== ВЗАИМОДЕЙСТВИЕ В 3D КОМНАТЕ ====================
+// ==================== 3D УСТРОЙСТВА (ПК И 3D ТЕЛЕФОН ИЗ КАРМАНА) ====================
 
-function openPhone(targetApp = null, isPc = false) {
-  if (Room3D.isFightActive()) return;
-  SFX.click();
-  phoneOpen = true;
-  pcMode = isPc;
-  const shell = document.getElementById('phone-shell');
-  shell.classList.remove('hidden');
-  shell.classList.toggle('pc-mode', isPc);
-  Room3D.setPaused(true);
-
-  if (targetApp) {
-    openApp(targetApp);
-  } else {
-    currentApp = null;
-    subView = null;
-    document.getElementById('app-window').classList.add('hidden');
-    updateHomeUI();
-  }
+function stopMiniGames() {
+  stopFlashGame();
+  if (hackTimer) { clearInterval(hackTimer); hackTimer = null; }
+  hackGame = null;
+  if (arcadeTimer) { clearInterval(arcadeTimer); arcadeTimer = null; }
+  arcadeGame = null;
 }
 
-function closePhone() {
+function openPc(targetApp = null) {
+  if (Room3D.isFightActive()) return;
   SFX.click();
-  stopFlashGame();
-  stopVoice();
-  phoneOpen = false;
-  pcMode = false;
+  stopMiniGames();
+  deviceMode = 'pc';
   currentApp = null;
   subView = null;
+
+  document.getElementById('phone-overlay').classList.add('hidden');
+  document.getElementById('pc-overlay').classList.remove('hidden');
+  document.getElementById('pc-window').classList.add('hidden');
+  Room3D.setCameraMode('pc'); // 3D комната остаётся ЖИВОЙ за монитором!
+
+  if (targetApp) openApp(targetApp);
+  updateHomeUI();
+}
+
+function openPhone(targetApp = null) {
+  if (Room3D.isFightActive()) return;
+  SFX.click();
+  stopMiniGames();
+  deviceMode = 'phone';
+  currentApp = null;
+  subView = null;
+
+  document.getElementById('pc-overlay').classList.add('hidden');
+  document.getElementById('phone-overlay').classList.remove('hidden');
   document.getElementById('app-window').classList.add('hidden');
-  document.getElementById('phone-shell').classList.add('hidden');
-  document.getElementById('phone-shell').classList.remove('pc-mode');
-  Room3D.setPaused(false);
+  Room3D.setCameraMode('phone'); // 3D телефон выезжает из кармана, комната видна вокруг!
+
+  if (targetApp) openApp(targetApp);
+  updateHomeUI();
+}
+
+function closeDevices() {
+  SFX.click();
+  stopMiniGames();
+  stopVoice();
+  deviceMode = 'none';
+  currentApp = null;
+  subView = null;
+
+  document.getElementById('pc-overlay').classList.add('hidden');
+  document.getElementById('phone-overlay').classList.add('hidden');
+  document.getElementById('pc-window').classList.add('hidden');
+  document.getElementById('app-window').classList.add('hidden');
+
+  Room3D.setCameraMode('walk');
   Room3D.syncShelf();
   updateHomeUI();
 }
@@ -967,9 +923,9 @@ function onRoomInteract() {
   if (!st) return;
 
   if (st === 'pc') {
-    openPhone('vibecode', true);
+    openPc();
   } else if (st === 'shelf') {
-    openPhone('shelf', false);
+    openPhone('shelf');
   } else if (st === 'sofa') {
     SFX.win();
     state.stress = Math.max(0, state.stress - 20);
@@ -1007,95 +963,88 @@ function updateHomeUI() {
   const debt = getTotalDebt();
   const stressVal = Math.max(0, Math.min(100, state.stress)) + '%';
   const phonesStr = state.ownedPhones.length + '/' + PHONES_CATALOG.length;
+  const apt = APARTMENTS[state.aptLevel] || APARTMENTS[0];
+  const rig = PC_RIGS[state.pcLevel] || PC_RIGS[0];
 
+  // 3D HUD
   document.getElementById('hud-time').textContent = `${timeStr} • День ${state.day}`;
   document.getElementById('hud-balance').textContent = fmt(state.money);
+  document.getElementById('hud-apt-name').textContent = `${apt.icon} ${apt.name}`;
   document.getElementById('hud-debt').textContent = fmt(debt);
   document.getElementById('hud-phones').textContent = phonesStr;
   document.getElementById('hud-stress').textContent = stressVal;
 
-  document.getElementById('sb-time').textContent = timeStr;
-  document.getElementById('sb-day').textContent = 'День ' + state.day;
-  document.getElementById('sb-device').textContent = pcMode ? '🖥️ ПК Олега' : state.activePhoneName;
+  // ПК Рабочий стол
+  document.getElementById('pc-rig-label').textContent = `${rig.icon} ${rig.name} • Суммарный буст +${getTotalIncomeBonusPercent()}%`;
+  document.getElementById('pc-desk-balance').textContent = fmt(state.money);
+  document.getElementById('pc-task-time').textContent = `${timeStr} • День ${state.day}`;
+  document.getElementById('pc-win-right').textContent = fmt(state.money);
 
+  // Телефон
+  document.getElementById('sb-time').textContent = timeStr;
+  document.getElementById('sb-day').textContent = 'Д' + state.day;
+  document.getElementById('sb-device').textContent = state.activePhoneName;
   document.getElementById('home-balance').textContent = fmt(state.money);
   document.getElementById('home-debt').textContent = fmt(debt);
   document.getElementById('home-stress').textContent = stressVal;
   document.getElementById('home-phones').textContent = phonesStr;
   document.getElementById('home-vibe-lvl').textContent = 'Вайб Lv.' + state.vibeLvl;
+  document.getElementById('app-header-right').textContent = fmt(state.money);
 
   const unreadTotal = Object.values(state.chats).reduce((s, c) => s + (c.unread || 0), 0);
-  const bMsg = document.getElementById('badge-msg');
-  const bHud = document.getElementById('badge-hud-msg');
-  if (unreadTotal > 0) {
-    bMsg.textContent = unreadTotal;
-    bMsg.classList.remove('hidden');
-    bHud.textContent = unreadTotal;
-    bHud.classList.remove('hidden');
-  } else {
-    bMsg.classList.add('hidden');
-    bHud.classList.add('hidden');
-  }
+  ['badge-msg', 'badge-hud-msg', 'badge-pc-msg'].forEach(id => {
+    const b = document.getElementById(id);
+    if (!b) return;
+    if (unreadTotal > 0) { b.textContent = unreadTotal; b.classList.remove('hidden'); }
+    else b.classList.add('hidden');
+  });
 
   const bBank = document.getElementById('badge-bank');
   if (debt > 0) bBank.classList.remove('hidden');
   else bBank.classList.add('hidden');
-
-  if (currentApp) {
-    document.getElementById('app-header-right').textContent = fmt(state.money);
-  }
 }
 
-// ==================== НАВИГАЦИЯ ВНУТРИ ТЕЛЕФОНА ====================
+// ==================== НАВИГАЦИЯ ПРИЛОЖЕНИЙ (ПК И ТЕЛЕФОН) ====================
 
 function stopFlashGame() {
-  if (flashInterval) {
-    clearInterval(flashInterval);
-    flashInterval = null;
-  }
+  if (flashInterval) { clearInterval(flashInterval); flashInterval = null; }
   flashGame = null;
 }
 
 function openApp(appId) {
   SFX.click();
-  stopFlashGame();
+  stopMiniGames();
   currentApp = appId;
   subView = null;
-  document.getElementById('app-window').classList.remove('hidden');
+
+  if (deviceMode === 'pc') {
+    document.getElementById('pc-window').classList.remove('hidden');
+  } else if (deviceMode === 'phone') {
+    document.getElementById('app-window').classList.remove('hidden');
+  }
   renderApp();
   updateHomeUI();
 }
 
-function goHome() {
+function closeAppWindow() {
   SFX.click();
-  stopFlashGame();
+  stopMiniGames();
   stopVoice();
-  if (pcMode) {
-    closePhone();
-    return;
-  }
   currentApp = null;
   subView = null;
+  document.getElementById('pc-window').classList.add('hidden');
   document.getElementById('app-window').classList.add('hidden');
+  document.getElementById('pc-task-info').textContent = 'Рабочий стол';
   updateHomeUI();
 }
 
 function handleBack() {
   SFX.click();
   stopVoice();
-  if (flashGame) {
-    stopFlashGame();
-    renderApp();
-    return;
-  }
-  if (subView) {
-    subView = null;
-    renderApp();
-  } else if (pcMode) {
-    closePhone();
-  } else {
-    goHome();
-  }
+  if (flashGame) { stopFlashGame(); renderApp(); return; }
+  if (hackGame || arcadeGame) { stopMiniGames(); renderApp(); return; }
+  if (subView) { subView = null; renderApp(); return; }
+  closeAppWindow();
 }
 
 window.handleAndroidBack = function() {
@@ -1103,47 +1052,447 @@ window.handleAndroidBack = function() {
     declineCall();
     return 'handled';
   }
-  if (Room3D.isFightActive()) {
-    return 'handled';
-  }
-  if (phoneOpen) {
+  if (Room3D.isFightActive()) return 'handled';
+  if (deviceMode !== 'none') {
     if (currentApp) handleBack();
-    else closePhone();
+    else closeDevices();
     return 'handled';
   }
   return 'exit';
 };
 
 function renderApp() {
-  const titleEl = document.getElementById('app-title');
-  const content = document.getElementById('app-content');
+  const isPc = deviceMode === 'pc';
+  const titleEl = document.getElementById(isPc ? 'pc-win-title' : 'app-title');
+  const content = document.getElementById(isPc ? 'pc-win-content' : 'app-content');
+  if (!titleEl || !content) return;
   content.innerHTML = '';
 
+  const setTitle = t => {
+    titleEl.textContent = t;
+    if (isPc) document.getElementById('pc-task-info').textContent = t;
+  };
+
   if (currentApp === 'vibecode') {
-    titleEl.textContent = pcMode ? '🖥️ ПК • ВайбКод IDE' : '💻 ВайбКод IDE';
+    setTitle('💻 ВайбКод IDE');
     renderVibeCode(content);
+  } else if (currentApp === 'pcshop') {
+    setTitle('🖥️ Компуктер (Апгрейд ПК)');
+    renderPcShop(content);
+  } else if (currentApp === 'realestate') {
+    setTitle('🏢 ЦианОлег (Недвижимость)');
+    renderRealEstate(content);
+  } else if (currentApp === 'crypto') {
+    setTitle('📈 ОлегБиржа (Крипта)');
+    renderCrypto(content);
+  } else if (currentApp === 'hacker') {
+    setTitle('🔓 Хакер-Бут (Мини-игра)');
+    renderHackerGame(content);
+  } else if (currentApp === 'arcade') {
+    setTitle('👾 Баг-Хантер (Аркада)');
+    renderArcadeGame(content);
+  } else if (currentApp === 'music') {
+    setTitle('🎵 Lo-Fi Радио Олега');
+    renderMusicApp(content);
   } else if (currentApp === 'messenger') {
-    titleEl.textContent = subView ? state.chats[subView].name : '💬 ОлеГрам';
+    setTitle(subView ? state.chats[subView].name : '💬 ОлеГрам');
     renderMessenger(content);
   } else if (currentApp === 'bank') {
-    titleEl.textContent = '🏦 ОлегБанк';
+    setTitle('🏦 ОлегБанк');
     renderBank(content);
   } else if (currentApp === 'goofish') {
-    titleEl.textContent = '🐟 GooFish Маркет';
+    setTitle('🐟 GooFish Маркет');
     renderGooFish(content);
   } else if (currentApp === 'shelf') {
-    titleEl.textContent = flashGame ? '⚡ Прошивка (Пекин)' : (subView ? '📱 Осмотр телефона' : '📱 Моя Полка');
+    setTitle(flashGame ? '⚡ Прошивка (Пекин)' : (subView ? '📱 Осмотр телефона' : '📱 Моя Полка'));
     renderShelf(content);
   } else if (currentApp === 'dialer') {
-    titleEl.textContent = '📞 Телефон';
+    setTitle('📞 Телефон');
     renderDialer(content);
   } else if (currentApp === 'settings') {
-    titleEl.textContent = '⚙️ Настройки ОлегOS';
+    setTitle('⚙️ Настройки ОлегOS');
     renderSettings(content);
   }
 }
 
-// ==================== 1. ВАЙБКОД ====================
+// ==================== 1. МАГАЗИН ПК (КОМПУКТЕР) ====================
+
+function renderPcShop(el) {
+  const cur = PC_RIGS[state.pcLevel] || PC_RIGS[0];
+  const cards = PC_RIGS.map(rig => {
+    const owned = state.pcLevel >= rig.level;
+    const isNext = rig.level === state.pcLevel + 1;
+    return `
+      <div class="card">
+        <div class="card-title">${rig.icon} ${rig.name} ${state.pcLevel === rig.level ? '• (Текущий)' : ''}</div>
+        <div class="card-sub">${rig.desc}</div>
+        <div class="phone-bonus" style="margin-top:4px;">Буст дохода: +${rig.bonus}% • Сила промпта: +${rig.tapBonus}</div>
+        <div class="btn-row">
+          ${owned
+            ? `<button class="btn btn-ghost" disabled>✓ Установлено на столе</button>`
+            : (isNext
+              ? `<button class="btn btn-amber" onclick="buyPcRig(${rig.level})">Прокачать за ${fmt(rig.price)}</button>`
+              : `<button class="btn btn-ghost" disabled>Сначала купи предыдущий ПК (${fmt(rig.price)})</button>`)
+          }
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-title">Текущий сетап: ${cur.icon} ${cur.name}</div>
+      <div class="card-sub">Каждый апгрейд реально перестраивает 3D-компьютер на столе Олега (мониторы, RGB, микрофон, колонки)!</div>
+    </div>
+    ${cards}
+  `;
+}
+
+function buyPcRig(level) {
+  const rig = PC_RIGS[level];
+  if (!rig || state.pcLevel >= level) return;
+  if (state.money < rig.price) {
+    SFX.error();
+    showPush('🖥️', 'Не хватает денег', `Нужно ${fmt(rig.price)}`, 'vibecode');
+    return;
+  }
+  state.pcLevel = level;
+  addMoney(-rig.price, 'Апгрейд ПК: ' + rig.name);
+  SFX.win();
+  Room3D.syncPcRig(state.pcLevel);
+  speakVoice('system', 'Новый компьютер установлен!');
+  showPush('🖥️', 'ПК прокачан!', `На столе Олега теперь стоит: ${rig.name}!`, 'pcshop');
+  saveState();
+  renderApp();
+}
+
+// ==================== 2. НЕДВИЖИМОСТЬ (ЦИАНОЛЕГ) ====================
+
+function renderRealEstate(el) {
+  const cur = APARTMENTS[state.aptLevel] || APARTMENTS[0];
+  const cards = APARTMENTS.map(a => {
+    const owned = state.aptLevel >= a.level;
+    const isNext = a.level === state.aptLevel + 1;
+    return `
+      <div class="card">
+        <div class="card-title">${a.icon} ${a.name} ${state.aptLevel === a.level ? '• (Ты тут живёшь)' : ''}</div>
+        <div class="card-sub">${a.desc}</div>
+        <div class="phone-bonus" style="margin-top:4px;">Престиж жилья: +${a.bonus}% к заказам • Новый 3D-вид из окна!</div>
+        <div class="btn-row">
+          ${owned
+            ? `<button class="btn btn-ghost" disabled>✓ Куплено</button>`
+            : (isNext
+              ? `<button class="btn btn-green" onclick="buyApartment(${a.level})">Переехать за ${fmt(a.price)}</button>`
+              : `<button class="btn btn-ghost" disabled>Цена: ${fmt(a.price)} (откроется по порядку)</button>`)
+          }
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-title">Текущее жильё: ${cur.icon} ${cur.name}</div>
+      <div class="card-sub">При переезде обновляется весь 3D-ремонт комнаты, окна, соседние дома и трасса с машинами за окном!</div>
+    </div>
+    ${cards}
+  `;
+}
+
+function buyApartment(level) {
+  const apt = APARTMENTS[level];
+  if (!apt || state.aptLevel >= level) return;
+  if (state.money < apt.price) {
+    SFX.error();
+    showPush('🏢', 'Не хватает денег', `Нужно ${fmt(apt.price)}`, 'vibecode');
+    return;
+  }
+  state.aptLevel = level;
+  state.stress = 0;
+  addMoney(-apt.price, 'Недвижимость: ' + apt.name);
+  SFX.win();
+  Room3D.syncApartment(state.aptLevel);
+  Room3D.syncShelf();
+  speakVoice('wife', 'Ура! Новая квартира!');
+  showPush(apt.icon, 'С новосельем, Олег!', `Ты переехал в «${apt.name}»! Посмотри в окно!`, null, true);
+  saveState();
+  renderApp();
+}
+
+// ==================== 3. МИНИ-ИГРА: ОЛЕГБИРЖА (КРИПТА) ====================
+
+function renderCrypto(el) {
+  const coins = Object.keys(state.crypto);
+  const cards = coins.map(sym => {
+    const c = state.crypto[sym];
+    const prev = c.history[c.history.length - 2] || c.price;
+    const diff = c.price - prev;
+    const up = diff >= 0;
+    const maxP = Math.max(...c.history, 1);
+    const minP = Math.min(...c.history) * 0.85;
+    const barsHtml = c.history.map((val, idx) => {
+      const hPct = Math.max(12, Math.round(((val - minP) / Math.max(1, maxP - minP)) * 100));
+      const col = idx > 0 && val >= c.history[idx - 1] ? '#10b981' : '#ef4444';
+      return `<div class="crypto-bar" style="height:${hPct}%;background:${col}"></div>`;
+    }).join('');
+
+    return `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div class="card-title">${sym}Coin</div>
+          <strong class="${up ? 'accent-text' : 'danger-text'}">${fmt(c.price)} (${up ? '+' : ''}${Math.round(diff)})</strong>
+        </div>
+        <div class="card-sub">В портфеле: <strong>${c.qty} шт.</strong> (${fmt(c.qty * c.price)})</div>
+        <div class="crypto-bars">${barsHtml}</div>
+        <div class="btn-row">
+          <button class="btn btn-sm btn-green" style="flex:1" onclick="tradeCrypto('${sym}', 1)">Купить 1</button>
+          <button class="btn btn-sm btn-amber" style="flex:1" onclick="tradeCrypto('${sym}', 5)">Купить 5</button>
+          <button class="btn btn-sm btn-red" style="flex:1" onclick="tradeCrypto('${sym}', -1)">Продать всё</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-title">📈 ОлегБиржа (Курс меняется каждые 4 сек)</div>
+      <div class="card-sub">Лови просадки, закупайся на дне и продавай на хаях!</div>
+    </div>
+    ${cards}
+  `;
+}
+
+function tradeCrypto(sym, qty) {
+  const c = state.crypto[sym];
+  if (!c) return;
+  if (qty > 0) {
+    const cost = c.price * qty;
+    if (state.money < cost) {
+      SFX.error();
+      showPush('📈', 'Мало денег', `Нужно ${fmt(cost)}`, null, true);
+      return;
+    }
+    c.qty += qty;
+    addMoney(-cost, `Биржа: покупка ${qty} ${sym}`);
+  } else {
+    if (c.qty <= 0) { SFX.error(); return; }
+    const gain = c.price * c.qty;
+    const sold = c.qty;
+    c.qty = 0;
+    addMoney(gain, `Биржа: продажа ${sold} ${sym}`);
+  }
+  saveState();
+  renderApp();
+}
+
+// ==================== 4. МИНИ-ИГРА: ХАКЕР-БУТ (ВЗЛОМ ПАРОЛЕЙ) ====================
+
+function startHackerGame() {
+  SFX.click();
+  const hexPool = ['A7', '4F', 'C2', '9E', '1B', 'F0', '8D', '3A', 'E5', '7C', '29', 'B4', '6E', 'D1', '5A', '0F'];
+  // Перемешиваем 16 кодов
+  const grid = [...hexPool].sort(() => Math.random() - 0.5);
+  // Выбираем 4 случайных цели по порядку
+  const seq = [...grid].sort(() => Math.random() - 0.5).slice(0, 4);
+
+  hackGame = {
+    grid,
+    seq,
+    step: 0,
+    timeLeft: 12.0
+  };
+  renderApp();
+
+  if (hackTimer) clearInterval(hackTimer);
+  hackTimer = setInterval(() => {
+    if (!hackGame) { clearInterval(hackTimer); return; }
+    hackGame.timeLeft = Math.max(0, hackGame.timeLeft - 0.1);
+    const tEl = document.getElementById('hack-time');
+    if (tEl) tEl.textContent = hackGame.timeLeft.toFixed(1) + 'с';
+    if (hackGame.timeLeft <= 0) {
+      clearInterval(hackTimer);
+      hackTimer = null;
+      hackGame = null;
+      SFX.error();
+      showPush('🔓', 'Взлом провален', 'Время вышло! Попробуй ещё раз.', null, true);
+      if (currentApp === 'hacker') renderApp();
+    }
+  }, 100);
+}
+
+function tapHackCell(code) {
+  if (!hackGame) return;
+  if (code === hackGame.seq[hackGame.step]) {
+    SFX.bugFix();
+    hackGame.step += 1;
+    if (hackGame.step >= hackGame.seq.length) {
+      clearInterval(hackTimer);
+      hackTimer = null;
+      const baseReward = 6500 + state.vibeLvl * 2500 + state.pcLevel * 3000;
+      const reward = Math.floor(baseReward * (1 + getTotalIncomeBonusPercent() / 200));
+      hackGame = null;
+      SFX.win();
+      addMoney(reward, 'Хакер-Бут: премия за взлом');
+      showPush('🔓', 'Доступ получен!', `Баг-баунти выплата: +${fmt(reward)}`, null, true);
+    }
+  } else {
+    SFX.error();
+    hackGame.timeLeft = Math.max(0, hackGame.timeLeft - 1.5);
+  }
+  renderApp();
+}
+
+function renderHackerGame(el) {
+  if (!hackGame) {
+    el.innerHTML = `
+      <div class="card" style="text-align:center;padding:18px;">
+        <div style="font-size:36px;margin-bottom:6px;">🔓</div>
+        <div class="card-title">Хакер-Бут (Баг-Баунти)</div>
+        <div class="card-sub">Успей за 12 секунд нажать 4 секретных HEX-кода в правильном порядке и получи премию за найденную уязвимость!</div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn btn-green" onclick="startHackerGame()">⚡ Начать взлом</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const seqHtml = hackGame.seq.map((code, i) =>
+    `<div class="hack-code-pill ${i < hackGame.step ? 'done' : ''}">${code}</div>`
+  ).join('');
+  const gridHtml = hackGame.grid.map(code =>
+    `<button class="hack-cell" onclick="tapHackCell('${code}')">${code}</button>`
+  ).join('');
+
+  el.innerHTML = `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="card-title">Нажми коды по порядку:</span>
+        <strong class="danger-text" id="hack-time">${hackGame.timeLeft.toFixed(1)}с</strong>
+      </div>
+      <div class="hack-seq-box">${seqHtml}</div>
+      <div class="hack-grid">${gridHtml}</div>
+    </div>
+  `;
+}
+
+// ==================== 5. МИНИ-ИГРА: БАГ-ХАНТЕР (АРКАДА) ====================
+
+function startArcadeGame() {
+  SFX.click();
+  arcadeGame = {
+    score: 0,
+    timeLeft: 18,
+    cells: Array(12).fill('')
+  };
+  spawnArcadeWave();
+  renderApp();
+
+  if (arcadeTimer) clearInterval(arcadeTimer);
+  arcadeTimer = setInterval(() => {
+    if (!arcadeGame) { clearInterval(arcadeTimer); return; }
+    arcadeGame.timeLeft -= 1;
+    spawnArcadeWave();
+    if (arcadeGame.timeLeft <= 0) {
+      clearInterval(arcadeTimer);
+      arcadeTimer = null;
+      const pts = arcadeGame.score;
+      const reward = Math.max(0, pts * (500 + state.vibeLvl * 200));
+      arcadeGame = null;
+      state.stress = Math.max(0, state.stress - 12);
+      if (reward > 0) addMoney(reward, `Аркада Баг-Хантер (${pts} очк.)`);
+      SFX.win();
+      showPush('👾', 'Раунд завершён!', `Очки: ${pts} • Награда: ${fmt(reward)} • Стресс -12%`, null, true);
+    }
+    if (currentApp === 'arcade') renderApp();
+  }, 950);
+}
+
+function spawnArcadeWave() {
+  if (!arcadeGame) return;
+  const cells = Array(12).fill('');
+  const count = 3 + Math.floor(Math.random() * 2);
+  for (let i = 0; i < count; i++) {
+    const idx = Math.floor(Math.random() * 12);
+    const r = Math.random();
+    cells[idx] = r < 0.55 ? '🐞' : (r < 0.8 ? '🪙' : '💣');
+  }
+  arcadeGame.cells = cells;
+}
+
+function tapArcadeCell(idx) {
+  if (!arcadeGame) return;
+  const item = arcadeGame.cells[idx];
+  if (!item) return;
+  arcadeGame.cells[idx] = '';
+  if (item === '🐞') {
+    arcadeGame.score += 1;
+    SFX.bugFix();
+  } else if (item === '🪙') {
+    arcadeGame.score += 3;
+    SFX.money();
+  } else if (item === '💣') {
+    arcadeGame.score = Math.max(0, arcadeGame.score - 3);
+    SFX.error();
+  }
+  renderApp();
+}
+
+function renderArcadeGame(el) {
+  if (!arcadeGame) {
+    el.innerHTML = `
+      <div class="card" style="text-align:center;padding:18px;">
+        <div style="font-size:36px;margin-bottom:6px;">👾</div>
+        <div class="card-title">Баг-Хантер (Снятие стресса + Деньги)</div>
+        <div class="card-sub">Лови 🐞 (+1) и 🪙 (+3), избегай 💣 (-3). Игра снимает 12% стресса и приносит деньги!</div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn btn-amber" onclick="startArcadeGame()">🎮 Играть (18 сек)</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const gridHtml = arcadeGame.cells.map((item, i) => {
+    const cls = item === '🐞' ? 'has-bug' : (item === '🪙' ? 'has-gold' : '');
+    return `<button class="arcade-cell ${cls}" onclick="tapArcadeCell(${i})">${item}</button>`;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="card-title">Очки: <strong class="accent-text">${arcadeGame.score}</strong></span>
+        <strong class="danger-text">⏳ ${arcadeGame.timeLeft}с</strong>
+      </div>
+      <div class="arcade-grid">${gridHtml}</div>
+    </div>
+  `;
+}
+
+// ==================== 6. LO-FI РАДИО ====================
+
+function renderMusicApp(el) {
+  const btns = RADIO_TRACKS.map(t => `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div class="card-title" style="margin:0;">${t.name}</div>
+        <button class="btn btn-sm ${state.radioTrack === t.id ? 'btn-green' : 'btn-ghost'}" onclick="setRadioTrack('${t.id}')">
+          ${state.radioTrack === t.id ? '▶ Играет' : 'Включить'}
+        </button>
+      </div>
+    </div>
+  `).join('');
+
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-title">🎵 Lo-Fi Радио Олега</div>
+      <div class="card-sub">Фоновая музыка помогает расслабиться во время вайбкодинга и постепенно снижает стресс.</div>
+    </div>
+    ${btns}
+  `;
+}
+
+// ==================== 7. ВАЙБКОД IDE ====================
 
 function spawnBugMiniGame() {
   SFX.bugAlert();
@@ -1151,10 +1500,7 @@ function spawnBugMiniGame() {
   let placed = 0;
   while (placed < 4) {
     const idx = Math.floor(Math.random() * 9);
-    if (bugGrid[idx] === 'ok') {
-      bugGrid[idx] = 'bug';
-      placed++;
-    }
+    if (bugGrid[idx] === 'ok') { bugGrid[idx] = 'bug'; placed++; }
   }
 }
 
@@ -1163,8 +1509,7 @@ function tapBugCell(idx) {
   if (bugGrid[idx] === 'bug') {
     bugGrid[idx] = 'fixed';
     SFX.bugFix();
-    const left = bugGrid.filter(x => x === 'bug').length;
-    if (left === 0) {
+    if (bugGrid.filter(x => x === 'bug').length === 0) {
       orderBug = false;
       SFX.win();
       codeLog.push('> Все баги ИИ вычищены! Продолжаем вайбкодить ✅');
@@ -1178,7 +1523,8 @@ function tapBugCell(idx) {
 }
 
 function renderVibeCode(el) {
-  const bonusPct = getPhoneBonusPercent();
+  const bonusPct = getTotalIncomeBonusPercent();
+  const tapPwr = getEffectiveTapPower();
 
   if (activeOrder) {
     const pct = Math.min(100, Math.floor((orderProgress / activeOrder.clicks) * 100));
@@ -1192,16 +1538,13 @@ function renderVibeCode(el) {
       const cellsHtml = bugGrid.map((cell, i) => {
         const bg = cell === 'bug' ? '#ef4444' : cell === 'fixed' ? '#10b981' : '#1e293b';
         const icon = cell === 'bug' ? '🐞' : cell === 'fixed' ? '🔧' : '✅';
-        return `<button onclick="tapBugCell(${i})" style="height:50px;border:none;border-radius:12px;background:${bg};font-size:20px;color:#fff;">${icon}</button>`;
+        return `<button onclick="tapBugCell(${i})" style="height:44px;border:none;border-radius:10px;background:${bg};font-size:18px;color:#fff;">${icon}</button>`;
       }).join('');
-
       bugHtml = `
         <div class="bug-alert">
           <div class="card-title">⚠️ Галлюцинация ИИ! (Багов: ${bugsLeft})</div>
-          <div class="card-sub" style="margin-bottom:8px;">Нажми на все красные 🐞, не трогай зелёные ✅!</div>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
-            ${cellsHtml}
-          </div>
+          <div class="card-sub" style="margin-bottom:6px;">Нажми на все красные 🐞, не трогай зелёные ✅!</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">${cellsHtml}</div>
         </div>
       `;
     }
@@ -1209,13 +1552,13 @@ function renderVibeCode(el) {
     el.innerHTML = `
       <div class="card">
         <div class="card-title">${activeOrder.title}</div>
-        <div class="card-sub">Оплата: <strong class="accent-text">${fmt(finalReward)}</strong> (буст от телефонов +${bonusPct}%)</div>
+        <div class="card-sub">Оплата: <strong class="accent-text">${fmt(finalReward)}</strong> (буст +${bonusPct}%)</div>
         <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
-        <div class="terminal">${codeLog.slice(-6).join('<br>')}</div>
+        <div class="terminal">${codeLog.slice(-5).join('<br>')}</div>
         ${orderBug ? bugHtml : `
           <div class="btn-row">
             <button id="btn-prompt" class="btn ${onCd ? 'btn-ghost' : ''}" ${onCd ? 'disabled' : ''} onclick="tapVibeCode()">
-              ${onCd ? `⏳ ИИ думает... ${(cdLeftMs / 1000).toFixed(1)}с` : `⚡ Промптить (+${state.tapPower})`}
+              ${onCd ? `⏳ ИИ думает... ${(cdLeftMs / 1000).toFixed(1)}с` : `⚡ Промптить (+${tapPwr})`}
             </button>
           </div>
         `}
@@ -1233,7 +1576,7 @@ function renderVibeCode(el) {
     return `
       <div class="card">
         <div class="card-title">${o.title}</div>
-        <div class="card-sub">Награда: <strong class="accent-text">${fmt(reward)}</strong> • Сложность: ${o.clicks} шагов</div>
+        <div class="card-sub">Награда: <strong class="accent-text">${fmt(reward)}</strong> • Шагов: ${o.clicks}</div>
         <div class="btn-row">
           ${locked
             ? `<button class="btn btn-ghost" disabled>Нужен Вайб Lv.${o.minLvl}</button>`
@@ -1263,8 +1606,8 @@ function renderVibeCode(el) {
   el.innerHTML = `
     <div class="card">
       <div class="card-title">${getRank()} (Вайб Lv.${state.vibeLvl})</div>
-      <div class="card-sub">Сила промпта: <strong>${state.tapPower}</strong> • Пассивно: <strong class="accent-text">+${fmt(state.passiveIncome)}/тик</strong></div>
-      <div class="card-sub">Буст от коллекции телефонов: <strong class="accent-text">+${bonusPct}%</strong></div>
+      <div class="card-sub">Сила промпта: <strong>${tapPwr}</strong> • Пассивно: <strong class="accent-text">+${fmt(state.passiveIncome)}/тик</strong></div>
+      <div class="card-sub">Общий буст (Полка + ПК + Квартира): <strong class="accent-text">+${bonusPct}%</strong></div>
     </div>
     <div class="card-title" style="margin-top:4px;">📋 Биржа заказов</div>
     ${ordersHtml}
@@ -1298,7 +1641,7 @@ function tapVibeCode() {
   SFX.prompt();
   promptCooldownUntil = Date.now() + 3000;
 
-  orderProgress += state.tapPower;
+  orderProgress += getEffectiveTapPower();
   codeLog.push(CODE_SNIPPETS[Math.floor(Math.random() * CODE_SNIPPETS.length)]);
 
   const bugChance = state.upgrades.includes('up2') ? 0.12 : 0.22;
@@ -1310,7 +1653,7 @@ function tapVibeCode() {
   }
 
   if (orderProgress >= activeOrder.clicks) {
-    const bonusPct = getPhoneBonusPercent();
+    const bonusPct = getTotalIncomeBonusPercent();
     const reward = Math.floor(activeOrder.reward * (1 + bonusPct / 100));
     addMoney(reward, 'ВайбКод: ' + activeOrder.title);
     state.ordersDone += 1;
@@ -1349,28 +1692,39 @@ function buyUpgrade(id) {
   renderApp();
 }
 
+// Обновление таймеров КД (промпт 3с + кофе 15с) каждые 100мс
 setInterval(() => {
-  if (phoneOpen && currentApp === 'vibecode' && activeOrder && !orderBug) {
+  const now = Date.now();
+  if (deviceMode !== 'none' && currentApp === 'vibecode' && activeOrder && !orderBug) {
     const btn = document.getElementById('btn-prompt');
-    if (!btn) return;
-    const cdLeftMs = Math.max(0, promptCooldownUntil - Date.now());
-    if (cdLeftMs > 0) {
-      btn.disabled = true;
-      btn.classList.add('btn-ghost');
-      btn.textContent = `⏳ ИИ думает... ${(cdLeftMs / 1000).toFixed(1)}с`;
-    } else if (btn.disabled) {
-      btn.disabled = false;
-      btn.classList.remove('btn-ghost');
-      btn.textContent = `⚡ Промптить (+${state.tapPower})`;
+    if (btn) {
+      const cdLeftMs = Math.max(0, promptCooldownUntil - now);
+      if (cdLeftMs > 0) {
+        btn.disabled = true;
+        btn.classList.add('btn-ghost');
+        btn.textContent = `⏳ ИИ думает... ${(cdLeftMs / 1000).toFixed(1)}с`;
+      } else if (btn.disabled) {
+        btn.disabled = false;
+        btn.classList.remove('btn-ghost');
+        btn.textContent = `⚡ Промптить (+${getEffectiveTapPower()})`;
+      }
     }
+  }
+
+  const pcCofBtn = document.getElementById('pc-coffee-btn');
+  const pcCofLbl = document.getElementById('pc-coffee-label');
+  if (pcCofBtn && pcCofLbl) {
+    const cofLeft = Math.max(0, coffeeCooldownUntil - now);
+    pcCofBtn.classList.toggle('cd', cofLeft > 0);
+    pcCofLbl.textContent = cofLeft > 0 ? `${Math.ceil(cofLeft / 1000)}с` : 'Кофе';
   }
 }, 100);
 
-// ==================== 2. ОЛЕГРАМ ====================
+// ==================== 8. ОЛЕГРАМ ====================
 
 function renderMessenger(el) {
   if (!subView) {
-    const listHtml = Object.keys(state.chats).map(key => {
+    el.innerHTML = Object.keys(state.chats).map(key => {
       const c = state.chats[key];
       const lastMsg = c.msgs[c.msgs.length - 1]?.text || '';
       return `
@@ -1386,7 +1740,6 @@ function renderMessenger(el) {
         </div>
       `;
     }).join('');
-    el.innerHTML = listHtml;
     return;
   }
 
@@ -1397,21 +1750,14 @@ function renderMessenger(el) {
 
   const pool = DIALOG_POOLS[subView];
   const currentDialog = pool[chat.poolIdx % pool.length];
-
-  const msgsHtml = chat.msgs.slice(-16).map(m =>
-    `<div class="bubble ${m.from}">${m.text}</div>`
-  ).join('');
-
+  const msgsHtml = chat.msgs.slice(-16).map(m => `<div class="bubble ${m.from}">${m.text}</div>`).join('');
   const repliesHtml = chat.waiting
-    ? `<div class="card-sub" style="text-align:center;padding:12px;opacity:0.75;">⏳ Собеседник занят. Напишет позже...</div>`
+    ? `<div class="card-sub" style="text-align:center;padding:10px;opacity:0.75;">⏳ Собеседник занят. Напишет позже...</div>`
     : currentDialog.replies.map((r, idx) =>
         `<button class="btn btn-ghost" style="text-align:left" onclick="sendReply('${subView}', ${idx})">${r.text}</button>`
       ).join('');
 
-  el.innerHTML = `
-    <div class="msg-list">${msgsHtml}</div>
-    <div class="reply-box">${repliesHtml}</div>
-  `;
+  el.innerHTML = `<div class="msg-list">${msgsHtml}</div><div class="reply-box">${repliesHtml}</div>`;
   el.scrollTop = el.scrollHeight;
 }
 
@@ -1427,7 +1773,6 @@ function openChat(key) {
 function sendReply(key, idx) {
   const chat = state.chats[key];
   if (chat.waiting) return;
-
   const pool = DIALOG_POOLS[key];
   const dialog = pool[chat.poolIdx % pool.length];
   const r = dialog.replies[idx];
@@ -1441,7 +1786,6 @@ function sendReply(key, idx) {
 
   SFX.click();
   chat.msgs.push({ from: 'out', text: r.text });
-
   if (r.cost) addMoney(-r.cost, 'ОлеГрам: ' + chat.name);
   if (r.reward) addMoney(r.reward, 'ОлеГрам: ' + chat.name);
   if (r.stress) state.stress = Math.max(0, Math.min(100, state.stress + r.stress));
@@ -1463,29 +1807,20 @@ function sendReply(key, idx) {
 
   chat.poolIdx = (chat.poolIdx + 1) % pool.length;
   chat.waiting = true;
-
   if (chat.msgs.length > 40) chat.msgs = chat.msgs.slice(-30);
   saveState();
 
-  if (r.action === 'open_bank') {
-    openApp('bank');
-    return;
-  }
+  if (r.action === 'open_bank') { openApp('bank'); return; }
   renderApp();
 }
 
-// ==================== 3. ОЛЕГБАНК ====================
+// ==================== 9. ОЛЕГБАНК ====================
 
 function renderBank(el) {
   const debt = getTotalDebt();
   let loansHtml = state.loans.map(l => {
     if (l.amount <= 0) {
-      return `
-        <div class="card">
-          <div class="card-title">✅ ${l.name}</div>
-          <div class="card-sub accent-text">Полностью погашен!</div>
-        </div>
-      `;
+      return `<div class="card"><div class="card-title">✅ ${l.name}</div><div class="card-sub accent-text">Полностью погашен!</div></div>`;
     }
     const p10 = Math.max(2000, Math.ceil(l.amount * 0.1));
     return `
@@ -1501,7 +1836,7 @@ function renderBank(el) {
   }).join('');
 
   let txHtml = state.transactions.slice(0, 10).map(t => `
-    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06);font-size:12px;">
+    <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.06);font-size:11px;">
       <span>${t.text}</span>
       <strong class="${t.amount >= 0 ? 'accent-text' : 'danger-text'}">${t.amount >= 0 ? '+' : ''}${fmt(t.amount)}</strong>
     </div>
@@ -1510,15 +1845,12 @@ function renderBank(el) {
   el.innerHTML = `
     <div class="card">
       <div class="card-sub">Текущий баланс</div>
-      <div style="font-size:26px;font-weight:800;margin:4px 0;">${fmt(state.money)}</div>
+      <div style="font-size:22px;font-weight:800;margin:3px 0;">${fmt(state.money)}</div>
       <div class="card-sub">Общий долг: <strong class="${debt > 0 ? 'danger-text' : 'accent-text'}">${debt > 0 ? fmt(debt) : '0 ₽ (Полная свобода!)'}</strong></div>
     </div>
     <div class="card-title">💳 Кредиты и займы</div>
     ${loansHtml}
-    <div class="card">
-      <div class="card-title">🧾 История операций</div>
-      ${txHtml}
-    </div>
+    <div class="card"><div class="card-title">🧾 История операций</div>${txHtml}</div>
   `;
 }
 
@@ -1548,7 +1880,7 @@ function payLoan(id, sum) {
   renderApp();
 }
 
-// ==================== 4. GOOFISH ====================
+// ==================== 10. GOOFISH ====================
 
 function renderGooFish(el) {
   const brands = ['Все', 'Samsung', 'Oppo', 'OnePlus', 'iPhone', 'Xiaomi', 'Другие'];
@@ -1556,24 +1888,19 @@ function renderGooFish(el) {
     `<button class="tab-btn ${shopFilter === b ? 'active' : ''}" onclick="setShopFilter('${b}')">${b}</button>`
   ).join('');
 
-  const list = shopFilter === 'Все'
-    ? PHONES_CATALOG
-    : PHONES_CATALOG.filter(p => p.brand === shopFilter);
-
+  const list = shopFilter === 'Все' ? PHONES_CATALOG : PHONES_CATALOG.filter(p => p.brand === shopFilter);
   const cardsHtml = list.map(p => {
     const owned = state.ownedPhones.includes(p.id);
     return `
       <div class="phone-card">
         <div class="phone-visual">
           ${owned ? '<span class="owned-tag">На полке</span>' : ''}
-          <div class="phone-body" style="background:${p.color}">
-            <div class="cam-module ${p.style}"></div>
-          </div>
+          <div class="phone-body" style="background:${p.color}"><div class="cam-module ${p.style}"></div></div>
         </div>
         <div class="phone-brand">${p.brand}</div>
         <div class="phone-model">${p.model}</div>
         <div class="card-sub">${p.chip}</div>
-        <div class="phone-bonus">+${p.bonus}% к вайбкоду</div>
+        <div class="phone-bonus">+${p.bonus}% к доходу</div>
         <div class="phone-price">${fmt(p.price)}</div>
         <button class="btn btn-sm ${owned ? 'btn-ghost' : 'btn-amber'}" style="width:100%" onclick="${owned ? `openApp('shelf')` : `buyPhone('${p.id}')`}">
           ${owned ? 'На полке' : 'Купить'}
@@ -1582,10 +1909,7 @@ function renderGooFish(el) {
     `;
   }).join('');
 
-  el.innerHTML = `
-    <div class="tabs">${tabsHtml}</div>
-    <div class="phone-grid">${cardsHtml}</div>
-  `;
+  el.innerHTML = `<div class="tabs">${tabsHtml}</div><div class="phone-grid">${cardsHtml}</div>`;
 }
 
 function setShopFilter(brand) {
@@ -1610,7 +1934,7 @@ function buyPhone(id) {
 
   if (id === 'px_6') {
     playPixel6Meme();
-    showPush('📱', 'У меня Пиксель 6!', 'Google Pixel 6 появился на 3D-полке в комнате!', 'shelf', true);
+    showPush('📱', 'У меня Пиксель 6!', 'Google Pixel 6 появился на 3D-витрине в комнате!', 'shelf', true);
     if (getTotalDebt() > 0) {
       state.chats.wife.msgs.push({ from: 'in', text: 'ОЛЕГ!! Ты реально купил Pixel 6 и теперь ходишь по комнате и орёшь «У меня Пиксель 6»?! 😤' });
       state.chats.wife.unread += 1;
@@ -1618,7 +1942,7 @@ function buyPhone(id) {
     }
   } else {
     SFX.win();
-    showPush('📱', 'Поставлен на 3D-полку!', `${p.model} теперь стоит на стеллаже в комнате (+${p.bonus}%)`, 'shelf');
+    showPush('📱', 'Поставлен на 3D-витрину!', `${p.model} теперь стоит на полке в комнате (+${p.bonus}%)`, 'shelf');
     if (getTotalDebt() > 0) {
       const wifeLine = `Олег! Ты реально купил ${p.model} при живых кредитах?!`;
       state.chats.wife.msgs.push({ from: 'in', text: wifeLine + ' 😤' });
@@ -1627,12 +1951,11 @@ function buyPhone(id) {
       speakVoice('wife', wifeLine);
     }
   }
-
   saveState();
   renderApp();
 }
 
-// ==================== 5. МОЯ ПОЛКА + ПРОШИВКА (16:00 ПО ПЕКИНУ) ====================
+// ==================== 11. МОЯ ПОЛКА + ПРОШИВКА (16:00 ПЕКИН) ====================
 
 function startFlashGame(phoneId) {
   SFX.click();
@@ -1647,16 +1970,13 @@ function startFlashGame(phoneId) {
     const h = Math.floor(flashGame.sec / 3600);
     const m = Math.floor((flashGame.sec % 3600) / 60);
     const isTarget = (h === 16 && m === 0);
-
     SFX.tick(isTarget);
 
     if (clockEl) {
       clockEl.textContent = formatBeijing(flashGame.sec);
       clockEl.style.color = isTarget ? '#4ade80' : '#f8fafc';
     }
-    if (flashGame.sec >= 16 * 3600 + 2 * 60) {
-      attemptFlash(true);
-    }
+    if (flashGame.sec >= 16 * 3600 + 2 * 60) attemptFlash(true);
   }, 110);
 }
 
@@ -1673,7 +1993,6 @@ function attemptFlash(timeout = false) {
   const h = Math.floor(flashGame.sec / 3600);
   const m = Math.floor((flashGame.sec % 3600) / 60);
   const caught = !timeout && h === 16 && m === 0;
-
   stopFlashGame();
 
   if (caught && p) {
@@ -1681,7 +2000,7 @@ function attemptFlash(timeout = false) {
     if (!state.flashedPhones.includes(p.id)) state.flashedPhones.push(p.id);
     saveState();
     Room3D.syncShelf();
-    showPush('⚡', 'Прошивка успешна!', `${p.model} прошит ровно в 16:00 по Пекину! Бонус удвоен (+${p.bonus * 2}%)`, 'shelf');
+    showPush('⚡', 'Прошивка успешна!', `${p.model} прошит ровно в 16:00 по Пекину! Бонус x2 (+${p.bonus * 2}%)`, 'shelf');
     speakVoice('system', 'Прошивка успешна!');
     renderApp();
   } else if (p) {
@@ -1704,15 +2023,15 @@ function renderShelf(el) {
   if (flashGame) {
     const p = PHONES_CATALOG.find(x => x.id === flashGame.phoneId);
     el.innerHTML = `
-      <div class="card" style="text-align:center;padding:16px 14px;">
+      <div class="card" style="text-align:center;padding:14px;">
         <div class="card-title">🇨🇳 Разблокировка загрузчика</div>
         <div class="card-sub">Модель: <strong>${p ? p.model : ''}</strong></div>
-        <div class="card-sub" style="margin-top:4px;">Нажми кнопку ровно когда на часах будет <strong class="accent-text">16:00</strong> по Пекину!</div>
-        <div style="font-size:40px;font-weight:900;font-family:monospace;margin:16px 0;letter-spacing:2px;" id="beijing-clock">
+        <div class="card-sub" style="margin-top:4px;">Нажми ровно в <strong class="accent-text">16:00</strong> по Пекину!</div>
+        <div style="font-size:36px;font-weight:900;font-family:monospace;margin:14px 0;letter-spacing:2px;" id="beijing-clock">
           ${formatBeijing(flashGame.sec)}
         </div>
-        <div class="card-sub danger-text" style="margin-bottom:12px;">⚠️ Промахнёшься — телефон превратится в кирпич и исчезнет с полки!</div>
-        <button class="btn btn-amber" style="padding:14px;font-size:15px;" onclick="attemptFlash(false)">⚡ ПРОШИТЬ СЕЙЧАС!</button>
+        <div class="card-sub danger-text" style="margin-bottom:10px;">⚠️ Промах — кирпич! Телефон исчезнет с полки!</div>
+        <button class="btn btn-amber" style="padding:12px;font-size:14px;" onclick="attemptFlash(false)">⚡ ПРОШИТЬ СЕЙЧАС!</button>
       </div>
     `;
     return;
@@ -1728,35 +2047,28 @@ function renderShelf(el) {
 
     el.innerHTML = `
       <div class="card" style="text-align:center">
-        <div class="phone-visual" style="height:130px;margin-bottom:10px;">
+        <div class="phone-visual" style="height:110px;margin-bottom:8px;">
           ${isFlashed ? '<span class="owned-tag" style="background:#38bdf8;color:#082f49;">⚡ Прошит x2</span>' : ''}
-          <div class="phone-body" style="width:66px;height:114px;background:${p.color}">
-            <div class="cam-module ${p.style}"></div>
-          </div>
+          <div class="phone-body" style="width:58px;height:98px;background:${p.color}"><div class="cam-module ${p.style}"></div></div>
         </div>
         <div class="phone-brand">${p.brand}</div>
-        <div style="font-size:18px;font-weight:800;margin:3px 0;">${p.model}</div>
-        <div class="card-sub">Процессор: ${p.chip} • ${p.cam}</div>
-        <div class="phone-bonus" style="margin-top:6px;font-size:13px;">Бонус к вайбкоду: +${actualBonus}% ${isFlashed ? '(Удвоен!)' : ''} • Престиж: +${p.prestige}</div>
+        <div style="font-size:16px;font-weight:800;margin:2px 0;">${p.model}</div>
+        <div class="card-sub">${p.chip} • ${p.cam}</div>
+        <div class="phone-bonus" style="margin-top:4px;font-size:12px;">Буст к доходу: +${actualBonus}% ${isFlashed ? '(Удвоен!)' : ''}</div>
 
-        ${p.id === 'px_6' ? `
-          <div class="btn-row" style="margin-top:10px;">
-            <button class="btn" onclick="playPixel6Meme()">🔊 Похвастаться («У меня Пиксель 6»)</button>
-          </div>
-        ` : ''}
+        ${p.id === 'px_6' ? `<div class="btn-row"><button class="btn" onclick="playPixel6Meme()">🔊 Похвастаться («У меня Пиксель 6»)</button></div>` : ''}
 
-        <div class="btn-row" style="margin-top:10px;">
+        <div class="btn-row">
           <button class="btn ${isMain ? 'btn-ghost' : 'btn-green'}" onclick="equipPhone('${p.id}')">
-            ${isMain ? '✓ Основной телефон' : 'Сделать основным'}
+            ${isMain ? '✓ Основной' : 'Сделать основным'}
           </button>
           ${isFlashed
             ? `<button class="btn btn-ghost" disabled>⚡ Прошит</button>`
-            : `<button class="btn btn-amber" onclick="startFlashGame('${p.id}')">🔓 Прошить (16:00 Пекин)</button>`
+            : `<button class="btn btn-amber" onclick="startFlashGame('${p.id}')">🔓 Прошить (16:00)</button>`
           }
         </div>
-
         <div class="btn-row">
-          <button class="btn btn-red" onclick="sellPhone('${p.id}')">Продать на вторичке за ${fmt(sellPrice)}</button>
+          <button class="btn btn-red" onclick="sellPhone('${p.id}')">Продать за ${fmt(sellPrice)}</button>
         </div>
       </div>
     `;
@@ -1765,13 +2077,11 @@ function renderShelf(el) {
 
   if (state.ownedPhones.length === 0) {
     el.innerHTML = `
-      <div class="card" style="text-align:center;padding:24px 16px;">
-        <div style="font-size:40px;margin-bottom:8px;">📦</div>
-        <div class="card-title">3D-полка в комнате пока пуста</div>
-        <div class="card-sub">Купи смартфоны на GooFish — и они появятся на стеллаже прямо в комнате Олега!</div>
-        <div class="btn-row" style="margin-top:12px;">
-          <button class="btn btn-amber" onclick="openApp('goofish')">Перейти в GooFish</button>
-        </div>
+      <div class="card" style="text-align:center;padding:20px;">
+        <div style="font-size:36px;margin-bottom:6px;">📦</div>
+        <div class="card-title">3D-витрина пока пуста</div>
+        <div class="card-sub">Купи смартфоны в GooFish — они сразу появятся на стеклянной витрине в комнате!</div>
+        <div class="btn-row" style="margin-top:10px;"><button class="btn btn-amber" onclick="openApp('goofish')">В GooFish</button></div>
       </div>
     `;
     return;
@@ -1786,31 +2096,25 @@ function renderShelf(el) {
       <div class="phone-card" onclick="inspectPhone('${p.id}')">
         <div class="phone-visual">
           ${isMain ? '<span class="owned-tag">Основной</span>' : (isFlashed ? '<span class="owned-tag" style="background:#38bdf8;color:#082f49;">⚡ x2</span>' : '')}
-          <div class="phone-body" style="background:${p.color}">
-            <div class="cam-module ${p.style}"></div>
-          </div>
+          <div class="phone-body" style="background:${p.color}"><div class="cam-module ${p.style}"></div></div>
         </div>
         <div class="phone-brand">${p.brand}</div>
         <div class="phone-model">${p.model}</div>
-        <div class="phone-bonus">+${isFlashed ? p.bonus * 2 : p.bonus}% вайбкод ${isFlashed ? '⚡' : ''}</div>
+        <div class="phone-bonus">+${isFlashed ? p.bonus * 2 : p.bonus}% доход ${isFlashed ? '⚡' : ''}</div>
       </div>
     `;
   }).join('');
 
   el.innerHTML = `
     <div class="card">
-      <div class="card-title">3D-полка Олега: ${state.ownedPhones.length} / ${PHONES_CATALOG.length}</div>
-      <div class="card-sub">Общий буст к вайбкоду: <strong class="accent-text">+${getPhoneBonusPercent()}%</strong> • Прошито: <strong>${state.flashedPhones.length}</strong></div>
+      <div class="card-title">3D-витрина Олега: ${state.ownedPhones.length} / ${PHONES_CATALOG.length}</div>
+      <div class="card-sub">Буст от телефонов: <strong class="accent-text">+${getPhoneBonusPercent()}%</strong> • Прошито: <strong>${state.flashedPhones.length}</strong></div>
     </div>
     <div class="phone-grid">${cardsHtml}</div>
   `;
 }
 
-function inspectPhone(id) {
-  SFX.click();
-  subView = id;
-  renderApp();
-}
+function inspectPhone(id) { SFX.click(); subView = id; renderApp(); }
 
 function equipPhone(id) {
   SFX.win();
@@ -1839,10 +2143,10 @@ function sellPhone(id) {
   renderApp();
 }
 
-// ==================== 6. ТЕЛЕФОН И ЗВОНКИ ====================
+// ==================== 12. ТЕЛЕФОН И ЗВОНКИ ====================
 
 function renderDialer(el) {
-  const listHtml = state.calls.slice(0, 14).map(c => `
+  const listHtml = state.calls.slice(0, 12).map(c => `
     <div class="chat-item">
       <div class="chat-ava">${c.type === 'collector' ? '🤬' : c.type === 'work' ? '💼' : '📞'}</div>
       <div class="chat-meta">
@@ -1967,7 +2271,7 @@ function logCall(name, status, type) {
   if (state.calls.length > 20) state.calls.pop();
 }
 
-// ==================== 7. НАСТРОЙКИ И ДОСТИЖЕНИЯ ====================
+// ==================== 13. НАСТРОЙКИ И ДОСТИЖЕНИЯ ====================
 
 function toggleSfx() {
   state.sfxEnabled = !state.sfxEnabled;
@@ -1994,15 +2298,14 @@ function renderSettings(el) {
   ];
 
   const achs = [
-    { title: 'Первый заказ', done: state.ordersDone >= 1 },
+    { title: 'Первый заказ на вайбкодинге', done: state.ordersDone >= 1 },
     { title: 'Побил коллектора в квартире!', done: state.raidsWon >= 1 },
-    { title: 'Гроза МФО (5 побед над коллекторами)', done: state.raidsWon >= 5 },
-    { title: 'Первый смартфон на 3D-полке', done: state.ownedPhones.length >= 1 },
+    { title: 'Выпил 5 чашек кофе', done: state.coffeesDrunk >= 5 },
+    { title: 'Собрал стримерский ПК с микрофоном', done: state.pcLevel >= 3 },
+    { title: 'Переехал в Пентхаус Москва-Сити!', done: state.aptLevel >= 4 },
     { title: 'Поймал 16:00 по Пекину (прошил телефон)', done: state.flashedPhones.length >= 1 },
     { title: 'Коллекционер (10 телефонов)', done: state.ownedPhones.length >= 10 },
-    { title: 'Магнат Полки (25 телефонов)', done: state.ownedPhones.length >= 25 },
     { title: `Собрал все ${PHONES_CATALOG.length} смартфонов!`, done: state.ownedPhones.length >= PHONES_CATALOG.length },
-    { title: 'Миллионер Олег', done: state.totalEarned >= 1000000 },
     { title: 'Закрыл все 7 кредитов!', done: getTotalDebt() === 0 }
   ];
 
@@ -2021,15 +2324,15 @@ function renderSettings(el) {
 
     <div class="card">
       <div class="card-title">📊 Профиль Олега</div>
-      <div class="card-sub">Ранг: <strong class="accent-text">${getRank()}</strong> • Прожито дней: <strong>${state.day}</strong></div>
-      <div class="card-sub">Побед над коллекторами: <strong class="accent-text">${state.raidsWon}</strong> • Поражений: <strong class="danger-text">${state.raidsLost}</strong></div>
-      <div class="card-sub">Всего заработано: <strong class="accent-text">${fmt(state.totalEarned)}</strong> • Долгов выплачено: <strong>${fmt(state.totalPaidDebt)}</strong></div>
-      <div class="card-sub">Смартфонов: <strong>${state.ownedPhones.length} / ${PHONES_CATALOG.length}</strong> • Прошито: <strong>${state.flashedPhones.length}</strong></div>
+      <div class="card-sub">Ранг: <strong class="accent-text">${getRank()}</strong> • День: <strong>${state.day}</strong></div>
+      <div class="card-sub">Жильё: <strong>${APARTMENTS[state.aptLevel].name}</strong> • ПК: <strong>${PC_RIGS[state.pcLevel].name}</strong></div>
+      <div class="card-sub">Побед над коллекторами: <strong class="accent-text">${state.raidsWon}</strong> • Выпито кофе: <strong>${state.coffeesDrunk}</strong></div>
+      <div class="card-sub">Всего заработано: <strong class="accent-text">${fmt(state.totalEarned)}</strong> • Телефонов: <strong>${state.ownedPhones.length}/${PHONES_CATALOG.length}</strong></div>
     </div>
 
     <div class="card">
       <div class="card-title">🏆 Достижения</div>
-      ${achs.map(a => `<div class="card-sub" style="margin:4px 0;">${a.done ? '✅' : '⬜'} ${a.title}</div>`).join('')}
+      ${achs.map(a => `<div class="card-sub" style="margin:3px 0;">${a.done ? '✅' : '⬜'} ${a.title}</div>`).join('')}
     </div>
 
     <div class="card">
@@ -2060,13 +2363,16 @@ function resetGame() {
   if (!confirm('Точно сбросить весь прогресс Олега?')) return;
   stopVoice();
   SFX.stopRingtone();
+  setRadioTrack('off');
   Room3D.cancelFight();
   localStorage.removeItem('olegos_save_v2');
   state = JSON.parse(JSON.stringify(DEFAULT_STATE));
   activeOrder = null;
-  stopFlashGame();
+  stopMiniGames();
+  Room3D.syncApartment(0);
+  Room3D.syncPcRig(0);
   Room3D.syncShelf();
-  closePhone();
+  closeDevices();
 }
 
 // ==================== ИГРОВОЙ ЦИКЛ ====================
@@ -2087,11 +2393,26 @@ setInterval(() => {
     onNewDay();
   }
 
+  // Пассивный доход + спокойствие от Lo-Fi Радио
   if (state.passiveIncome > 0) {
     state.money += state.passiveIncome;
     state.totalEarned += state.passiveIncome;
   }
+  if (state.radioTrack && state.radioTrack !== 'off' && state.stress > 0) {
+    state.stress = Math.max(0, state.stress - 1);
+  }
 
+  // Движение курсов на ОлегБирже
+  Object.keys(state.crypto).forEach(sym => {
+    const c = state.crypto[sym];
+    const delta = 1 + (Math.random() - 0.49) * 0.18;
+    c.price = Math.max(150, Math.round(c.price * delta));
+    c.history.push(c.price);
+    if (c.history.length > 10) c.history.shift();
+  });
+  if (deviceMode !== 'none' && currentApp === 'crypto') renderApp();
+
+  // Ежедневный визит коллекторов в 10:00
   if (getTotalDebt() > 0 && state.lastRaidDay < state.day && state.hour >= 10 && !flashGame) {
     startDailyCollectorRaid();
     return;
@@ -2120,7 +2441,7 @@ function onNewDay() {
   if (addedInterest > 0) {
     showPush('🏦', `День ${state.day}: начислены проценты`, `По кредитам накапало +${fmt(addedInterest)}. Жди коллекторов!`, 'bank');
   } else {
-    showPush('☀️', `Наступил День ${state.day}`, 'Долгов нет — заполняй 3D-полку флагманами!', 'goofish');
+    showPush('☀️', `Наступил День ${state.day}`, 'Долгов нет — копи на Пентхаус в Москва-Сити и флагманы!', 'realestate');
   }
 }
 
@@ -2138,12 +2459,14 @@ function triggerRandomMessage() {
   chat.msgs.push({ from: 'in', text: txt });
   chat.unread += 1;
   showPush(chat.avatar, chat.name, txt, 'messenger');
-  if (phoneOpen && currentApp === 'messenger') renderApp();
+  if (deviceMode !== 'none' && currentApp === 'messenger') renderApp();
 }
 
 // ==================== ЗАПУСК ====================
 
 Room3D.init();
+Room3D.syncApartment(state.aptLevel);
+Room3D.syncPcRig(state.pcLevel);
 Room3D.syncShelf();
 Room3D.updateLighting(state.hour);
 updateHomeUI();
