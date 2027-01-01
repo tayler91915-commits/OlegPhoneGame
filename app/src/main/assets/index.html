@@ -8,7 +8,7 @@
 </head>
 <body class="wp-1">
 
-  <!-- 3D МИР (КВАРТИРА / ДВОР / IT-ОФИС) -->
+  <!-- 3D МИР (КВАРТИРА + БАЛКОН / ДВОР / IT-ОФИС / ГАРАЖ БАТИ / OLEGSTORE) -->
   <div id="room-layer">
     <canvas id="room-canvas"></canvas>
 
@@ -43,7 +43,7 @@
     <!-- Подсказка управления -->
     <div id="hud-hint">Слева — ходьба • По экрану — обзор</div>
 
-    <!-- HUD ДРАКИ С КОЛЛЕКТОРОМ -->
+    <!-- HUD ДРАКИ С КОЛЛЕКТОРОМ / СУПЕР-РЕЙДА БОССА -->
     <div id="fight-hud" class="hidden">
       <div class="fight-top-bars">
         <div class="hp-box oleg-hp-box">
@@ -63,6 +63,7 @@
         </div>
       </div>
 
+      <div id="fight-wave-badge" class="hidden">👑 СУПЕР-РЕЙД • Врагов: 3</div>
       <div id="fight-warn" class="hidden">⚠️ ЗАМАХ! ЖМИ БЛОК!</div>
 
       <div class="fight-controls">
@@ -84,7 +85,8 @@
       <div class="interact-sub-row">
         <button id="drink-coffee-btn" class="hidden" onclick="drinkCoffeeFromDesk()">☕ Кофе (-18% 🧠)</button>
         <button id="eat-food-btn" class="hidden" onclick="eatDeskFood()">🍕 Съесть еду</button>
-        <button id="door-alt-btn" class="hidden" onclick="onDoorAltAction()">🏢 В IT-офис</button>
+        <button id="station-quick-btn" class="hidden" onclick="SmartStation.open()">🔊 ОлегСтанция</button>
+        <button id="door-alt-btn" class="hidden" onclick="onDoorAltAction()">🗺️ Быстрый проезд</button>
       </div>
     </div>
 
@@ -106,6 +108,10 @@
   <!-- 3D РЕЖИМ РАБОТЫ ЗА ПК (РАБОЧИЙ СТОЛ ВНУТРИ 3D-ЭКРАНА) -->
   <div id="pc-overlay" class="hidden">
     <div id="pc-desk-side-left">
+      <button class="desk-quick-btn station-mini-btn" onclick="SmartStation.open()">
+        <span>🔊</span>
+        <small>Станция</small>
+      </button>
       <button class="desk-quick-btn coffee-btn" id="pc-coffee-btn" onclick="drinkCoffeeFromDesk()">
         <span>☕</span>
         <small id="pc-coffee-label">Кофе</small>
@@ -146,6 +152,14 @@
               <div class="pc-tile t-flip">♻️</div>
               <span>Перекуп</span>
             </button>
+            <button class="pc-app-icon" onclick="openApp('repair')">
+              <div class="pc-tile t-repair">🛠️</div>
+              <span>Мастерская</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('store')">
+              <div class="pc-tile t-store">🏪</div>
+              <span>OlegStore</span>
+            </button>
             <button class="pc-app-icon" onclick="openApp('realestate')">
               <div class="pc-tile t-house">🏢</div>
               <span>ЦианОлег</span>
@@ -161,6 +175,10 @@
             <button class="pc-app-icon" onclick="openApp('office')">
               <div class="pc-tile t-office">💼</div>
               <span>IT-Офис</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('wardrobe')">
+              <div class="pc-tile t-ward">👕</div>
+              <span>Гардероб</span>
             </button>
             <button class="pc-app-icon" onclick="openApp('food')">
               <div class="pc-tile t-food">🍕</div>
@@ -309,6 +327,10 @@
               <div class="app-tile tile-flip">♻️</div>
               <span>Перекуп</span>
             </button>
+            <button class="app-icon-btn" onclick="openApp('store')">
+              <div class="app-tile tile-store">🏪</div>
+              <span>OlegStore</span>
+            </button>
             <button class="app-icon-btn" onclick="openApp('shelf')">
               <div class="app-tile tile-shelf">📱</div>
               <span>Полка</span>
@@ -329,6 +351,10 @@
               <div class="app-tile tile-decor">🛋️</div>
               <span>Декор</span>
             </button>
+            <button class="app-icon-btn" onclick="openApp('wardrobe')">
+              <div class="app-tile tile-ward">👕</div>
+              <span>Гардероб</span>
+            </button>
             <button class="app-icon-btn" onclick="openApp('office')">
               <div class="app-tile tile-office">💼</div>
               <span>Офис</span>
@@ -343,14 +369,6 @@
                 <span class="badge hidden" id="badge-phone">0</span>
               </div>
               <span>Телефон</span>
-            </button>
-            <button class="app-icon-btn" onclick="openApp('snake')">
-              <div class="app-tile tile-snake">🐍</div>
-              <span>Змейка</span>
-            </button>
-            <button class="app-icon-btn" onclick="openApp('music')">
-              <div class="app-tile tile-music">🎵</div>
-              <span>Радио</span>
             </button>
             <button class="app-icon-btn" onclick="openApp('settings')">
               <div class="app-tile tile-set">⚙️</div>
@@ -381,6 +399,69 @@
     </div>
   </div>
 
+  <!-- ОВЕРЛЕЙ 1: SMART TV + ГЕЙМПАД -->
+  <div id="tv-overlay" class="hidden">
+    <div class="tv-console-box">
+      <div class="tv-top-bar">
+        <span>📺 OlegStation 5 • Космо-Шутер</span>
+        <span>Счёт: <strong class="accent-text" id="tv-score">0</strong></span>
+        <button class="pc-win-close" onclick="TvConsole.close()">✕</button>
+      </div>
+      <canvas id="tv-canvas" width="420" height="210"></canvas>
+      <div class="gamepad-bar">
+        <div class="gp-left">
+          <button class="gp-btn" ontouchstart="TvConsole.setDir(-1)" ontouchend="TvConsole.setDir(0)" onmousedown="TvConsole.setDir(-1)" onmouseup="TvConsole.setDir(0)">◀</button>
+          <button class="gp-btn" ontouchstart="TvConsole.setDir(1)" ontouchend="TvConsole.setDir(0)" onmousedown="TvConsole.setDir(1)" onmouseup="TvConsole.setDir(0)">▶</button>
+        </div>
+        <button class="gp-fire" onclick="TvConsole.fire()">🔥 ОГОНЬ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ОВЕРЛЕЙ 2: ОЛЕГСТАНЦИЯ (УМНАЯ КОЛОНКА) -->
+  <div id="station-overlay" class="hidden">
+    <div class="station-box">
+      <div class="station-ring"></div>
+      <div class="card-title" style="font-size:16px;">🔊 ОлегСтанция (Умный дом)</div>
+      <div class="card-sub" id="station-reply">«Привет, Олег! Чем помочь?»</div>
+      <div class="station-btns">
+        <button class="btn btn-sm btn-amber" onclick="SmartStation.cmd('light')">💡 Свет в комнате</button>
+        <button class="btn btn-sm btn-purple" onclick="SmartStation.cmd('rgb')">🌈 Цвет RGB</button>
+        <button class="btn btn-sm btn-green" onclick="SmartStation.cmd('radio')">🎵 Переключить Радио</button>
+        <button class="btn btn-sm" onclick="SmartStation.cmd('window')">🪟 Открыть/закрыть окно</button>
+        <button class="btn btn-sm btn-ghost" onclick="SmartStation.cmd('weather')">🌦️ Прогноз погоды</button>
+        <button class="btn btn-sm btn-red" onclick="SmartStation.close()">✕ Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ОВЕРЛЕЙ 3: 3D-АНБОКСИНГ НОВОГО СМАРТФОНА -->
+  <div id="unbox-overlay" class="hidden">
+    <div class="unbox-stage">
+      <div class="unbox-badge">✨ НОВАЯ ПОКУПКА GOOFISH</div>
+      <div class="unbox-box" id="unbox-box" onclick="Unboxing.tapStep()">
+        <div class="unbox-lid" id="unbox-lid">
+          <span id="unbox-brand-lid">SAMSUNG</span>
+        </div>
+        <div class="unbox-inside" id="unbox-inside">
+          <div class="unbox-phone-3d" id="unbox-phone-3d"></div>
+        </div>
+      </div>
+      <div class="unbox-title" id="unbox-title">Galaxy S26 Ultra</div>
+      <div class="unbox-sub" id="unbox-sub">Нажми на коробку, чтобы снять плёнку и открыть!</div>
+      <button class="btn btn-amber" id="unbox-btn" style="max-width:280px;" onclick="Unboxing.tapStep()">📦 Распаковать!</button>
+    </div>
+  </div>
+
+  <!-- ОВЕРЛЕЙ 4: БЫСТРЫЙ ПРОЕЗД / МЕНЮ ПОЕЗДКИ -->
+  <div id="travel-overlay" class="hidden">
+    <div class="station-box">
+      <div class="card-title" style="font-size:16px;">🗺️ Куда поедем, Олег?</div>
+      <div class="card-sub" id="travel-sub">Выбери 3D-локацию для перемещения:</div>
+      <div class="station-btns" id="travel-btns"></div>
+    </div>
+  </div>
+
   <!-- ВСПЛЫВАЮЩИЙ ПУШ -->
   <div id="push-banner" class="hidden" onclick="onPushClick()">
     <div class="push-icon" id="push-icon">💬</div>
@@ -407,6 +488,7 @@
   <script src="three.min.js"></script>
   <script src="room3d.js"></script>
   <script src="minigames.js"></script>
+  <script src="features.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
