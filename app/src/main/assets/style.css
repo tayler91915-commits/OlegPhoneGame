@@ -164,7 +164,7 @@ html, body {
   z-index: 10;
 }
 
-/* ==================== HUD ДРАКИ С КОЛЛЕКТОРАМИ ==================== */
+/* ==================== HUD ДРАКИ И СУПЕР-РЕЙДА ==================== */
 
 #fight-hud {
   position: absolute;
@@ -213,9 +213,25 @@ html, body {
 .oleg-fill { background: linear-gradient(90deg, #10b981, #34d399); }
 .enemy-fill { background: linear-gradient(90deg, #dc2626, #f97316); }
 
+#fight-wave-badge {
+  position: absolute;
+  top: 122px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, rgba(180, 83, 9, 0.94), rgba(153, 27, 27, 0.94));
+  border: 1px solid #fbbf24;
+  color: #fef3c7;
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+}
+
 #fight-warn {
   position: absolute;
-  top: 130px;
+  top: 152px;
   left: 50%;
   transform: translateX(-50%);
   background: rgba(220, 38, 38, 0.94);
@@ -276,7 +292,7 @@ html, body {
 
 #interact-wrap {
   position: absolute;
-  bottom: 18px;
+  bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -290,7 +306,8 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 7px;
 }
 
 #interact-btn {
@@ -308,39 +325,52 @@ html, body {
 #interact-btn:active { transform: scale(0.95); }
 
 #drink-coffee-btn {
-  padding: 8px 14px;
+  padding: 8px 13px;
   border-radius: 999px;
   border: 1px solid rgba(251, 191, 36, 0.85);
   background: rgba(180, 83, 9, 0.92);
   color: #fef3c7;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   white-space: nowrap;
   box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
 }
 #eat-food-btn {
-  padding: 8px 14px;
+  padding: 8px 13px;
   border-radius: 999px;
   border: 1px solid rgba(52, 211, 153, 0.85);
   background: rgba(5, 150, 105, 0.92);
   color: #ecfdf5;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   white-space: nowrap;
   box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
 }
-#door-alt-btn {
-  padding: 8px 14px;
+#station-quick-btn {
+  padding: 8px 13px;
   border-radius: 999px;
-  border: 1px solid rgba(168, 85, 247, 0.85);
-  background: rgba(109, 40, 217, 0.92);
+  border: 1px solid rgba(192, 132, 252, 0.85);
+  background: rgba(126, 34, 206, 0.92);
   color: #f3e8ff;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   white-space: nowrap;
-  box-shadow: 0 6px 18px rgba(139, 92, 246, 0.35);
+  box-shadow: 0 6px 18px rgba(168, 85, 247, 0.4);
 }
-#drink-coffee-btn:active, #eat-food-btn:active, #door-alt-btn:active { transform: scale(0.95); }
+#door-alt-btn {
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.85);
+  background: rgba(30, 58, 138, 0.92);
+  color: #e0f2fe;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.4);
+}
+#drink-coffee-btn:active, #eat-food-btn:active, #station-quick-btn:active, #door-alt-btn:active {
+  transform: scale(0.95);
+}
 
 /* Джойстик ходьбы */
 #joy-zone {
@@ -418,6 +448,9 @@ html, body {
   bottom: 14px;
   z-index: 60;
   pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 #pc-desk-side-right {
   position: fixed;
@@ -428,9 +461,9 @@ html, body {
 }
 
 .desk-quick-btn {
-  width: 64px;
-  height: 64px;
-  border-radius: 19px;
+  width: 62px;
+  height: 62px;
+  border-radius: 18px;
   border: 1px solid rgba(255, 255, 255, 0.28);
   color: #fff;
   display: flex;
@@ -441,10 +474,14 @@ html, body {
   backdrop-filter: blur(10px);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
 }
-.desk-quick-btn span { font-size: 23px; line-height: 1; }
-.desk-quick-btn small { font-size: 10px; font-weight: 800; }
+.desk-quick-btn span { font-size: 22px; line-height: 1; }
+.desk-quick-btn small { font-size: 9px; font-weight: 800; }
 .desk-quick-btn:active { transform: scale(0.92); }
 
+.station-mini-btn {
+  background: linear-gradient(145deg, rgba(147, 51, 234, 0.92), rgba(79, 70, 229, 0.92));
+  border-color: rgba(192, 132, 252, 0.65);
+}
 .coffee-btn {
   background: linear-gradient(145deg, rgba(217, 119, 6, 0.92), rgba(146, 64, 14, 0.92));
   border-color: rgba(253, 224, 71, 0.55);
@@ -503,15 +540,15 @@ html, body {
 
 .pc-icon-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 7px 5px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px 5px;
 }
 
 .pc-app-icon {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 10px;
-  padding: 5px 3px;
+  padding: 5px 2px;
   color: #f1f5f9;
   display: flex;
   flex-direction: column;
@@ -524,13 +561,13 @@ html, body {
 
 .pc-tile {
   position: relative;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: 17px;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
 }
 
@@ -539,10 +576,13 @@ html, body {
 .t-pc     { background: linear-gradient(135deg, #0ea5e9, #0369a1); }
 .t-shop   { background: linear-gradient(135deg, #f59e0b, #ea580c); }
 .t-flip   { background: linear-gradient(135deg, #84cc16, #4d7c0f); }
+.t-repair { background: linear-gradient(135deg, #f97316, #9a3412); }
+.t-store  { background: linear-gradient(135deg, #06b6d4, #0e7490); }
 .t-house  { background: linear-gradient(135deg, #f97316, #b45309); }
 .t-car    { background: linear-gradient(135deg, #ef4444, #991b1b); }
 .t-decor  { background: linear-gradient(135deg, #ec4899, #9d174d); }
 .t-office { background: linear-gradient(135deg, #0284c7, #1e3a8a); }
+.t-ward   { background: linear-gradient(135deg, #8b5cf6, #4c1d95); }
 .t-food   { background: linear-gradient(135deg, #fb923c, #c2410c); }
 .t-crypto { background: linear-gradient(135deg, #10b981, #047857); }
 .t-bank   { background: linear-gradient(135deg, #14b8a6, #0f766e); }
@@ -790,11 +830,13 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 .tile-bank   { background: linear-gradient(135deg, #10b981, #047857); }
 .tile-shop   { background: linear-gradient(135deg, #f59e0b, #ea580c); }
 .tile-flip   { background: linear-gradient(135deg, #84cc16, #4d7c0f); }
+.tile-store  { background: linear-gradient(135deg, #06b6d4, #0e7490); }
 .tile-shelf  { background: linear-gradient(135deg, #ec4899, #8b5cf6); }
 .tile-food   { background: linear-gradient(135deg, #fb923c, #c2410c); }
 .tile-car    { background: linear-gradient(135deg, #ef4444, #991b1b); }
 .tile-house  { background: linear-gradient(135deg, #f97316, #b45309); }
 .tile-decor  { background: linear-gradient(135deg, #d946ef, #86198f); }
+.tile-ward   { background: linear-gradient(135deg, #8b5cf6, #4c1d95); }
 .tile-office { background: linear-gradient(135deg, #0284c7, #1e3a8a); }
 .tile-crypto { background: linear-gradient(135deg, #14b8a6, #0f766e); }
 .tile-phone  { background: linear-gradient(135deg, #22c55e, #15803d); }
@@ -891,6 +933,236 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 }
 .nav-pill { width: 96px; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.35); }
 
+/* ==================== SMART TV + ГЕЙМПАД ==================== */
+
+#tv-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(3, 6, 14, 0.72);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+}
+
+.tv-console-box {
+  width: min(92%, 520px);
+  background: #090d16;
+  border: 3px solid #334155;
+  border-radius: 18px;
+  padding: 10px 12px;
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.85), 0 0 30px rgba(244, 63, 94, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tv-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+#tv-canvas {
+  width: 100%;
+  height: 195px;
+  background: #020617;
+  border-radius: 10px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  display: block;
+}
+
+.gamepad-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+  background: #131c31;
+  border-radius: 14px;
+}
+
+.gp-left { display: flex; gap: 10px; }
+.gp-btn {
+  width: 56px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #1e293b;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+}
+.gp-btn:active { background: #38bdf8; color: #020617; }
+
+.gp-fire {
+  padding: 11px 24px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #f43f5e, #be123c);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 0 4px 14px rgba(244, 63, 94, 0.45);
+}
+.gp-fire:active { transform: scale(0.93); }
+
+/* ==================== ОЛЕГСТАНЦИЯ И БЫСТРЫЙ ПРОЕЗД ==================== */
+
+#station-overlay, #travel-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(4, 8, 18, 0.72);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.station-box {
+  width: min(92%, 440px);
+  background: #0f172a;
+  border: 1px solid rgba(192, 132, 252, 0.45);
+  border-radius: 22px;
+  padding: 16px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.station-ring {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #1e1b4b 50%, #090d16 100%);
+  border: 3px solid #a855f7;
+  box-shadow: 0 0 22px rgba(168, 85, 247, 0.85), inset 0 0 12px rgba(56, 189, 248, 0.65);
+  animation: stationPulse 1.4s infinite alternate;
+}
+@keyframes stationPulse {
+  from { box-shadow: 0 0 14px rgba(168, 85, 247, 0.65), inset 0 0 8px rgba(56, 189, 248, 0.4); }
+  to   { box-shadow: 0 0 28px rgba(56, 189, 248, 0.95), inset 0 0 16px rgba(168, 85, 247, 0.9); }
+}
+
+.station-btns {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 6px;
+}
+.station-btns .btn { width: 100%; }
+
+/* ==================== 3D-АНБОКСИНГ СМАРТФОНА ==================== */
+
+#unbox-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: radial-gradient(circle at center, rgba(15, 23, 42, 0.92), rgba(2, 6, 23, 0.98));
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.unbox-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+}
+
+.unbox-badge {
+  background: rgba(251, 191, 36, 0.18);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 12px;
+  border-radius: 999px;
+  letter-spacing: 1px;
+}
+
+.unbox-box {
+  position: relative;
+  width: 164px;
+  height: 120px;
+  margin: 10px 0;
+  perspective: 600px;
+  cursor: pointer;
+}
+
+.unbox-inside {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #1e293b, #0f172a);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
+}
+
+.unbox-phone-3d {
+  width: 58px;
+  height: 100px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  position: relative;
+  transform: scale(0.85);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s;
+}
+
+.unbox-lid {
+  position: absolute;
+  inset: -3px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #334155, #0f172a);
+  border: 2px solid rgba(56, 189, 248, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #e2e8f0;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+  transition: transform 0.45s ease, opacity 0.45s ease;
+  z-index: 3;
+}
+
+.unbox-box.peeled .unbox-lid {
+  border-color: #fbbf24;
+  transform: translateY(-10px) rotate(-2deg);
+}
+
+.unbox-box.opened .unbox-lid {
+  transform: translateY(-90px) rotate(-14deg) scale(0.85);
+  opacity: 0;
+}
+
+.unbox-box.opened .unbox-phone-3d {
+  transform: scale(1.18) translateY(-10px) rotateY(14deg);
+  box-shadow: 0 14px 36px rgba(56, 189, 248, 0.65);
+}
+
+.unbox-title { font-size: 18px; font-weight: 900; color: #f8fafc; }
+.unbox-sub { font-size: 12px; color: #94a3b8; }
+
 /* ==================== ОБЩИЕ КОМПОНЕНТЫ ПРИЛОЖЕНИЙ ==================== */
 
 .card {
@@ -960,6 +1232,19 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   overflow-y: auto;
   line-height: 1.42;
 }
+.fastboot-screen {
+  background: #020617;
+  border: 2px solid #f59e0b;
+  border-radius: 12px;
+  padding: 10px;
+  font-family: monospace;
+  color: #fbbf24;
+  text-align: left;
+  font-size: 11px;
+  line-height: 1.45;
+  margin-bottom: 10px;
+}
+
 .progress-bar {
   width: 100%;
   height: 9px;
@@ -1069,9 +1354,38 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 .phone-price { font-size: 13px; font-weight: 800; color: #fbbf24; }
 .phone-bonus { font-size: 10px; color: #34d399; }
 
-/* ==================== МИНИ-ИГРЫ И НОВЫЕ ПРИЛОЖЕНИЯ ==================== */
+/* ==================== МИНИ-ИГРЫ И МАСТЕРСКАЯ ПАЙКИ ==================== */
 
-/* Хакер-Бут */
+.repair-board {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  background: #064e3b;
+  border: 2px solid #10b981;
+  border-radius: 12px;
+  padding: 10px;
+  margin: 8px 0;
+}
+.solder-pad {
+  height: 44px;
+  border-radius: 10px;
+  border: 2px solid #fbbf24;
+  background: #0f172a;
+  color: #fde68a;
+  font-size: 16px;
+  font-weight: 900;
+}
+.solder-pad.active-pad {
+  background: rgba(245, 158, 11, 0.35);
+  border-color: #fef08a;
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.75);
+}
+.solder-pad.done {
+  background: rgba(16, 185, 129, 0.35);
+  border-color: #34d399;
+  color: #34d399;
+}
+
 .hack-seq-box { display: flex; justify-content: center; gap: 8px; margin: 8px 0; }
 .hack-code-pill {
   padding: 6px 10px;
@@ -1097,7 +1411,6 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 }
 .hack-cell:active { background: #38bdf8; color: #020617; }
 
-/* Баг-Хантер */
 .arcade-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 8px; }
 .arcade-cell {
   height: 44px;
@@ -1110,7 +1423,6 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 .arcade-cell.has-bug  { background: rgba(239, 68, 68, 0.25); border-color: #ef4444; }
 .arcade-cell.has-gold { background: rgba(245, 158, 11, 0.28); border-color: #fbbf24; }
 
-/* Биржа */
 .crypto-bars {
   display: flex;
   align-items: flex-end;
@@ -1123,25 +1435,9 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 }
 .crypto-bar { flex: 1; border-radius: 3px 3px 0 0; min-height: 6px; }
 
-/* Змейка */
-.snake-layout {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.snake-canvas {
-  background: #020617;
-  border: 2px solid #10b981;
-  border-radius: 10px;
-  display: block;
-}
-.dpad-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 40px);
-  grid-template-rows: repeat(3, 40px);
-  gap: 5px;
-}
+.snake-layout { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.snake-canvas { background: #020617; border: 2px solid #10b981; border-radius: 10px; display: block; }
+.dpad-grid { display: grid; grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 40px); gap: 5px; }
 .dpad-btn {
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -1152,13 +1448,7 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 }
 .dpad-btn:active { background: #38bdf8; color: #020617; }
 
-/* 2048 */
-.g2048-layout {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
+.g2048-layout { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .g2048-grid {
   display: grid;
   grid-template-columns: repeat(4, 42px);
@@ -1191,13 +1481,7 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 .g2048-tile.v1024 { background: #059669; font-size: 11px; }
 .g2048-tile.v2048 { background: #eab308; color: #020617; font-size: 11px; }
 
-/* ОлегТвич (Стримы) */
-.stream-stats {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-}
+.stream-stats { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .stream-pill {
   background: rgba(147, 51, 234, 0.25);
   border: 1px solid rgba(192, 132, 252, 0.5);
@@ -1221,13 +1505,7 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 .stream-msg b { color: #c084fc; }
 .stream-msg.donate { color: #fbbf24; font-weight: 700; }
 
-/* Перекупство GooFish */
-.inspect-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
-}
+.inspect-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .inspect-chip {
   padding: 4px 8px;
   border-radius: 8px;
@@ -1239,13 +1517,7 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
 .inspect-chip.ok  { background: rgba(16, 185, 129, 0.22); color: #34d399; border: 1px solid #10b981; }
 .inspect-chip.bad { background: rgba(239, 68, 68, 0.22); color: #fb7185; border: 1px solid #ef4444; }
 
-/* Декор / цвета стен */
-.swatch-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 6px;
-}
+.swatch-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 6px; }
 .color-swatch {
   width: 30px;
   height: 30px;
@@ -1256,6 +1528,20 @@ body.wp-5 #phone-root { background: linear-gradient(160deg, #0f172a 0%, #1e293b 
   border-color: #38bdf8;
   transform: scale(1.14);
   box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+}
+
+.rating-bar {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: #1e293b;
+  overflow: hidden;
+  margin: 6px 0;
+}
+.rating-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ef4444, #f59e0b, #10b981);
+  transition: width 0.25s;
 }
 
 /* ==================== ПУШ И ЗВОНОК ==================== */
