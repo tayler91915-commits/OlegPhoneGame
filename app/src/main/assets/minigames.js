@@ -13,7 +13,8 @@ const STREAM_VIEWER_MSGS = [
   ['ШкольникJS', 'А на чём ты пишешь? На ИИ? 😂'],
   ['КоллекторИгорь', 'Я СМОТРЮ ТВОЙ СТРИМ, ОЛЕГ! ГДЕ ДОЛГ?!'],
   ['Влад_Геймер', 'Топовый сетап, микрофон чётко звучит!'],
-  ['Мама_Олега', 'Олежка, надень кофту и поешь суп ❤️']
+  ['Мама_Олега', 'Олежка, надень кофту и поешь суп ❤️'],
+  ['ПерекупПро', 'Почём Айфон в твоём OlegStore?']
 ];
 
 const STREAM_TROLL_MSGS = [
@@ -25,7 +26,7 @@ const STREAM_TROLL_MSGS = [
 function startStream() {
   if (state.energy < 12) {
     SFX.error();
-    showPush('😴', 'Олег устал', 'Мало энергии! Поспи на диване или выпей энергетик.', 'food', true);
+    showPush('😴', 'Олег устал', 'Мало энергии! Поспи на диване или возьми еду в холодильнике.', 'food', true);
     return;
   }
   SFX.win();
@@ -50,7 +51,6 @@ function startStream() {
     if (!streamState) { clearInterval(streamTimer); return; }
     streamState.timeLeft -= 1;
 
-    // Убывание хайпа и тролли
     streamState.hype = Math.max(0, streamState.hype - (streamState.hasTroll ? 6 : 2));
     if (!streamState.hasTroll && Math.random() < 0.22) {
       streamState.hasTroll = true;
@@ -62,7 +62,6 @@ function startStream() {
       streamState.chat.push({ user: m[0], text: m[1], donate: false });
     }
 
-    // Донаты от зрителей!
     const micBonus = 1 + (state.pcParts ? state.pcParts.mic * 0.6 : 0);
     const donateChance = 0.22 + (streamState.hype / 220);
     if (Math.random() < donateChance) {
@@ -76,7 +75,6 @@ function startStream() {
     }
 
     if (streamState.chat.length > 16) streamState.chat = streamState.chat.slice(-14);
-
     if (streamState.timeLeft <= 0) {
       finishStream();
       return;
@@ -186,7 +184,7 @@ function renderStreamApp(el) {
   if (box) box.scrollTop = box.scrollHeight;
 }
 
-// ==================== 2. ПЕРЕКУПСТВО Б/У ТЕЛЕФОНОВ НА GOOFISH ====================
+// ==================== 2. ПЕРЕКУПСТВО Б/У ТЕЛЕФОНОВ (+ МАСТЕРСКАЯ + OLEGSTORE) ====================
 
 let flipLots = [];
 let activeFlipIdx = -1;
@@ -197,16 +195,13 @@ function generateFlipLots() {
   flipLots = [];
   const pool = [...PHONES_CATALOG].sort(() => Math.random() - 0.5).slice(0, 4);
   pool.forEach(p => {
-    const defScreen = Math.random() < 0.38;
-    const defBattery = Math.random() < 0.42;
-    const defCamera = Math.random() < 0.28;
+    const defScreen = Math.random() < 0.42;
+    const defBattery = Math.random() < 0.45;
+    const defCamera = Math.random() < 0.30;
     const defectCount = (defScreen ? 1 : 0) + (defBattery ? 1 : 0) + (defCamera ? 1 : 0);
 
-    // Цена продавца (иногда сладкая, иногда завышена при скрытых дефектах!)
-    const askFactor = 0.58 + Math.random() * 0.24;
+    const askFactor = 0.56 + Math.random() * 0.24;
     const askPrice = Math.round((p.price * askFactor) / 500) * 500;
-
-    // Реальная цена перепродажи зависит от состояния
     const repairCost = (defScreen ? Math.round(p.price * 0.14) : 0)
       + (defBattery ? Math.round(p.price * 0.06) : 0)
       + (defCamera ? Math.round(p.price * 0.10) : 0);
@@ -283,7 +278,6 @@ function buyFlipLot() {
     return;
   }
   lot.bought = true;
-  // При покупке все скрытые дефекты сразу становятся видны
   lot.checked.screen = lot.checked.battery = lot.checked.camera = true;
   addMoney(-lot.currentPrice, `Перекуп (покупка): ${lot.phone.model}`);
   SFX.click();
@@ -295,13 +289,72 @@ function repairFlipLot() {
   if (!lot || !lot.bought || lot.repaired) return;
   if (state.money < lot.repairCost) {
     SFX.error();
-    showPush('🔧', 'Не хватает на ремонт', `Нужно ${fmt(lot.repairCost)}`, null, true);
+    showPush('🔧', 'Не хватает на сервис', `Нужно ${fmt(lot.repairCost)} — или почини бесплатно сам в Мастерской!`, null, true);
     return;
   }
   lot.repaired = true;
-  addMoney(-lot.repairCost, `Ремонт б/у: ${lot.phone.model}`);
+  addMoney(-lot.repairCost, `Сервис б/у: ${lot.phone.model}`);
   SFX.win();
   showPush('🔧', 'Как новый!', `${lot.phone.model} отремонтирован и готов к продаже!`, null, true);
+  renderApp();
+}
+
+function sendFlipToWorkshop() {
+  const lot = flipLots[activeFlipIdx];
+  if (!lot || !lot.bought || lot.repaired || lot.sold) return;
+  if (!Array.isArray(state.workshopQueue)) state.workshopQueue = [];
+
+  const defectsText = [];
+  if (lot.defects.screen) defectsText.push('Экран');
+  if (lot.defects.battery) defectsText.push('АКБ');
+  if (lot.defects.camera) defectsText.push('Камера');
+
+  state.workshopQueue.push({
+    uid: 'wk_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+    phoneId: lot.phone.id,
+    model: lot.phone.model,
+    costPaid: lot.currentPrice,
+    idealResale: lot.idealResale,
+    defects: defectsText.length > 0 ? defectsText : ['Шлейф питания']
+  });
+
+  lot.sold = true;
+  activeFlipIdx = -1;
+  saveState();
+  SFX.win();
+  showPush('🛠️', 'Отправлено в Мастерскую!', `${lot.phone.model} лежит на столе пайки — почини его бесплатно!`, 'repair', true);
+  openApp('repair');
+}
+
+function sendFlipToStore() {
+  const lot = flipLots[activeFlipIdx];
+  if (!lot || !lot.bought || !lot.repaired || lot.sold) return;
+  if (!state.storeOwned) {
+    SFX.error();
+    showPush('🏪', 'OlegStore закрыт', 'Сначала открой свой 3D-магазин «OlegStore»!', 'store', true);
+    return;
+  }
+  if (!Array.isArray(state.storeStock)) state.storeStock = [];
+  if (state.storeStock.length >= 12) {
+    SFX.error();
+    showPush('🏪', 'Витрины переполнены', 'В OlegStore максимум 12 телефонов одновременно!', 'store', true);
+    return;
+  }
+
+  const retailPrice = Math.round((lot.idealResale * 1.25) / 500) * 500;
+  state.storeStock.push({
+    uid: 'st_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+    phoneId: lot.phone.id,
+    model: lot.phone.model,
+    sellPrice: retailPrice
+  });
+
+  lot.sold = true;
+  activeFlipIdx = -1;
+  saveState();
+  Room3D.syncStore(state.storeStock);
+  SFX.win();
+  showPush('🏪', 'На витрине OlegStore!', `${lot.phone.model} выставлен за ${fmt(retailPrice)} (+25% наценка)!`, 'store', true);
   renderApp();
 }
 
@@ -348,6 +401,7 @@ function renderFlipApp(el) {
     const currentSellEst = lot.repaired
       ? lot.idealResale
       : Math.max(4000, lot.idealResale - Math.round(lot.repairCost * 1.45));
+    const storePriceEst = Math.round((lot.idealResale * 1.25) / 500) * 500;
 
     el.innerHTML = `
       <div class="card">
@@ -378,14 +432,25 @@ function renderFlipApp(el) {
         ` : `
           <div class="card-sub" style="margin-top:8px;">
             ${lot.repaired
-              ? `✅ Телефон в идеале! Оценка перепродажи: <strong class="accent-text">${fmt(currentSellEst)}</strong>`
-              : `⚠️ Есть дефекты! Без ремонта продашь за ${fmt(currentSellEst)}. Ремонт стоит ${fmt(lot.repairCost)} -> продашь за ${fmt(lot.idealResale)}.`
+              ? `✅ Телефон в идеале! С рук: <strong class="accent-text">${fmt(currentSellEst)}</strong> • В OlegStore: <strong class="phone-price">${fmt(storePriceEst)}</strong>`
+              : `⚠️ Есть дефекты! Почини сам <strong class="accent-text">бесплатно в Мастерской пайки</strong> или заплати сервису ${fmt(lot.repairCost)}.`
             }
           </div>
-          <div class="btn-row">
-            ${!lot.repaired ? `<button class="btn btn-amber" onclick="repairFlipLot()">🔧 Починить (${fmt(lot.repairCost)})</button>` : ''}
-            <button class="btn btn-green" onclick="sellFlipLot()">💰 Продать за ${fmt(currentSellEst)}</button>
-          </div>
+          ${!lot.repaired ? `
+            <div class="btn-row">
+              <button class="btn btn-purple" onclick="sendFlipToWorkshop()">🛠️ Спаять самому (0 ₽)</button>
+              <button class="btn btn-amber" onclick="repairFlipLot()">🔧 Сервис (${fmt(lot.repairCost)})</button>
+            </div>
+          ` : `
+            <div class="btn-row">
+              <button class="btn btn-green" onclick="sellFlipLot()">💰 Продать сразу (${fmt(currentSellEst)})</button>
+              ${state.storeOwned
+                ? `<button class="btn btn-amber" onclick="sendFlipToStore()">🏪 В OlegStore (${fmt(storePriceEst)})</button>`
+                : ''
+              }
+            </div>
+          `}
+          ${!lot.repaired ? `<div class="btn-row"><button class="btn btn-ghost" onclick="sellFlipLot()">Слить как есть за ${fmt(currentSellEst)}</button></div>` : ''}
         `}
       </div>
     `;
@@ -396,8 +461,8 @@ function renderFlipApp(el) {
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <div>
-          <div class="card-title">${lot.phone.model} ${lot.sold ? '(Продан)' : ''}</div>
-          <div class="card-sub">${lot.seller} • Рынок нового: ${fmt(lot.phone.price)}</div>
+          <div class="card-title">${lot.phone.model} ${lot.sold ? '(Закрыто)' : ''}</div>
+          <div class="card-sub">${lot.seller} • Новый: ${fmt(lot.phone.price)}</div>
         </div>
         <strong class="phone-price">${fmt(lot.currentPrice)}</strong>
       </div>
@@ -414,7 +479,7 @@ function renderFlipApp(el) {
     <div class="card" style="display:flex;justify-content:space-between;align-items:center;">
       <div>
         <div class="card-title">♻️ Вторичка GooFish (Перекуп)</div>
-        <div class="card-sub">Проверяй дефекты, сбивай цену и продавай дороже! Сделок: <strong>${state.flipsDone || 0}</strong></div>
+        <div class="card-sub">Проверяй дефекты, паяй сам бесплатно и продавай в OlegStore! Сделок: <strong>${state.flipsDone || 0}</strong></div>
       </div>
       <button class="btn btn-sm btn-amber" onclick="refreshFlipLots()">🔄 Новые</button>
     </div>
@@ -496,12 +561,8 @@ function drawSnakeCanvas() {
   const cell = 14;
   g.fillStyle = '#020617';
   g.fillRect(0, 0, cv.width, cv.height);
-
-  // Еда
   g.fillStyle = '#f59e0b';
   g.fillRect(snakeState.food.x * cell + 2, snakeState.food.y * cell + 2, cell - 4, cell - 4);
-
-  // Тело змейки
   snakeState.body.forEach((seg, idx) => {
     g.fillStyle = idx === 0 ? '#34d399' : '#10b981';
     g.fillRect(seg.x * cell + 1, seg.y * cell + 1, cell - 2, cell - 2);
@@ -551,10 +612,7 @@ let g2048State = null;
 
 function start2048Game() {
   SFX.click();
-  g2048State = {
-    grid: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
-    score: 0
-  };
+  g2048State = { grid: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0], score: 0 };
   spawn2048Tile();
   spawn2048Tile();
   renderApp();
@@ -565,8 +623,7 @@ function spawn2048Tile() {
   const empty = [];
   for (let i = 0; i < 16; i++) if (g2048State.grid[i] === 0) empty.push(i);
   if (empty.length === 0) return;
-  const idx = empty[Math.floor(Math.random() * empty.length)];
-  g2048State.grid[idx] = Math.random() < 0.85 ? 2 : 4;
+  g2048State.grid[empty[Math.floor(Math.random() * empty.length)]] = Math.random() < 0.85 ? 2 : 4;
 }
 
 function slideLine2048(arr) {
@@ -587,7 +644,6 @@ function move2048(dir) {
   if (!g2048State) return;
   const before = g2048State.grid.join(',');
   let totalGained = 0;
-
   for (let i = 0; i < 4; i++) {
     let line = [];
     for (let j = 0; j < 4; j++) {
@@ -605,7 +661,6 @@ function move2048(dir) {
       if (dir === 'down')  g2048State.grid[(3 - j) * 4 + i] = res.line[j];
     }
   }
-
   if (g2048State.grid.join(',') !== before) {
     g2048State.score += totalGained;
     if (totalGained > 0) SFX.bugFix(); else SFX.click();
@@ -632,7 +687,7 @@ function render2048App(el) {
       <div class="card" style="text-align:center;padding:16px;">
         <div style="font-size:34px;margin-bottom:6px;">🔢</div>
         <div class="card-title">2048 — Головоломка Олега</div>
-        <div class="card-sub">Собирай числа, расслабляйся и обменивай набранные очки на реальные рубли!</div>
+        <div class="card-sub">Собирай числа, расслабляйся и обменивай очки на рубли!</div>
         <div class="btn-row" style="margin-top:12px;">
           <button class="btn btn-amber" onclick="start2048Game()">▶ Начать 2048</button>
         </div>
@@ -666,7 +721,7 @@ function render2048App(el) {
   `;
 }
 
-// ==================== 5. ХАКЕР-БУТ (ВЗЛОМ HEX-КОДОВ) ====================
+// ==================== 5. ХАКЕР-БУТ ====================
 
 let hackGame = null;
 let hackTimer = null;
