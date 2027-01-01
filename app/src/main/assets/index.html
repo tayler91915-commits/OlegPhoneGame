@@ -8,26 +8,32 @@
 </head>
 <body class="wp-1">
 
-  <!-- 3D КОМНАТА -->
+  <!-- 3D МИР (КВАРТИРА / ДВОР / IT-ОФИС) -->
   <div id="room-layer">
     <canvas id="room-canvas"></canvas>
 
-    <!-- Красная вспышка при получении урона -->
+    <!-- Вспышка урона и вспышка молнии в грозу -->
     <div id="damage-flash"></div>
+    <div id="lightning-flash"></div>
 
     <!-- Всплывающие цифры урона / бонусов -->
     <div id="dmg-numbers"></div>
 
-    <!-- Верхний HUD комнаты -->
+    <!-- Верхний HUD -->
     <div id="hud-top">
       <div class="hud-chip">
-        <span class="hud-sub" id="hud-time">09:00 • День 1</span>
+        <span class="hud-sub" id="hud-time">09:00 • День 1 • ☀️ Ясно</span>
         <strong class="hud-money" id="hud-balance">3 000 ₽</strong>
         <span class="hud-loc" id="hud-apt-name">🏚️ Панелька (СССР)</span>
       </div>
+
       <div class="hud-chip hud-right">
-        <span class="hud-sub">Долг: <b class="danger-text" id="hud-debt">5 793 000 ₽</b></span>
-        <span class="hud-sub">Полка: <b class="accent-text" id="hud-phones">0/51</b> • Стресс: <b id="hud-stress">15%</b></span>
+        <span class="hud-sub">Долг: <b class="danger-text" id="hud-debt">5 793 000 ₽</b> • Полка: <b class="accent-text" id="hud-phones">0/51</b></span>
+        <div class="hud-needs-row">
+          <span class="need-pill">🍔 <b id="hud-hunger">90%</b></span>
+          <span class="need-pill">⚡ <b id="hud-energy">95%</b></span>
+          <span class="need-pill">🧠 <b id="hud-stress">15%</b></span>
+        </div>
       </div>
     </div>
 
@@ -72,10 +78,14 @@
       </div>
     </div>
 
-    <!-- Кнопки взаимодействия с мебелью -->
+    <!-- Кнопки взаимодействия с объектами в 3D -->
     <div id="interact-wrap">
       <button id="interact-btn" class="hidden" onclick="onRoomInteract()">💻 Сесть за ПК</button>
-      <button id="drink-coffee-btn" class="hidden" onclick="drinkCoffeeFromDesk()">☕ Выпить кофе (-18% стресса)</button>
+      <div class="interact-sub-row">
+        <button id="drink-coffee-btn" class="hidden" onclick="drinkCoffeeFromDesk()">☕ Кофе (-18% 🧠)</button>
+        <button id="eat-food-btn" class="hidden" onclick="eatDeskFood()">🍕 Съесть еду</button>
+        <button id="door-alt-btn" class="hidden" onclick="onDoorAltAction()">🏢 В IT-офис</button>
+      </div>
     </div>
 
     <!-- Виртуальный джойстик -->
@@ -93,7 +103,7 @@
     </button>
   </div>
 
-  <!-- 3D РЕЖИМ РАБОТЫ ЗА ПК (ВИД ИЗ ГЛАЗ ОЛЕГА, ВОКРУГ ВИДНА ЖИВАЯ КОМНАТА) -->
+  <!-- 3D РЕЖИМ РАБОТЫ ЗА ПК (РАБОЧИЙ СТОЛ ВНУТРИ 3D-ЭКРАНА) -->
   <div id="pc-overlay" class="hidden">
     <div id="pc-desk-side-left">
       <button class="desk-quick-btn coffee-btn" id="pc-coffee-btn" onclick="drinkCoffeeFromDesk()">
@@ -105,12 +115,12 @@
     <div id="pc-monitor-bezel">
       <div class="pc-cam-dot"></div>
       <div id="pc-screen">
-        <!-- Рабочий стол ПК с множеством приложений -->
+        <!-- Рабочий стол ПК -->
         <div id="pc-desktop">
           <div class="pc-desk-header">
             <div>
               <div class="pc-os-title">OlegOS Desktop</div>
-              <div class="pc-os-sub" id="pc-rig-label">💻 Старый ноутбук • Буст +0%</div>
+              <div class="pc-os-sub" id="pc-rig-label">💻 Сборка ПК • Буст +0%</div>
             </div>
             <div class="pc-desk-balance" id="pc-desk-balance">3 000 ₽</div>
           </div>
@@ -118,31 +128,47 @@
           <div class="pc-icon-grid">
             <button class="pc-app-icon" onclick="openApp('vibecode')">
               <div class="pc-tile t-code">💻</div>
-              <span>ВайбКод IDE</span>
+              <span>ВайбКод</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('stream')">
+              <div class="pc-tile t-stream">🎥</div>
+              <span>ОлегТвич</span>
             </button>
             <button class="pc-app-icon" onclick="openApp('pcshop')">
-              <div class="pc-tile t-pc">🖥️</div>
-              <span>Компуктер</span>
-            </button>
-            <button class="pc-app-icon" onclick="openApp('realestate')">
-              <div class="pc-tile t-house">🏢</div>
-              <span>ЦианОлег</span>
+              <div class="pc-tile t-pc">🔧</div>
+              <span>Сборка ПК</span>
             </button>
             <button class="pc-app-icon" onclick="openApp('goofish')">
               <div class="pc-tile t-shop">🐟</div>
               <span>GooFish</span>
             </button>
+            <button class="pc-app-icon" onclick="openApp('flip')">
+              <div class="pc-tile t-flip">♻️</div>
+              <span>Перекуп</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('realestate')">
+              <div class="pc-tile t-house">🏢</div>
+              <span>ЦианОлег</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('cars')">
+              <div class="pc-tile t-car">🚗</div>
+              <span>ОлегАвто</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('decor')">
+              <div class="pc-tile t-decor">🛋️</div>
+              <span>Декор 3D</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('office')">
+              <div class="pc-tile t-office">💼</div>
+              <span>IT-Офис</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('food')">
+              <div class="pc-tile t-food">🍕</div>
+              <span>ОлегЕда</span>
+            </button>
             <button class="pc-app-icon" onclick="openApp('crypto')">
               <div class="pc-tile t-crypto">📈</div>
-              <span>ОлегБиржа</span>
-            </button>
-            <button class="pc-app-icon" onclick="openApp('hacker')">
-              <div class="pc-tile t-hack">🔓</div>
-              <span>Хакер-Бут</span>
-            </button>
-            <button class="pc-app-icon" onclick="openApp('arcade')">
-              <div class="pc-tile t-game">👾</div>
-              <span>Баг-Хантер</span>
+              <span>Биржа</span>
             </button>
             <button class="pc-app-icon" onclick="openApp('bank')">
               <div class="pc-tile t-bank">🏦</div>
@@ -157,15 +183,31 @@
             </button>
             <button class="pc-app-icon" onclick="openApp('shelf')">
               <div class="pc-tile t-shelf">📱</div>
-              <span>Моя Полка</span>
+              <span>Полка</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('hacker')">
+              <div class="pc-tile t-hack">🔓</div>
+              <span>Хакер</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('snake')">
+              <div class="pc-tile t-snake">🐍</div>
+              <span>Змейка</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('g2048')">
+              <div class="pc-tile t-2048">🔢</div>
+              <span>2048</span>
+            </button>
+            <button class="pc-app-icon" onclick="openApp('arcade')">
+              <div class="pc-tile t-game">👾</div>
+              <span>Баги</span>
             </button>
             <button class="pc-app-icon" onclick="openApp('music')">
               <div class="pc-tile t-music">🎵</div>
-              <span>Lo-Fi Радио</span>
+              <span>Радио</span>
             </button>
             <button class="pc-app-icon" onclick="openApp('settings')">
               <div class="pc-tile t-set">⚙️</div>
-              <span>Настройки</span>
+              <span>Настр.</span>
             </button>
           </div>
         </div>
@@ -199,7 +241,7 @@
     </div>
   </div>
 
-  <!-- 3D ТЕЛЕФОН ИЗ КАРМАНА (ВИДНА ЖИВАЯ КОМНАТА ВОКРУГ ТЕЛЕФОНА) -->
+  <!-- 3D ТЕЛЕФОН ИЗ КАРМАНА -->
   <div id="phone-overlay" class="hidden">
     <div id="phone-device">
       <div class="phone-island"></div>
@@ -230,8 +272,8 @@
                 <strong class="danger-text" id="home-debt">5 793 000 ₽</strong>
               </div>
               <div class="mini-stat">
-                <span>Стресс:</span>
-                <strong id="home-stress">15%</strong>
+                <span>Голод / Эн.:</span>
+                <strong id="home-needs">90 / 95</strong>
               </div>
               <div class="mini-stat">
                 <span>Полка:</span>
@@ -263,13 +305,33 @@
               <div class="app-tile tile-shop">🐟</div>
               <span>GooFish</span>
             </button>
+            <button class="app-icon-btn" onclick="openApp('flip')">
+              <div class="app-tile tile-flip">♻️</div>
+              <span>Перекуп</span>
+            </button>
             <button class="app-icon-btn" onclick="openApp('shelf')">
               <div class="app-tile tile-shelf">📱</div>
               <span>Полка</span>
             </button>
+            <button class="app-icon-btn" onclick="openApp('food')">
+              <div class="app-tile tile-food">🍕</div>
+              <span>ОлегЕда</span>
+            </button>
+            <button class="app-icon-btn" onclick="openApp('cars')">
+              <div class="app-tile tile-car">🚗</div>
+              <span>Авто</span>
+            </button>
             <button class="app-icon-btn" onclick="openApp('realestate')">
               <div class="app-tile tile-house">🏢</div>
               <span>Квартиры</span>
+            </button>
+            <button class="app-icon-btn" onclick="openApp('decor')">
+              <div class="app-tile tile-decor">🛋️</div>
+              <span>Декор</span>
+            </button>
+            <button class="app-icon-btn" onclick="openApp('office')">
+              <div class="app-tile tile-office">💼</div>
+              <span>Офис</span>
             </button>
             <button class="app-icon-btn" onclick="openApp('crypto')">
               <div class="app-tile tile-crypto">📈</div>
@@ -282,9 +344,9 @@
               </div>
               <span>Телефон</span>
             </button>
-            <button class="app-icon-btn" onclick="openApp('arcade')">
-              <div class="app-tile tile-game">👾</div>
-              <span>Игры</span>
+            <button class="app-icon-btn" onclick="openApp('snake')">
+              <div class="app-tile tile-snake">🐍</div>
+              <span>Змейка</span>
             </button>
             <button class="app-icon-btn" onclick="openApp('music')">
               <div class="app-tile tile-music">🎵</div>
@@ -292,19 +354,15 @@
             </button>
             <button class="app-icon-btn" onclick="openApp('settings')">
               <div class="app-tile tile-set">⚙️</div>
-              <span>Настройки</span>
-            </button>
-            <button class="app-icon-btn" onclick="closeDevices()">
-              <div class="app-tile tile-room">👖</div>
-              <span>В карман</span>
+              <span>Настр.</span>
             </button>
           </section>
 
           <footer class="dock glass-widget">
             <button class="dock-btn" onclick="openApp('dialer')">📞</button>
             <button class="dock-btn" onclick="openApp('messenger')">💬</button>
+            <button class="dock-btn" onclick="openApp('food')">🍕</button>
             <button class="dock-btn" onclick="openApp('goofish')">🐟</button>
-            <button class="dock-btn" onclick="openApp('crypto')">📈</button>
           </footer>
         </main>
 
@@ -348,6 +406,7 @@
 
   <script src="three.min.js"></script>
   <script src="room3d.js"></script>
+  <script src="minigames.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
