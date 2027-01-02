@@ -1,2450 +1,1103 @@
-// ==================== РЕАЛИСТИЧНЫЙ 3D МИР ОЛЕГА v8.1 (Градиентное небо + Тени + Москва + GLB) ====================
+// ==================== ЗВУКОВОЙ ДВИЖОК (SFX + 8-БИТ ГОЛОСА + LO-FI РАДИО) ====================
 
-const Room3D = (() => {
-  let scene, camera, renderer;
+let audioCtx = null;
+let ringtoneTimer = null;
+let voiceTimers = [];
+let radioInterval = null;
+let radioStep = 0;
 
-  // Корневые группы локаций
-  let aptRoot = null;
-  let aptStructureGroup = null;
-  let exteriorGroup = null;
-  let pcRigGroup = null;
-  let shelfPhonesGroup = null;
-  let decorGroup = null;
-  let deskFoodGroup = null;
-  let petGroup = null;
-  let guestGroup = null;
-  let parkedCarAptGroup = null;
-  let flashCableGroup = null;
+function getAudioCtx() {
+  if (!audioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) audioCtx = new Ctx();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
 
-  let balconyRoot = null;
-  let yardRoot = null;
-  let yardCarGroup = null;
-  let yardNpcs = [];
-  let yardBabushkas = [];
-  let yardDog = null;
-  let yardTrafficCars = [];
+function playTone(freq, duration, type = 'sine', vol = 0.12, delay = 0) {
+  if (typeof state === 'undefined' || !state || !state.sfxEnabled) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(vol, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(now); osc.stop(now + duration);
+}
 
-  let officeRoot = null;
-  let officeJuniorsGroup = null;
-
-  let garageRoot = null;
-  let garageCarGroup = null;
-  let garageDad = null;
-
-  let storeRoot = null;
-  let storePhonesGroup = null;
-  let storeShoppers = [];
-
-  let weatherGroup = null;
-  let weatherParticles = [];
-  let weatherType = 'clear';
-  let lightningTimer = 6;
-
-  // Интерактивные объекты квартиры
-  let activePcScreen = null;
-  let windowCasementPivot = null;
-  let windowOpen = false;
-  let windowOpenProgress = 0;
-  let lightOn = true;
-  let lightSwitchLever = null;
-  let stationRingMesh = null;
-  let rgbStrips = [];
-
-  let pcFans = [];
-  let steamParticles = [];
-  let trafficCars = [];
-  let aquariumFish = [];
-  let officeJuniors = [];
-
-  let skyMesh = null;
-  let skyMat = null;
-  let sunMesh = null;
-  let starsGroup = null;
-  let beaconLights = [];
-  let sunLight = null;
-  let ceilingLight = null;
-  let pcGlowLight = null;
-  let rgbAccentLight = null;
-  let clockHourHand = null;
-  let clockMinHand = null;
-  let coffeeMugGroup = null;
-  let coffeeSipAnim = 0;
-
-  // 3D руки Олега
-  let sleeveMatShared = null;
-  let watchFaceMatShared = null;
-  let fistsGroup = null;
-  let leftFist = null;
-  let rightFist = null;
-  let pocketPhoneGroup = null;
-  let pocketPhoneProgress = 0;
-  let heldPhoneGroup = null;
-  let heldPhoneId = null;
-
-  // Кот и гость
-  let catData = null;
-  let guestData = null;
-
-  let punchAnim = 0;
-  let punchHand = 1;
-  let shakeTimer = 0;
-
-  let initialized = false;
-  let paused = false;
-  let cameraMode = 'walk';
-  let locationMode = 'apt';
-  let currentAptLevel = -1;
-  let currentHour = 10;
-  let currentCarCfg = null;
-  let currentCarTuning = { paint: null, neon: null, spoiler: false, rims: '#e2e8f0' };
-  let currentDecor = { wallTint: '#ffffff', tv: false, aquarium: false, rgb: false, rgbColor: '#38bdf8' };
-
-  const player = { x: 0.25, y: 1.56, z: 0.95, yaw: 0.15, pitch: -0.04, bob: 0 };
-  const camCurrent = { x: 0.25, y: 1.56, z: 0.95, yaw: 0.15, pitch: -0.04 };
-
-  // Коллизии по локациям
-  const aptColliders = [
-    { x1: -2.45, x2: 0.65, z1: -3.6,  z2: -2.05 },
-    { x1: -3.6,  x2: -2.4, z1: -3.2,  z2: -1.55 },
-    { x1: 2.65,  x2: 3.6,  z1: -1.85, z2: 1.45  },
-    { x1: -3.6,  x2: -2.1, z1: -0.65, z2: 2.05  },
-    { x1: -1.85, x2: -0.9, z1: 0.15,  z2: 1.1   },
-    { x1: -3.6,  x2: -2.2, z1: 2.25,  z2: 3.6   },
-    { x1: 2.35,  x2: 3.6,  z1: 2.2,   z2: 3.6   }
-  ];
-
-  const yardColliders = [
-    { x1: -11.0, x2: 11.0, z1: 3.8,   z2: 11.0 },
-    { x1: -7.0,  x2: -2.8, z1: -4.4,  z2: -1.8 },
-    { x1: 1.8,   x2: 5.8,  z1: -4.4,  z2: -1.6 },
-    { x1: -7.2,  x2: -4.2, z1: 1.6,   z2: 2.9  }
-  ];
-
-  const officeColliders = [
-    { x1: -3.8, x2: -1.1, z1: -3.2, z2: -1.6 },
-    { x1:  1.1, x2:  3.8, z1: -3.2, z2: -1.6 },
-    { x1: -3.8, x2: -1.1, z1: -0.4, z2:  1.2 },
-    { x1:  1.1, x2:  3.8, z1: -0.4, z2:  1.2 }
-  ];
-
-  const garageColliders = [
-    { x1: -1.6, x2: 1.6,  z1: -1.6, z2: 1.2 },
-    { x1: -4.6, x2: -3.1, z1: -3.8, z2: 1.0 }
-  ];
-
-  const storeColliders = [
-    { x1: -3.2, x2: 3.2,  z1: -3.2, z2: -1.9 },
-    { x1: -4.5, x2: -3.2, z1: -1.5, z2: 2.4  },
-    { x1:  3.2, x2:  4.5, z1: -1.5, z2: 2.4  }
-  ];
-
-  let activeStation = null;
-
-  const joy = { id: null, dx: 0, dy: 0, cx: 0, cy: 0, maxR: 36 };
-  const look = { id: null, lastX: 0, lastY: 0, mouseDown: false };
-
-  let phoneCache = null;
-  const labelTexCache = {};
-  let fight = null;
-
-  const _corners = [];
-  const _worldCenter = new THREE.Vector3();
-  const _worldQuat = new THREE.Quaternion();
-  const _worldNormal = new THREE.Vector3();
-
-  // ==================== ПРОЕКЦИЯ РАБОЧЕГО СТОЛА ВНУТРИ 3D-ЭКРАНА ПК ====================
-
-  function getPcCameraTarget() {
-    if (!activePcScreen || !activePcScreen.mesh) {
-      return { x: -1.08, y: 1.2, z: -2.68, yaw: 0, pitch: 0 };
-    }
-    const mesh = activePcScreen.mesh;
-    mesh.updateWorldMatrix(true, false);
-    mesh.getWorldPosition(_worldCenter);
-    mesh.getWorldQuaternion(_worldQuat);
-    _worldNormal.set(0, 0, 1).applyQuaternion(_worldQuat).normalize();
-
-    const vFovRad = THREE.MathUtils.degToRad(camera.fov);
-    const tanHalfV = Math.tan(vFovRad / 2);
-    const dForH = (activePcScreen.h / 0.78) / (2 * tanHalfV);
-    const dForW = (activePcScreen.w / 0.74) / (2 * tanHalfV * camera.aspect);
-    const dist = Math.max(dForH, dForW);
-
-    return {
-      x: _worldCenter.x + _worldNormal.x * dist,
-      y: _worldCenter.y + _worldNormal.y * dist,
-      z: _worldCenter.z + _worldNormal.z * dist,
-      yaw: 0,
-      pitch: activePcScreen.tiltX || 0
+const SFX = {
+  click() { playTone(620, 0.045, 'triangle', 0.08); },
+  prompt() { playTone(440, 0.05, 'square', 0.06, 0); playTone(660, 0.07, 'square', 0.06, 0.05); },
+  push() { playTone(880, 0.09, 'sine', 0.11, 0); playTone(1174, 0.14, 'sine', 0.11, 0.09); },
+  money() { playTone(987, 0.08, 'sine', 0.13, 0); playTone(1318, 0.18, 'sine', 0.13, 0.08); },
+  coffee() { playTone(320, 0.09, 'sine', 0.11, 0); playTone(460, 0.09, 'sine', 0.11, 0.1); playTone(640, 0.14, 'triangle', 0.12, 0.2); },
+  purr() { playTone(140, 0.18, 'triangle', 0.11, 0); playTone(155, 0.22, 'triangle', 0.11, 0.18); },
+  bugAlert() { playTone(220, 0.14, 'sawtooth', 0.12, 0); playTone(165, 0.22, 'sawtooth', 0.12, 0.14); },
+  bugFix() { playTone(720, 0.06, 'triangle', 0.1, 0); playTone(1040, 0.08, 'triangle', 0.1, 0.05); },
+  error() { playTone(150, 0.18, 'sawtooth', 0.13, 0); },
+  tick(isTarget) { playTone(isTarget ? 1200 : 520, 0.04, 'square', isTarget ? 0.12 : 0.05); },
+  win() {
+    playTone(523, 0.1, 'triangle', 0.14, 0); playTone(659, 0.1, 'triangle', 0.14, 0.1);
+    playTone(784, 0.12, 'triangle', 0.14, 0.2); playTone(1046, 0.28, 'triangle', 0.16, 0.32);
+  },
+  brick() {
+    playTone(300, 0.16, 'sawtooth', 0.14, 0); playTone(210, 0.2, 'sawtooth', 0.14, 0.16);
+    playTone(110, 0.4, 'sawtooth', 0.15, 0.36);
+  },
+  knock() {
+    playTone(110, 0.1, 'triangle', 0.22, 0); playTone(95, 0.1, 'triangle', 0.22, 0.18);
+    playTone(105, 0.12, 'triangle', 0.24, 0.36);
+  },
+  punch() { playTone(160, 0.07, 'sawtooth', 0.18, 0); playTone(85, 0.09, 'triangle', 0.2, 0.03); },
+  heavyHit() { playTone(190, 0.09, 'sawtooth', 0.24, 0); playTone(65, 0.18, 'square', 0.22, 0.04); },
+  block() { playTone(520, 0.06, 'triangle', 0.16, 0); playTone(780, 0.08, 'sine', 0.14, 0.04); },
+  hurt() { playTone(130, 0.14, 'sawtooth', 0.22, 0); playTone(80, 0.2, 'sawtooth', 0.2, 0.08); },
+  startRingtone() {
+    this.stopRingtone();
+    const ring = () => {
+      playTone(800, 0.12, 'sine', 0.12, 0); playTone(1000, 0.12, 'sine', 0.12, 0.14);
+      playTone(800, 0.12, 'sine', 0.12, 0.28); playTone(1000, 0.12, 'sine', 0.12, 0.42);
     };
+    ring();
+    ringtoneTimer = setInterval(ring, 1800);
+  },
+  stopRingtone() { if (ringtoneTimer) { clearInterval(ringtoneTimer); ringtoneTimer = null; } }
+};
+
+const VOICE_8BIT_PROFILES = {
+  collector: { wave: 'sawtooth', baseFreq: 108, range: 40,  stepMs: 92,  dur: 0.072, slide: -24, filterHz: 650,  vol: 0.12  },
+  mama:      { wave: 'triangle', baseFreq: 455, range: 110, stepMs: 78,  dur: 0.064, slide: 30,  filterHz: 2400, vol: 0.13  },
+  wife:      { wave: 'square',   baseFreq: 540, range: 195, stepMs: 58,  dur: 0.048, slide: 48,  filterHz: 2600, vol: 0.085 },
+  dad:       { wave: 'square',   baseFreq: 158, range: 36,  stepMs: 108, dur: 0.082, slide: -14, filterHz: 760,  vol: 0.10  },
+  dimon:     { wave: 'square',   baseFreq: 310, range: 155, stepMs: 54,  dur: 0.044, slide: 22,  filterHz: 1900, vol: 0.09  },
+  artur:     { wave: 'triangle', baseFreq: 255, range: 65,  stepMs: 68,  dur: 0.052, slide: -8,  filterHz: 1500, vol: 0.12  },
+  system:    { wave: 'square',   baseFreq: 370, range: 90,  stepMs: 60,  dur: 0.046, slide: 12,  filterHz: 1800, vol: 0.085 }
+};
+VOICE_8BIT_PROFILES.family = VOICE_8BIT_PROFILES.mama;
+VOICE_8BIT_PROFILES.friend = VOICE_8BIT_PROFILES.dimon;
+VOICE_8BIT_PROFILES.work   = VOICE_8BIT_PROFILES.artur;
+
+function stopVoice() {
+  for (let i = 0; i < voiceTimers.length; i++) clearTimeout(voiceTimers[i]);
+  voiceTimers = [];
+  if (window.AndroidTTS && typeof window.AndroidTTS.stop === 'function') window.AndroidTTS.stop();
+}
+
+function play8BitSyllable(prof, seed, isAccent) {
+  if (!state || !state.voiceEnabled) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+  const stepIdx = Math.abs(seed) % 6;
+  const startFreq = Math.max(65, prof.baseFreq + (stepIdx / 5) * prof.range + (isAccent ? 35 : 0) + (Math.random() - 0.5) * 14);
+  osc.type = prof.wave;
+  osc.frequency.setValueAtTime(startFreq, now);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(55, startFreq + prof.slide), now + prof.dur);
+  filter.type = 'lowpass'; filter.frequency.setValueAtTime(prof.filterHz, now);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(prof.vol, now + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + prof.dur);
+  osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+  osc.start(now); osc.stop(now + prof.dur + 0.01);
+}
+
+function speakVoice(who, text) {
+  if (!state || !state.voiceEnabled) return;
+  stopVoice();
+  const prof = VOICE_8BIT_PROFILES[who] || VOICE_8BIT_PROFILES.system;
+  const raw = String(text || 'бип буп').replace(/[^a-zA-Zа-яА-ЯёЁ0-9\s,.!?]/g, '').trim();
+  if (!raw) return;
+  const maxBlips = Math.min(18, Math.max(7, Math.floor(raw.length / 3)));
+  let tMs = 0, blips = 0;
+  for (let i = 0; i < raw.length && blips < maxBlips; i++) {
+    const ch = raw[i];
+    if (ch === ' ') { tMs += Math.floor(prof.stepMs * 0.45); continue; }
+    if (ch === ',' || ch === '.' || ch === '!' || ch === '?') { tMs += Math.floor(prof.stepMs * 1.1); continue; }
+    if (i % 2 === 1 && blips > 0) continue;
+    const code = ch.charCodeAt(0) + i * 7;
+    const isAccent = raw[i + 1] === '!' || raw[i + 1] === '?' || ch === ch.toUpperCase();
+    const delay = tMs;
+    voiceTimers.push(setTimeout(() => play8BitSyllable(prof, code, isAccent), delay));
+    blips++;
+    tMs += prof.stepMs + (code % 3) * 10;
   }
+}
 
-  function updatePcScreenOverlay(camDistToTarget) {
-    const bezel = document.getElementById('pc-monitor-bezel');
-    if (!bezel || cameraMode !== 'pc' || !activePcScreen || !activePcScreen.mesh) return;
-
-    const mesh = activePcScreen.mesh;
-    mesh.updateWorldMatrix(true, false);
-    camera.updateMatrixWorld(true);
-
-    const hw = activePcScreen.w / 2, hh = activePcScreen.h / 2;
-    if (_corners.length === 0) for (let i = 0; i < 4; i++) _corners.push(new THREE.Vector3());
-    _corners[0].set(-hw,  hh, 0);
-    _corners[1].set( hw,  hh, 0);
-    _corners[2].set(-hw, -hh, 0);
-    _corners[3].set( hw, -hh, 0);
-
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, behind = false;
-    const vw = window.innerWidth, vh = window.innerHeight;
-    for (let i = 0; i < 4; i++) {
-      _corners[i].applyMatrix4(mesh.matrixWorld);
-      _corners[i].project(camera);
-      if (_corners[i].z > 1) behind = true;
-      const sx = (_corners[i].x * 0.5 + 0.5) * vw;
-      const sy = (-_corners[i].y * 0.5 + 0.5) * vh;
-      if (sx < minX) minX = sx; if (sx > maxX) maxX = sx;
-      if (sy < minY) minY = sy; if (sy > maxY) maxY = sy;
-    }
-
-    const rectW = maxX - minX, rectH = maxY - minY;
-    if (behind || rectW < 60 || rectH < 40) { bezel.style.opacity = '0'; return; }
-
-    bezel.style.left = Math.round(minX) + 'px';
-    bezel.style.top = Math.round(minY) + 'px';
-    bezel.style.width = Math.round(rectW) + 'px';
-    bezel.style.height = Math.round(rectH) + 'px';
-    bezel.style.opacity = Math.max(0, Math.min(1, 1 - (camDistToTarget - 0.12) / 0.55)).toFixed(2);
-  }
-
-  // ==================== ХЕЛПЕРЫ ====================
-
-  function clearGroup(grp) {
-    if (!grp) return;
-    while (grp.children.length > 0) grp.remove(grp.children[0]);
-  }
-
-  function makeRoundedBoxGeo(w, h, d, r, bevel = 0.01) {
-    return Models3D.makeRoundedBox(w, h, d, r, bevel);
-  }
-
-  function createEnvMap() {
-    try {
-      const c = document.createElement('canvas'); c.width = 256; c.height = 128;
-      const g = c.getContext('2d');
-      const grad = g.createLinearGradient(0, 0, 0, 128);
-      grad.addColorStop(0, '#475569'); grad.addColorStop(0.5, '#1e293b'); grad.addColorStop(1, '#0f172a');
-      g.fillStyle = grad; g.fillRect(0, 0, 256, 128);
-      g.fillStyle = '#fff7ed'; g.fillRect(108, 6, 40, 14);
-      g.fillStyle = '#7dd3fc'; g.fillRect(28, 36, 46, 36);
-      const tex = new THREE.CanvasTexture(c);
-      tex.mapping = THREE.EquirectangularReflectionMapping;
-      tex.encoding = THREE.sRGBEncoding;
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      const env = pmrem.fromEquirectangular(tex).texture;
-      tex.dispose(); pmrem.dispose();
-      return env;
-    } catch (e) { return null; }
-  }
-
-  function makeFloorTexture(style) {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
-    const g = c.getContext('2d');
-    if (style === 'soviet') {
-      g.fillStyle = '#7c5836'; g.fillRect(0, 0, 512, 512);
-      for (let y = 0; y < 512; y += 32) {
-        for (let x = 0; x < 512; x += 64) {
-          g.fillStyle = ((x + y) / 32) % 2 === 0 ? '#6e4c2e' : '#85603c';
-          g.fillRect(x, y, 62, 30);
-          g.fillStyle = '#3d2817'; g.fillRect(x, y + 30, 64, 2);
-        }
-      }
-    } else if (style === 'marble') {
-      g.fillStyle = '#181c26'; g.fillRect(0, 0, 512, 512);
-      g.strokeStyle = 'rgba(251, 191, 36, 0.22)'; g.lineWidth = 3;
-      for (let i = 0; i < 18; i++) {
-        g.beginPath(); g.moveTo((i * 83) % 512, 0);
-        g.bezierCurveTo((i * 131) % 512, 180, (i * 59) % 512, 340, (i * 197) % 512, 512); g.stroke();
-      }
-      g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 2;
-      for (let p = 0; p < 512; p += 128) { g.strokeRect(p, 0, 128, 512); g.strokeRect(0, p, 512, 128); }
-    } else if (style === 'tile') {
-      g.fillStyle = '#cbd5e1'; g.fillRect(0, 0, 512, 512);
-      g.strokeStyle = '#94a3b8'; g.lineWidth = 3;
-      for (let p = 0; p < 512; p += 64) { g.strokeRect(p, 0, 64, 512); g.strokeRect(0, p, 512, 64); }
-    } else {
-      const palettes = {
-        studio: ['#9b7a58', '#8d6d4d', '#a58462', '#826345'],
-        loft: ['#473123', '#3e291c', '#523828', '#352217'],
-        business: ['#5c3f2b', '#513725', '#684831', '#483020']
-      };
-      const tones = palettes[style] || palettes.business;
-      g.fillStyle = tones[0]; g.fillRect(0, 0, 512, 512);
-      for (let r = 0; r < 8; r++) {
-        const y = r * 64, off = (r % 2) * 140;
-        for (let seg = -1; seg <= 2; seg++) {
-          const x = seg * 256 + off;
-          g.fillStyle = tones[(r + seg + 4) % tones.length]; g.fillRect(x, y + 1, 254, 62);
-          g.fillStyle = 'rgba(20,10,5,0.45)'; g.fillRect(x, y, 256, 2); g.fillRect(x, y, 2, 64);
-        }
-      }
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(4, 4); tex.encoding = THREE.sRGBEncoding;
-    return tex;
-  }
-
-  function makeWallTexture(style) {
-    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
-    const g = c.getContext('2d');
-    if (style === 'soviet') {
-      g.fillStyle = '#c8bd9e'; g.fillRect(0, 0, 256, 256);
-      for (let x = 0; x < 256; x += 32) { g.fillStyle = 'rgba(130, 118, 86, 0.25)'; g.fillRect(x, 0, 12, 256); }
-    } else if (style === 'loft') {
-      g.fillStyle = '#3b261f'; g.fillRect(0, 0, 256, 256);
-      const reds = ['#7c3526', '#6b2c20', '#8c3d2c', '#5e251b'];
-      for (let r = 0; r < 16; r++) {
-        const y = r * 16, off = (r % 2) * 24;
-        for (let bx = -1; bx < 7; bx++) { g.fillStyle = reds[(r * 3 + bx + 6) % reds.length]; g.fillRect(bx * 48 + off + 2, y + 2, 44, 13); }
-      }
-    } else if (style === 'studio') {
-      g.fillStyle = '#cbd5e1'; g.fillRect(0, 0, 256, 256);
-    } else if (style === 'marble') {
-      g.fillStyle = '#141a29'; g.fillRect(0, 0, 256, 256);
-      g.fillStyle = 'rgba(251, 191, 36, 0.28)'; g.fillRect(0, 0, 3, 256); g.fillRect(128, 0, 3, 256);
-    } else {
-      g.fillStyle = '#263044'; g.fillRect(0, 0, 256, 256);
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(4, 2); tex.encoding = THREE.sRGBEncoding;
-    return tex;
-  }
-
-  function makeSovietCarpetTexture() {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 320;
-    const g = c.getContext('2d');
-    g.fillStyle = '#7f1d1d'; g.fillRect(0, 0, 512, 320);
-    g.strokeStyle = '#d97706'; g.lineWidth = 14; g.strokeRect(14, 14, 484, 292);
-    g.strokeStyle = '#fef3c7'; g.lineWidth = 4; g.strokeRect(32, 32, 448, 256);
-    g.fillStyle = '#1e293b'; g.beginPath(); g.moveTo(256, 70); g.lineTo(395, 160); g.lineTo(256, 250); g.lineTo(117, 160); g.closePath(); g.fill();
-    g.fillStyle = '#d97706'; g.beginPath(); g.moveTo(256, 102); g.lineTo(340, 160); g.lineTo(256, 218); g.lineTo(172, 160); g.closePath(); g.fill();
-    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; return tex;
-  }
-
-  function makeModernRugTexture() {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
-    const g = c.getContext('2d');
-    g.fillStyle = '#1e293b'; g.fillRect(0, 0, 512, 512);
-    g.strokeStyle = '#38bdf8'; g.lineWidth = 5; g.strokeRect(36, 36, 440, 440);
-    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; return tex;
-  }
-
-  function makeDesktopPreviewTex(subtitle, accent) {
-    const c = document.createElement('canvas'); c.width = 640; c.height = 340;
-    const g = c.getContext('2d');
-    const bg = g.createRadialGradient(130, 80, 20, 320, 170, 420);
-    bg.addColorStop(0, '#172554'); bg.addColorStop(1, '#090d1a');
-    g.fillStyle = bg; g.fillRect(0, 0, 640, 340);
-    g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(20, 16, 600, 48);
-    g.fillStyle = '#f8fafc'; g.font = 'bold 19px sans-serif'; g.fillText('OlegOS Desktop v8', 34, 42);
-    g.fillStyle = '#94a3b8'; g.font = '12px sans-serif'; g.fillText(subtitle || 'Рабочий стол Олега', 34, 58);
-    const cols = ['#3b82f6','#9333ea','#0ea5e9','#f59e0b','#84cc16','#f97316','#06b6d4','#ef4444','#ec4899','#0284c7','#fb923c','#10b981'];
-    for (let i = 0; i < 12; i++) {
-      const bx = 24 + (i % 6) * 100, by = 80 + Math.floor(i / 6) * 98;
-      g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(bx, by, 86, 82);
-      g.fillStyle = cols[i]; g.fillRect(bx + 21, by + 14, 44, 44);
-    }
-    g.fillStyle = '#020617'; g.fillRect(0, 302, 640, 38);
-    g.fillStyle = accent || '#38bdf8'; g.fillRect(14, 310, 74, 22);
-    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; return tex;
-  }
-
-  function makeSideScreenTex(title, accent) {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 280;
-    const g = c.getContext('2d');
-    g.fillStyle = '#070b14'; g.fillRect(0, 0, 512, 280);
-    g.fillStyle = '#0f172a'; g.fillRect(0, 0, 512, 32);
-    g.fillStyle = accent || '#38bdf8'; g.font = 'bold 16px monospace'; g.fillText(title, 14, 22);
-    ['> ОлегТвич LIVE: +1 800 зрит.', '> OlegStore: Покупатель в зале!', '> Fastboot: Пекин 16:00:00', '> VibeCode: 0 багов в проде'].forEach((ln, i) => {
-      g.fillStyle = i % 2 === 0 ? '#4ade80' : '#cbd5e1'; g.fillText(ln, 14, 72 + i * 44);
-    });
-    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; return tex;
-  }
-
-  function makeSignTexture(text, bgHex = '#090e1a', accent = '#38bdf8') {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 72;
-    const g = c.getContext('2d');
-    g.fillStyle = bgHex; g.fillRect(0, 0, 512, 72);
-    g.strokeStyle = accent; g.lineWidth = 4; g.strokeRect(4, 4, 504, 64);
-    g.fillStyle = '#f8fafc'; g.font = 'bold 26px sans-serif'; g.textAlign = 'center';
-    g.fillText(text, 256, 46);
-    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; return tex;
-  }
-
-  function makePhoneLabelTex(modelName, isFlashed) {
-    const key = modelName + (isFlashed ? '_f' : '');
-    if (labelTexCache[key]) return labelTexCache[key];
-    const c = document.createElement('canvas'); c.width = 256; c.height = 64;
-    const g = c.getContext('2d');
-    g.fillStyle = isFlashed ? '#082f49' : '#0f172a'; g.fillRect(0, 0, 256, 64);
-    g.strokeStyle = isFlashed ? '#38bdf8' : 'rgba(255,255,255,0.35)'; g.lineWidth = 4; g.strokeRect(2, 2, 252, 60);
-    let shortName = modelName.replace('Samsung ', '').replace('Google ', '').replace('OnePlus ', '1+ ').replace('Huawei ', '');
-    if (shortName.length > 16) shortName = shortName.slice(0, 15) + '…';
-    g.fillStyle = isFlashed ? '#7dd3fc' : '#f8fafc'; g.font = 'bold 22px sans-serif'; g.textAlign = 'center';
-    g.fillText(shortName, 128, 40);
-    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
-    labelTexCache[key] = tex;
-    return tex;
-  }
-
-  function makeClockFaceTexture() {
-    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
-    const g = c.getContext('2d');
-    g.fillStyle = '#f8fafc'; g.beginPath(); g.arc(128, 128, 122, 0, Math.PI * 2); g.fill();
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      g.strokeStyle = i % 3 === 0 ? '#0f172a' : '#64748b'; g.lineWidth = i % 3 === 0 ? 6 : 3;
-      g.beginPath(); g.moveTo(128 + Math.cos(a) * 94, 128 + Math.sin(a) * 94); g.lineTo(128 + Math.cos(a) * 112, 128 + Math.sin(a) * 112); g.stroke();
-    }
-    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; return tex;
-  }
-
-  // ==================== 3D МОДЕЛЬ МАШИНЫ С ТЮНИНГОМ ====================
-
-  function buildCarMesh(carCfg, tuning) {
-    const t = tuning || {};
-    const car = new THREE.Group();
-    const isSuv = carCfg.shape === 'suv', isSport = carCfg.shape === 'sport';
-    const bodyCol = t.paint || carCfg.color || '#ef4444';
-    const bodyMat = new THREE.MeshPhysicalMaterial({ color: bodyCol, roughness: 0.22, metalness: 0.55, clearcoat: 1.0 });
-    const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.5, clearcoat: 1 });
-    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 });
-    const rimMat   = new THREE.MeshStandardMaterial({ color: t.rims || '#e2e8f0', metalness: 0.92, roughness: 0.18 });
-    const headMat  = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
-    const tailMat  = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-
-    const chassisH = isSuv ? 0.62 : (isSport ? 0.40 : 0.48);
-    const chassisW = isSport ? 2.25 : 2.05;
-    const chassis = new THREE.Mesh(makeRoundedBoxGeo(chassisW, chassisH, 1.02, 0.1, 0.03), bodyMat);
-    chassis.position.y = 0.22 + chassisH / 2;
-    car.add(chassis);
-
-    const cabW = isSuv ? 1.48 : (isSport ? 0.98 : 1.15);
-    const cabH = isSuv ? 0.54 : (isSport ? 0.34 : 0.42);
-    const cabin = new THREE.Mesh(makeRoundedBoxGeo(cabW, cabH, 0.9, 0.09, 0.025), isSuv ? bodyMat : glassMat);
-    cabin.position.set(isSuv ? -0.15 : -0.05, 0.22 + chassisH + cabH / 2 - 0.04, 0);
-    car.add(cabin);
-
-    if (isSuv) {
-      const winBand = new THREE.Mesh(new THREE.BoxGeometry(cabW + 0.02, cabH * 0.58, 0.92), glassMat);
-      winBand.position.copy(cabin.position); car.add(winBand);
-    }
-
-    if (isSport || t.spoiler) {
-      const spoiler = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 1.02), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6 }));
-      spoiler.position.set(-chassisW / 2 + 0.12, 0.22 + chassisH + 0.16, 0);
-      const stL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.04), rimMat); stL.position.set(-chassisW / 2 + 0.12, 0.22 + chassisH + 0.07, -0.32);
-      const stR = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.04), rimMat); stR.position.set(-chassisW / 2 + 0.12, 0.22 + chassisH + 0.07,  0.32);
-      car.add(spoiler, stL, stR);
-    }
-
-    if (t.neon) {
-      const under = new THREE.Mesh(new THREE.PlaneGeometry(chassisW * 0.92, 1.08), new THREE.MeshBasicMaterial({ color: t.neon, transparent: true, opacity: 0.65, side: THREE.DoubleSide }));
-      under.rotation.x = -Math.PI / 2; under.position.y = 0.03; car.add(under);
-    }
-
-    const wxOff = chassisW * 0.32;
-    [[-wxOff, -0.52], [wxOff, -0.52], [-wxOff, 0.52], [wxOff, 0.52]].forEach(([wx, wz]) => {
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.13, 14), wheelMat); w.rotation.x = Math.PI / 2; w.position.set(wx, 0.22, wz);
-      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.14, 12), rimMat); rim.rotation.x = Math.PI / 2; rim.position.set(wx, 0.22, wz);
-      car.add(w, rim);
-    });
-
-    [-0.32, 0.32].forEach(fz => {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.22), headMat); hl.position.set( chassisW / 2, 0.24 + chassisH * 0.55, fz);
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.22), tailMat); tl.position.set(-chassisW / 2, 0.24 + chassisH * 0.55, fz);
-      car.add(hl, tl);
-    });
-    return car;
-  }
-
-  function syncCar(carCfg, tuning) {
-    currentCarCfg = carCfg || null;
-    if (tuning) currentCarTuning = Object.assign({}, currentCarTuning, tuning);
-    if (!initialized) return;
-
-    clearGroup(parkedCarAptGroup);
-    clearGroup(yardCarGroup);
-    clearGroup(garageCarGroup);
-    if (!currentCarCfg) return;
-
-    const groundY = currentAptLevel >= 4 ? -6.5 : (currentAptLevel === 3 ? -3.0 : -0.6);
-    const carApt = buildCarMesh(currentCarCfg, currentCarTuning);
-    carApt.position.set(2.2, groundY, -6.4); carApt.rotation.y = 0.22;
-    parkedCarAptGroup.add(carApt);
-
-    const carYard = buildCarMesh(currentCarCfg, currentCarTuning);
-    carYard.position.set(3.8, 0, -3.0); carYard.rotation.y = -0.35;
-    yardCarGroup.add(carYard);
-
-    const carGar = buildCarMesh(currentCarCfg, currentCarTuning);
-    carGar.position.set(0, 0, -0.2); carGar.rotation.y = 0.35;
-    garageCarGroup.add(carGar);
-  }
-
-  // ==================== 3D РУКИ + ОДЕЖДА ОЛЕГА ====================
-
-  function buildCameraAttachments() {
-    fistsGroup = new THREE.Group();
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xebb98f, roughness: 0.55 });
-    sleeveMatShared = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.8 });
-    const watchBandMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.4 });
-    watchFaceMatShared = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.6 });
-
-    function makeArm(side) {
-      const g = new THREE.Group();
-      const palm = new THREE.Mesh(makeRoundedBoxGeo(0.095, 0.088, 0.095, 0.032, 0.014), skinMat);
-      g.add(palm);
-      for (let i = 0; i < 4; i++) {
-        const kn = new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 8), skinMat);
-        kn.position.set(-0.034 + i * 0.023, 0.015, -0.044); g.add(kn);
-      }
-      const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.04, 0.08, 12), skinMat);
-      wrist.rotation.x = Math.PI / 2; wrist.position.set(0, -0.008, 0.075); g.add(wrist);
-      if (side === -1) {
-        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.041, 0.028, 14), watchBandMat); band.rotation.x = Math.PI / 2; band.position.set(0, -0.006, 0.082);
-        const dial = new THREE.Mesh(makeRoundedBoxGeo(0.038, 0.012, 0.042, 0.008, 0.003), watchFaceMatShared); dial.position.set(0, 0.036, 0.082);
-        g.add(band, dial);
-      }
-      const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.056, 0.28, 14), sleeveMatShared);
-      sleeve.rotation.x = Math.PI / 2; sleeve.position.set(0, -0.015, 0.23); g.add(sleeve);
-      g.position.set(side * 0.27, -0.23, -0.44);
-      return g;
-    }
-
-    leftFist = makeArm(-1); rightFist = makeArm(1);
-    fistsGroup.add(leftFist, rightFist); fistsGroup.visible = false;
-    camera.add(fistsGroup);
-
-    pocketPhoneGroup = new THREE.Group();
-    const metalFrame = new THREE.Mesh(makeRoundedBoxGeo(0.36, 0.20, 0.016, 0.024, 0.004), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.9, roughness: 0.2 }));
-    const screenGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.33, 0.175), new THREE.MeshBasicMaterial({ color: 0x1e3a8a }));
-    screenGlow.position.z = 0.009;
-    pocketPhoneGroup.add(metalFrame, screenGlow);
-
-    [-1, 1].forEach(side => {
-      const hand = new THREE.Group();
-      const palm = new THREE.Mesh(makeRoundedBoxGeo(0.05, 0.09, 0.045, 0.016, 0.008), skinMat); palm.position.set(side * 0.195, -0.03, 0.005);
-      const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.042, 0.25, 12), sleeveMatShared);
-      forearm.rotation.z = side * 0.35; forearm.rotation.x = 0.55; forearm.position.set(side * 0.25, -0.15, 0.08);
-      hand.add(palm, forearm); pocketPhoneGroup.add(hand);
-    });
-    pocketPhoneGroup.position.set(0, -0.52, -0.44); pocketPhoneGroup.visible = false;
-    camera.add(pocketPhoneGroup);
-
-    heldPhoneGroup = new THREE.Group();
-    heldPhoneGroup.position.set(0.26, -0.18, -0.42);
-    heldPhoneGroup.rotation.set(0.12, -0.35, 0.08);
-    heldPhoneGroup.visible = false;
-    camera.add(heldPhoneGroup);
-  }
-
-  function syncOutfit(outfit) {
-    if (!outfit) return;
-    if (sleeveMatShared && outfit.hoodie) sleeveMatShared.color.set(outfit.hoodie);
-    if (watchFaceMatShared && outfit.watch) {
-      watchFaceMatShared.color.set(outfit.watch);
-      watchFaceMatShared.emissive.set(outfit.watch);
+function playPixel6Meme() {
+  if (!state || (!state.sfxEnabled && !state.voiceEnabled)) return;
+  stopVoice();
+  if (window.AndroidTTS && typeof window.AndroidTTS.playAssetSound === 'function') {
+    const candidates = ['pixel6.mp4', 'pixel6.mp3', 'video_1.mp4'];
+    for (let i = 0; i < candidates.length; i++) {
+      if (window.AndroidTTS.playAssetSound(candidates[i])) return;
     }
   }
+  try {
+    const audio = new Audio('pixel6.mp4');
+    audio.play().catch(() => speakVoice('system', 'Пиксель шесть!'));
+  } catch (e) { speakVoice('system', 'Пиксель шесть!'); }
+}
 
-  function buildSinglePhoneMesh(p) {
-    initPhoneCache();
-    const phone = new THREE.Group();
-    const frame = new THREE.Mesh(phoneCache.frameGeo, phoneCache.frameMat);
-    const body = new THREE.Mesh(phoneCache.bodyGeo, new THREE.MeshPhysicalMaterial({ color: p.color, roughness: 0.22, metalness: 0.28, clearcoat: 0.9 }));
-    const screen = new THREE.Mesh(phoneCache.screenGeo, phoneCache.screenMat);
-    screen.rotation.y = Math.PI; screen.position.z = -0.0072;
-    phone.add(frame, body, screen);
+const RADIO_TRACKS = [
+  { id: 'off',   name: '🔇 Выключено',        tempo: 0,   notes: [] },
+  { id: 'lofi',  name: '🌙 Ночной Вайбкод',   tempo: 420, notes: [261, 329, 392, 493, 293, 349, 440, 523] },
+  { id: 'chill', name: '☕ Кофейный 8-Бит',   tempo: 340, notes: [220, 261, 329, 392, 196, 246, 293, 392] },
+  { id: 'city',  name: '🏙️ Москва-Сити Синт', tempo: 280, notes: [174, 220, 261, 349, 196, 246, 293, 392] }
+];
 
-    const cz = 0.0085;
-    if (p.style === 'cam-circle') {
-      const island = new THREE.Mesh(phoneCache.islandCircleGeo, phoneCache.islandMat); island.rotation.x = Math.PI / 2; island.position.set(0, 0.048, cz);
-      const ring = new THREE.Mesh(phoneCache.islandRingGeo, phoneCache.lensBezel); ring.position.set(0, 0.048, cz + 0.003);
-      phone.add(island, ring);
-      addLens(phone, -0.013, 0.060, cz + 0.002); addLens(phone, 0.013, 0.060, cz + 0.002);
-      addLens(phone, -0.013, 0.036, cz + 0.002); addLens(phone, 0.013, 0.036, cz + 0.002);
-    } else if (p.style === 'cam-square') {
-      const island = new THREE.Mesh(phoneCache.islandSquareGeo, phoneCache.islandMat); island.position.set(-0.022, 0.068, cz);
-      phone.add(island);
-      addLens(phone, -0.032, 0.079, cz + 0.0025); addLens(phone, -0.032, 0.056, cz + 0.0025); addLens(phone, -0.011, 0.068, cz + 0.0025);
-    } else if (p.style === 'cam-bar') {
-      const bar = new THREE.Mesh(phoneCache.islandBarGeo, phoneCache.islandMat); bar.position.set(0, 0.062, cz);
-      phone.add(bar);
-      addLens(phone, -0.028, 0.062, cz + 0.003); addLens(phone, -0.004, 0.062, cz + 0.003); addLens(phone, 0.020, 0.062, cz + 0.003);
-    } else {
-      const strip = new THREE.Mesh(phoneCache.islandStripGeo, phoneCache.islandMat); strip.position.set(-0.028, 0.055, cz - 0.001);
-      phone.add(strip);
-      addLens(phone, -0.028, 0.078, cz + 0.002); addLens(phone, -0.028, 0.055, cz + 0.002); addLens(phone, -0.028, 0.032, cz + 0.002);
+function setRadioTrack(trackId) {
+  state.radioTrack = trackId;
+  saveState();
+  if (radioInterval) { clearInterval(radioInterval); radioInterval = null; }
+  const tr = RADIO_TRACKS.find(t => t.id === trackId);
+  if (!tr || tr.id === 'off') { if (currentApp === 'music') renderApp(); return; }
+  radioStep = 0;
+  radioInterval = setInterval(() => {
+    if (!state.sfxEnabled || state.radioTrack === 'off') return;
+    const note = tr.notes[radioStep % tr.notes.length];
+    playTone(note, 0.28, 'triangle', 0.045, 0);
+    if (radioStep % 2 === 0) playTone(note / 2, 0.24, 'sine', 0.05, 0);
+    radioStep++;
+  }, tr.tempo);
+  if (currentApp === 'music') renderApp();
+}
+
+// ==================== СОСТОЯНИЕ И СОХРАНЕНИЕ ====================
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('olegos_save_v2');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const merged = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
+      if (!Array.isArray(merged.flashedPhones)) merged.flashedPhones = [];
+      if (!Array.isArray(merged.ownedCars)) merged.ownedCars = [];
+      if (!Array.isArray(merged.storeStock)) merged.storeStock = [];
+      if (!Array.isArray(merged.workshopQueue)) merged.workshopQueue = [];
+      if (!merged.pcParts) merged.pcParts = { pc: 0, monitors: 1, mic: 0, chair: 0 };
+      if (!merged.decor) merged.decor = { wallTint: '#ffffff', tv: false, aquarium: false, rgb: false, rgbColor: '#38bdf8' };
+      if (!merged.outfit) merged.outfit = { hoodie: '#1e3a8a', watch: '#38bdf8', owned: ['h_blue', 'w_blue'] };
+      if (!merged.carTuning) merged.carTuning = { paint: null, neon: null, spoiler: false, rims: '#e2e8f0' };
+      if (typeof merged.creditRating !== 'number') merged.creditRating = 520;
+      if (typeof merged.fridgeCount !== 'number') merged.fridgeCount = 3;
+      Object.values(merged.chats).forEach(c => { if (typeof c.waiting !== 'boolean') c.waiting = false; });
+      return merged;
     }
-    return phone;
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_STATE));
+}
+
+function saveState() { try { localStorage.setItem('olegos_save_v2', JSON.stringify(state)); } catch (e) {} }
+
+let state = loadState();
+let deviceMode = 'none', currentApp = null, subView = null;
+let activeOrder = null, orderProgress = 0, orderBug = false, bugGrid = [], promptCooldownUntil = 0;
+let codeLog = ['> Добро пожаловать в VibeCode IDE v8.2', '> Выбери заказ и начни промптить!'];
+let coffeeCooldownUntil = 0, catPetCooldownUntil = 0, dadHelpCooldownUntil = 0, balconyCooldownUntil = 0;
+let activeGuestCfg = null, flashGame = null, flashInterval = null;
+let shopFilter = 'Все', pushTargetApp = null, pushTimer = null, currentCall = null;
+
+// ==================== УТИЛИТЫ И БОНУСЫ ====================
+
+function fmt(num) { return Math.floor(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽'; }
+function getTotalDebt() { return state.loans.reduce((sum, l) => sum + Math.ceil(l.amount), 0); }
+
+function getPhoneBonusPercent() {
+  let bonus = 0;
+  state.ownedPhones.forEach(id => {
+    const p = PHONES_CATALOG.find(x => x.id === id);
+    if (p) bonus += state.flashedPhones.includes(id) ? p.bonus * 2 : p.bonus;
+  });
+  return bonus;
+}
+
+function getPcPartsBonus() {
+  let bonus = 0, tap = 0;
+  Object.keys(PC_PART_CATALOG).forEach(cat => {
+    const lvl = state.pcParts[cat] || 0;
+    const tier = PC_PART_CATALOG[cat].tiers.find(t => t.level === lvl) || PC_PART_CATALOG[cat].tiers[0];
+    bonus += tier.bonus; tap += tier.tap;
+  });
+  return { bonus, tap };
+}
+
+function getActiveCarObj() { return state.activeCarId ? (CARS_CATALOG.find(c => c.id === state.activeCarId) || null) : null; }
+
+function getTotalIncomeBonusPercent() {
+  const pcB = getPcPartsBonus().bonus;
+  const aptB = (APARTMENTS[state.aptLevel] || APARTMENTS[0]).bonus;
+  const car = getActiveCarObj();
+  const carB = car ? (car.bonus + (state.carTuning && state.carTuning.spoiler ? 10 : 0)) : 0;
+  const decB = (state.decor.tv ? 10 : 0) + (state.decor.aquarium ? 8 : 0) + (state.decor.rgb ? 5 : 0);
+  const hoodieObj = (typeof HOODIE_ITEMS !== 'undefined') ? HOODIE_ITEMS.find(h => h.color === (state.outfit && state.outfit.hoodie)) : null;
+  return getPhoneBonusPercent() + pcB + aptB + carB + decB + (hoodieObj ? hoodieObj.bonus : 0);
+}
+
+function getEffectiveTapPower() { return state.tapPower + getPcPartsBonus().tap; }
+function getTotalPassiveIncome() { return state.passiveIncome + (state.officeOwned ? state.officeJuniors * 4500 : 0); }
+function getRank() { let r = RANKS[0].title; RANKS.forEach(item => { if (state.totalEarned >= item.min) r = item.title; }); return r; }
+
+function addMoney(amount, text) {
+  state.money += amount;
+  if (amount > 0) { state.totalEarned += amount; SFX.money(); }
+  if (text) {
+    state.transactions.unshift({ text, amount, day: state.day });
+    if (state.transactions.length > 30) state.transactions.pop();
+  }
+  saveState(); updateHomeUI();
+}
+
+function showPush(icon, title, text, targetApp, silent = false) {
+  if (!silent) SFX.push();
+  pushTargetApp = targetApp;
+  document.getElementById('push-icon').textContent = icon;
+  document.getElementById('push-title').textContent = title;
+  document.getElementById('push-text').textContent = text;
+  const banner = document.getElementById('push-banner');
+  banner.classList.remove('hidden');
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => banner.classList.add('hidden'), 4200);
+}
+
+function onPushClick() {
+  SFX.click();
+  document.getElementById('push-banner').classList.add('hidden');
+  if (Room3D.isFightActive()) return;
+  if (pushTargetApp) {
+    if (deviceMode === 'pc') openApp(pushTargetApp);
+    else openPhone(pushTargetApp);
+  }
+}
+
+// ==================== КОФЕ, ЕДА И КОЛЛЕКТОРЫ ====================
+
+function drinkCoffeeFromDesk() {
+  if (Room3D.isFightActive()) return;
+  const now = Date.now();
+  if (now < coffeeCooldownUntil) {
+    SFX.error();
+    showPush('☕', 'Кофе остывает', `Новая чашка через ${Math.ceil((coffeeCooldownUntil - now) / 1000)}с`, null, true);
+    return;
+  }
+  coffeeCooldownUntil = now + 15000;
+  state.stress = Math.max(0, state.stress - 18);
+  state.energy = Math.min(100, state.energy + 12);
+  state.coffeesDrunk += 1;
+  SFX.coffee(); Room3D.playCoffeeSip();
+  speakVoice('system', 'Вкусный кофе!');
+  showPush('☕', 'Бодрящий кофе!', 'Стресс -18% • Энергия +12%!', null, true);
+  saveState(); updateHomeUI();
+}
+
+function eatDeskFood() {
+  if (!state.deskFood) return;
+  const f = state.deskFood;
+  state.hunger = Math.min(100, state.hunger + f.hunger);
+  state.energy = Math.min(100, state.energy + f.energy);
+  state.stress = Math.max(0, state.stress + f.stress);
+  state.deskFood = null;
+  SFX.win(); Room3D.syncDeskFood(null); Room3D.refreshStationUI();
+  speakVoice('system', 'Очень вкусно!');
+  showPush(f.icon, `Съел: ${f.name}`, `Голод +${f.hunger}% • Энергия +${f.energy}%!`, null, true);
+  saveState(); updateHomeUI();
+  if (currentApp === 'food') renderApp();
+}
+
+function startDailyCollectorRaid() {
+  if (Room3D.isFightActive() || flashGame || getTotalDebt() <= 0) return;
+  if (!document.getElementById('call-overlay').classList.contains('hidden')) {
+    SFX.stopRingtone(); document.getElementById('call-overlay').classList.add('hidden'); currentCall = null;
+  }
+  if (deviceMode !== 'none') closeDevices();
+  if (Room3D.getLocation() !== 'apt') Room3D.setLocation('apt');
+
+  state.lastRaidDay = state.day; saveState();
+  const isSuperRaid = (state.day % 7 === 0), dayScale = Math.min(state.day - 1, 15);
+  SFX.knock();
+
+  if (isSuperRaid) {
+    const bossCfg = { name: '👑 Босс МФО «Краб»', hp: 190 + dayScale * 18, dmg: 18 + Math.floor(dayScale * 1.2), speed: 1.5, color: 0x450a0a, accentColor: 0xfbbf24, archetype: 'superboss' };
+    const h1 = { name: '🤬 Охранник Колян', hp: 85 + dayScale * 8, dmg: 11, speed: 1.65, color: 0x1e293b, accentColor: 0xef4444, hatType: 'beanie', archetype: 'brawler' };
+    const h2 = { name: '🕶️ Охранник Толян', hp: 85 + dayScale * 8, dmg: 11, speed: 1.72, color: 0x3b0764, accentColor: 0xa855f7, hatType: 'cap', archetype: 'fast' };
+    showPush('👑', `ДЕНЬ ${state.day}: СУПЕР-РЕЙД БОССА!`, 'Пришёл Босс МФО с охраной! Бей хуком по площади!', null, true);
+    speakVoice('collector', 'Олег! Сам Босс пришёл за долгами!');
+    Room3D.startFight({ isSuperRaid: true, name: '👑 Босс МФО «Краб»', reward: 25000 + state.day * 3000, enemies: [bossCfg, h1, h2] });
+    return;
   }
 
-  function holdPhoneInHand(phoneObj) {
-    if (!initialized || !heldPhoneGroup) return;
-    clearGroup(heldPhoneGroup);
-    if (!phoneObj) { heldPhoneId = null; heldPhoneGroup.visible = false; return; }
-    heldPhoneId = phoneObj.id;
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xebb98f, roughness: 0.55 });
-    const palm = new THREE.Mesh(makeRoundedBoxGeo(0.08, 0.07, 0.05, 0.02, 0.01), skinMat); palm.position.set(0.01, -0.05, 0.02);
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.045, 0.24, 10), sleeveMatShared);
-    arm.rotation.x = Math.PI / 2.2; arm.position.set(0.03, -0.11, 0.14);
-    const pMesh = buildSinglePhoneMesh(phoneObj); pMesh.scale.set(0.88, 0.88, 0.88); pMesh.position.set(0, 0.02, -0.01);
-    heldPhoneGroup.add(palm, arm, pMesh);
-    heldPhoneGroup.visible = cameraMode === 'walk' && !fight;
+  const f = COLLECTOR_FIGHTERS[(state.day - 1) % COLLECTOR_FIGHTERS.length];
+  showPush('🥊', `День ${state.day}: ПРИШЛИ КОЛЛЕКТОРЫ!`, `${f.name} ворвался в квартиру! Отбивайся!`, null, true);
+  speakVoice('collector', f.shout);
+  Room3D.startFight({
+    isSuperRaid: false, name: f.name, hp: f.baseHp + dayScale * 15, dmg: f.baseDmg + Math.floor(dayScale * 1.2),
+    speed: f.speed, color: f.color, accentColor: f.accentColor, hatType: f.hatType, archetype: f.archetype,
+    reward: 4500 + state.day * 1800
+  });
+}
+
+function onCollectorFightWin(enemyName, reward, isSuperRaid) {
+  SFX.win(); state.raidsWon += 1; state.stress = Math.max(0, state.stress - 18);
+  addMoney(reward, `Трофей после боя (${enemyName})`);
+  if (isSuperRaid) {
+    let writtenOff = 0;
+    state.loans.forEach(l => { if (l.amount > 0) { const cut = Math.floor(l.amount * 0.10); l.amount = Math.max(0, l.amount - cut); writtenOff += cut; } });
+    state.creditRating = Math.min(900, (state.creditRating || 520) + 35);
+    showPush('👑', 'БОСС ПОВЕРЖЕН!', `Трофей ${fmt(reward)} + списано ${fmt(writtenOff)} долга!`, null, true);
+  } else {
+    showPush('🏆', 'КОЛЛЕКТОР ПОВЕРЖЕН!', `Олег выкинул ${enemyName} и нашёл ${fmt(reward)}!`, null, true);
   }
+  speakVoice('collector', 'Ай, всё, ухожу!'); saveState(); updateHomeUI();
+}
 
-  function setFlashingPhone(phoneObj) {
-    if (!initialized || !flashCableGroup) return;
-    clearGroup(flashCableGroup);
-    if (!phoneObj) return;
-    const pMesh = buildSinglePhoneMesh(phoneObj);
-    pMesh.rotation.x = -Math.PI / 2; pMesh.rotation.z = 0.25; pMesh.position.set(-0.62, 0.815, -2.68);
-    const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.58, 8), new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.5 }));
-    cable.rotation.z = Math.PI / 2; cable.rotation.y = -0.32; cable.position.set(-0.32, 0.81, -2.8);
-    flashCableGroup.add(pMesh, cable);
+function onCollectorFightLose(enemyName, isSuperRaid) {
+  SFX.brick(); state.raidsLost += 1; state.stress = Math.min(100, state.stress + 25);
+  state.creditRating = Math.max(300, (state.creditRating || 520) - 20);
+  const fine = Math.min(Math.floor(state.money * (isSuperRaid ? 0.22 : 0.15)), isSuperRaid ? 50000 : 25000);
+  if (fine > 0) { addMoney(-fine, `Отобрал ${enemyName}`); showPush('🤕', 'ОЛЕГ ПРОИГРАЛ БОЙ', `${enemyName} забрал ${fmt(fine)}.`, null, true); }
+  else { state.loans[0].amount += 5000; showPush('🤕', 'ОЛЕГ ПРОИГРАЛ БОЙ', `${enemyName} накинул +5 000 ₽ к микрозайму!`, null, true); }
+  speakVoice('collector', 'Ха-ха! Завтра снова зайдём!'); saveState(); updateHomeUI();
+}
+
+// ==================== 3D УСТРОЙСТВА И ВЗАИМОДЕЙСТВИЕ ====================
+
+function stopAllSubGames() {
+  stopFlashGame();
+  if (typeof MiniGames !== 'undefined') MiniGames.stopAll();
+  if (typeof solderGame !== 'undefined') solderGame = null;
+}
+
+function openPc(targetApp = null) {
+  if (Room3D.isFightActive()) return;
+  SFX.click(); stopAllSubGames(); deviceMode = 'pc'; currentApp = null; subView = null;
+  document.getElementById('phone-overlay').classList.add('hidden');
+  document.getElementById('pc-overlay').classList.remove('hidden');
+  document.getElementById('pc-window').classList.add('hidden');
+  Room3D.setCameraMode('pc');
+  if (targetApp) openApp(targetApp);
+  updateHomeUI();
+}
+
+function openPhone(targetApp = null) {
+  if (Room3D.isFightActive()) return;
+  SFX.click(); stopAllSubGames(); deviceMode = 'phone'; currentApp = null; subView = null;
+  document.getElementById('pc-overlay').classList.add('hidden');
+  document.getElementById('phone-overlay').classList.remove('hidden');
+  document.getElementById('app-window').classList.add('hidden');
+  Room3D.setCameraMode('phone');
+  if (targetApp) openApp(targetApp);
+  updateHomeUI();
+}
+
+function closeDevices() {
+  SFX.click(); stopAllSubGames(); stopVoice();
+  deviceMode = 'none'; currentApp = null; subView = null;
+  document.getElementById('pc-overlay').classList.add('hidden');
+  document.getElementById('phone-overlay').classList.add('hidden');
+  document.getElementById('pc-window').classList.add('hidden');
+  document.getElementById('app-window').classList.add('hidden');
+  Room3D.setCameraMode('walk'); Room3D.syncShelf(); updateHomeUI();
+}
+
+function onDoorAltAction() {
+  if (Room3D.isFightActive()) return;
+  const st = Room3D.getStation();
+  if (st === 'window') {
+    SFX.click(); const opened = Room3D.toggleWindow();
+    if (opened) state.stress = Math.max(0, state.stress - 5);
+    Room3D.refreshStationUI();
+    showPush('🪟', opened ? 'Створка открыта' : 'Створка закрыта', opened ? 'Свежий ветер с улицы!' : 'Окно закрыто.', null, true);
+    updateHomeUI(); return;
   }
+  if (typeof TravelMenu !== 'undefined') TravelMenu.open();
+}
 
-  // ==================== ПОГОДА ====================
+function onRoomInteract() {
+  if (Room3D.isFightActive()) return;
+  const st = Room3D.getStation(); if (!st) return;
 
-  function setWeather(type) {
-    weatherType = type || 'clear';
-    if (!initialized || !weatherGroup) return;
-    clearGroup(weatherGroup);
-    weatherParticles = [];
-    if (weatherType === 'clear') { updateLighting(currentHour); return; }
+  if (st === 'pc') openPc();
+  else if (st === 'repair') openPhone('repair');
+  else if (st === 'shelf') openPhone('shelf');
+  else if (st === 'fridge') openPhone('fridge');
+  else if (st === 'mirror') openPhone('wardrobe');
+  else if (st === 'tv' && typeof TvConsole !== 'undefined') TvConsole.open();
+  else if (st === 'window') { SFX.click(); Room3D.setLocation('balcony'); showPush('🌅', '3D-Балкон', 'Отличный вид на трассу и дома!', null, true); updateHomeUI(); }
+  else if (st === 'balcony_in') { SFX.click(); Room3D.setLocation('apt'); updateHomeUI(); }
+  else if (st === 'balcony_air') {
+    if (Date.now() < balconyCooldownUntil) { SFX.click(); showPush('🌬️', 'Свежий воздух', 'Олег уже подышал!', null, true); return; }
+    balconyCooldownUntil = Date.now() + 15000; state.stress = Math.max(0, state.stress - 10);
+    SFX.win(); showPush('🌬️', 'Свежий воздух!', 'Стресс -10%!', null, true); saveState(); updateHomeUI();
+  } else if (st === 'sofa') {
+    SFX.win(); state.energy = Math.min(100, state.energy + 65); state.stress = Math.max(0, state.stress - 22); state.hunger = Math.max(0, state.hunger - 12);
+    state.hour += 3; if (state.hour >= 24) { state.hour = 8; state.day += 1; onNewDay(); }
+    Room3D.updateLighting(state.hour); saveState(); updateHomeUI();
+    showPush('🛋️', 'Отличный сон!', 'Энергия +65% • Стресс -22% (+3 часа).', null, true); speakVoice('system', 'Отлично поспал!');
+  } else if (st === 'lightswitch') {
+    SFX.click(); const isOn = Room3D.toggleRoomLight(); Room3D.refreshStationUI();
+    showPush('💡', isOn ? 'Свет включён' : 'Режим темноты + RGB', isOn ? 'Верхний свет горит.' : 'Ночной вайбкодинг!', null, true);
+  } else if (st === 'cat') {
+    if (Date.now() < catPetCooldownUntil) { SFX.purr(); showPush('🐱', 'Барсик мурчит', 'Кот доволен!', null, true); return; }
+    catPetCooldownUntil = Date.now() + 12000; state.stress = Math.max(0, state.stress - 12);
+    SFX.purr(); showPush('🐱', 'Погладил Барсика', 'Стресс -12%!', null, true); saveState(); updateHomeUI();
+  } else if (st === 'guest' && activeGuestCfg) {
+    const g = activeGuestCfg; SFX.win(); speakVoice(g.id, g.greeting);
+    if (g.reward > 0) addMoney(g.reward, `Подарок от гостя: ${g.name}`);
+    if (g.hunger > 0) state.hunger = Math.min(100, state.hunger + g.hunger);
+    state.stress = Math.max(0, state.stress + g.stress);
+    showPush('🗣️', g.name, g.greeting, null, true);
+    activeGuestCfg = null; Room3D.clearGuest(); Room3D.refreshStationUI(); saveState(); updateHomeUI();
+  } else if (st === 'door') {
+    if (getTotalDebt() > 0 && state.lastRaidDay < state.day) { startDailyCollectorRaid(); return; }
+    SFX.click(); Room3D.setLocation('yard');
+    showPush('🌳', 'Живой Двор', 'Погуляй по кварталу, зайди к бабушкам или к Ашоту!', null, true); updateHomeUI();
+  } else if (st === 'yard_home' || st === 'office_exit' || st === 'garage_exit' || st === 'store_exit') {
+    SFX.click(); Room3D.setLocation('apt'); updateHomeUI();
+  } else if (st === 'yard_kiosk') {
+    if (state.money < 450) { SFX.error(); showPush('🌯', 'Мало денег', 'Шаурма стоит 450 ₽!', null, true); return; }
+    addMoney(-450, 'Ларёк: Шаурма у Ашота'); state.hunger = Math.min(100, state.hunger + 55); state.stress = Math.max(0, state.stress - 10);
+    SFX.win(); speakVoice('artur', 'Вкуснейшая шаурма, брат!'); showPush('🌯', 'Шаурма у Ашота!', 'Сытность +55% • Стресс -10%!', null, true); saveState(); updateHomeUI();
+  } else if (st === 'yard_babushki') {
+    SFX.click(); speakVoice('mama', 'Олежка, сынок, опять программируешь!'); state.stress = Math.max(0, state.stress - 6);
+    showPush('👵', 'Бабушки у подъезда', '«Олежка пошёл! Хороший парень, айтишник!» (-6% 🧠)', null, true); saveState(); updateHomeUI();
+  } else if (st === 'yard_dog') {
+    SFX.purr(); state.stress = Math.max(0, state.stress - 10);
+    showPush('🐶', 'Дворовый пёс', 'Пёс весело машет хвостом! (-10% 🧠)', null, true); saveState(); updateHomeUI();
+  } else if (st === 'yard_car') {
+    if (state.activeCarId && typeof TravelMenu !== 'undefined') TravelMenu.open(); else openPhone('cars');
+  } else if (st === 'office_desk') openPhone('office');
+  else if (st === 'garage_tune') openPhone('garage_tune');
+  else if (st === 'garage_dad') {
+    if (Date.now() < dadHelpCooldownUntil) { SFX.click(); showPush('🛠️', 'Батя занят', `Приходи через ${Math.ceil((dadHelpCooldownUntil - Date.now()) / 1000)}с!`, null, true); return; }
+    if (state.energy < 10) { SFX.error(); showPush('😴', 'Мало энергии', 'Поспи дома на диване!', null, true); return; }
+    dadHelpCooldownUntil = Date.now() + 20000; state.energy = Math.max(0, state.energy - 10);
+    const pay = 4500 + state.vibeLvl * 700; addMoney(pay, 'Помощь Бате в гараже');
+    SFX.win(); speakVoice('dad', 'Отлично поработали, сын!'); showPush('🛠️', 'Помог Бате!', `+${fmt(pay)}!`, null, true); saveState(); updateHomeUI();
+  } else if (st === 'store_counter') openPhone('store');
+}
 
-    const isSnow = weatherType === 'snow';
-    const count = isSnow ? 110 : 140;
-    const geo = isSnow ? new THREE.SphereGeometry(0.045, 6, 6) : new THREE.BoxGeometry(0.014, 0.55, 0.014);
-    const mat = new THREE.MeshBasicMaterial({ color: isSnow ? 0xf8fafc : 0x93c5fd, transparent: true, opacity: isSnow ? 0.88 : 0.55 });
+// ==================== ОБНОВЛЕНИЕ UI И НАВИГАЦИЯ ====================
 
-    for (let i = 0; i < count; i++) {
-      const m = new THREE.Mesh(geo, mat);
-      const px = -14 + Math.random() * 28;
-      const py = Math.random() * 11;
-      const pz = (locationMode === 'yard' || locationMode === 'balcony') ? (-12 + Math.random() * 16) : (-14 + Math.random() * 10);
-      m.position.set(px, py, pz);
-      weatherGroup.add(m);
-      weatherParticles.push({ mesh: m, speed: isSnow ? (1.1 + Math.random() * 0.9) : (10 + Math.random() * 5), drift: isSnow ? ((Math.random() - 0.5) * 0.8) : 0 });
-    }
-    updateLighting(currentHour);
+function updateHomeUI() {
+  document.body.className = state.wallpaper;
+  const timeStr = String(state.hour).padStart(2, '0') + ':' + String(state.minute).padStart(2, '0');
+  const debt = getTotalDebt();
+  const stressVal = Math.max(0, Math.min(100, state.stress)) + '%';
+  const hungerVal = Math.max(0, Math.min(100, state.hunger));
+  const energyVal = Math.max(0, Math.min(100, state.energy));
+  const phonesStr = state.ownedPhones.length + '/' + PHONES_CATALOG.length;
+  const apt = APARTMENTS[state.aptLevel] || APARTMENTS[0];
+  const wInfo = WEATHER_INFO[state.weather] || WEATHER_INFO.clear;
+  const loc = Room3D.getLocation();
+  const locNames = { apt: `${apt.icon} ${apt.name}`, balcony: '🌅 3D-Балкон', yard: '🌳 Живой Двор', office: '💼 IT-Офис Олега', garage: '🔧 Гараж Бати', store: '🏪 Салон OlegStore' };
+
+  document.getElementById('hud-time').textContent = `${timeStr} • День ${state.day} • ${wInfo.icon} ${wInfo.name}`;
+  document.getElementById('hud-balance').textContent = fmt(state.money);
+  document.getElementById('hud-apt-name').textContent = locNames[loc] || locNames.apt;
+  document.getElementById('hud-debt').textContent = fmt(debt);
+  document.getElementById('hud-phones').textContent = phonesStr;
+
+  const hEl = document.getElementById('hud-hunger'), eEl = document.getElementById('hud-energy');
+  hEl.textContent = hungerVal + '%'; hEl.classList.toggle('need-low', hungerVal <= 20);
+  eEl.textContent = energyVal + '%'; eEl.classList.toggle('need-low', energyVal <= 20);
+  document.getElementById('hud-stress').textContent = stressVal;
+
+  const pcTier = PC_PART_CATALOG.pc.tiers[state.pcParts.pc] || PC_PART_CATALOG.pc.tiers[0];
+  document.getElementById('pc-rig-label').textContent = `💻 ${pcTier.name} (${state.pcParts.monitors} мон.) • Буст +${getTotalIncomeBonusPercent()}%`;
+  document.getElementById('pc-desk-balance').textContent = fmt(state.money);
+  document.getElementById('pc-task-time').textContent = `${timeStr} • Д${state.day} ${wInfo.icon}`;
+  document.getElementById('pc-win-right').textContent = fmt(state.money);
+
+  document.getElementById('sb-time').textContent = timeStr;
+  document.getElementById('sb-day').textContent = 'Д' + state.day;
+  document.getElementById('sb-device').textContent = state.activePhoneName;
+  document.getElementById('home-balance').textContent = fmt(state.money);
+  document.getElementById('home-debt').textContent = fmt(debt);
+  document.getElementById('home-needs').textContent = `${hungerVal}% / ${energyVal}%`;
+  document.getElementById('home-phones').textContent = phonesStr;
+  document.getElementById('home-vibe-lvl').textContent = 'Вайб Lv.' + state.vibeLvl;
+  document.getElementById('app-header-right').textContent = fmt(state.money);
+
+  const unreadTotal = Object.values(state.chats).reduce((s, c) => s + (c.unread || 0), 0);
+  ['badge-msg', 'badge-hud-msg', 'badge-pc-msg'].forEach(id => {
+    const b = document.getElementById(id); if (!b) return;
+    if (unreadTotal > 0) { b.textContent = unreadTotal; b.classList.remove('hidden'); } else b.classList.add('hidden');
+  });
+  const bBank = document.getElementById('badge-bank');
+  if (debt > 0) bBank.classList.remove('hidden'); else bBank.classList.add('hidden');
+}
+
+function stopFlashGame() {
+  if (flashInterval) { clearInterval(flashInterval); flashInterval = null; }
+  flashGame = null;
+  if (typeof Room3D !== 'undefined' && Room3D.setFlashingPhone) Room3D.setFlashingPhone(null);
+}
+
+function openApp(appId) {
+  SFX.click(); stopAllSubGames(); currentApp = appId; subView = null;
+  if (deviceMode === 'pc') document.getElementById('pc-window').classList.remove('hidden');
+  else if (deviceMode === 'phone') document.getElementById('app-window').classList.remove('hidden');
+  renderApp(); updateHomeUI();
+}
+
+function closeAppWindow() {
+  SFX.click(); stopAllSubGames(); stopVoice(); currentApp = null; subView = null;
+  document.getElementById('pc-window').classList.add('hidden');
+  document.getElementById('app-window').classList.add('hidden');
+  document.getElementById('pc-task-info').textContent = 'Рабочий стол';
+  updateHomeUI();
+}
+
+function handleBack() {
+  SFX.click(); stopVoice();
+  if (flashGame) { stopFlashGame(); renderApp(); return; }
+  if (typeof solderGame !== 'undefined' && solderGame) { solderGame = null; renderApp(); return; }
+  if (typeof MiniGames !== 'undefined' && MiniGames.handleBack()) return;
+  if (subView) { subView = null; renderApp(); return; }
+  closeAppWindow();
+}
+
+window.handleAndroidBack = function() {
+  if (typeof Unboxing !== 'undefined' && Unboxing.isOpen()) { Unboxing.tapStep(); return 'handled'; }
+  if (typeof TvConsole !== 'undefined' && TvConsole.isOpen()) { TvConsole.close(); return 'handled'; }
+  if (typeof SmartStation !== 'undefined' && SmartStation.isOpen()) { SmartStation.close(); return 'handled'; }
+  if (typeof TravelMenu !== 'undefined' && TravelMenu.isOpen()) { TravelMenu.close(); return 'handled'; }
+  if (!document.getElementById('call-overlay').classList.contains('hidden')) { declineCall(); return 'handled'; }
+  if (Room3D.isFightActive()) return 'handled';
+  if (deviceMode !== 'none') { if (currentApp) handleBack(); else closeDevices(); return 'handled'; }
+  return 'exit';
+};
+
+function renderApp() {
+  const isPc = deviceMode === 'pc';
+  const titleEl = document.getElementById(isPc ? 'pc-win-title' : 'app-title');
+  const content = document.getElementById(isPc ? 'pc-win-content' : 'app-content');
+  if (!titleEl || !content) return;
+  content.innerHTML = '';
+  const setTitle = t => { titleEl.textContent = t; if (isPc) document.getElementById('pc-task-info').textContent = t; };
+
+  if (currentApp === 'vibecode')         { setTitle('💻 ВайбКод IDE'); renderVibeCode(content); }
+  else if (currentApp === 'stream')      { setTitle('🎥 ОлегТвич'); renderStreamApp(content); }
+  else if (currentApp === 'pcshop')      { setTitle('🔧 Сборка ПК'); renderPcPartsShop(content); }
+  else if (currentApp === 'flip')        { setTitle('♻️ Перекупство'); renderFlipApp(content); }
+  else if (currentApp === 'repair')      { setTitle('🛠️ Мастерская'); renderRepairApp(content); }
+  else if (currentApp === 'store')       { setTitle('🏪 OlegStore'); renderStoreApp(content); }
+  else if (currentApp === 'garage_tune') { setTitle('🔧 Тюнинг'); renderGarageTuningApp(content); }
+  else if (currentApp === 'wardrobe')    { setTitle('👕 Гардероб'); renderWardrobeApp(content); }
+  else if (currentApp === 'fridge')      { setTitle('🧊 Холодильник'); renderFridgeApp(content); }
+  else if (currentApp === 'realestate')  { setTitle('🏢 ЦианОлег'); renderRealEstate(content); }
+  else if (currentApp === 'cars')        { setTitle('🚗 ОлегАвто'); renderCarsApp(content); }
+  else if (currentApp === 'decor')       { setTitle('🛋️ Декор и Питомец'); renderDecorApp(content); }
+  else if (currentApp === 'office')      { setTitle('💼 IT-Офис'); renderOfficeApp(content); }
+  else if (currentApp === 'food')        { setTitle('🍕 ОлегЕда'); renderFoodApp(content); }
+  else if (currentApp === 'crypto')      { setTitle('📈 ОлегБиржа'); renderCrypto(content); }
+  else if (currentApp === 'hacker')      { setTitle('🔓 Хакер-Бут'); renderHackerGame(content); }
+  else if (currentApp === 'snake')       { setTitle('🐍 Змейка'); renderSnakeApp(content); }
+  else if (currentApp === 'g2048')       { setTitle('🔢 2048'); render2048App(content); }
+  else if (currentApp === 'arcade')      { setTitle('👾 Баг-Хантер'); renderArcadeGame(content); }
+  else if (currentApp === 'music')       { setTitle('🎵 Lo-Fi Радио'); renderMusicApp(content); }
+  else if (currentApp === 'messenger')   { setTitle(subView ? state.chats[subView].name : '💬 ОлеГрам'); renderMessenger(content); }
+  else if (currentApp === 'bank')        { setTitle('🏦 ОлегБанк'); renderBank(content); }
+  else if (currentApp === 'goofish')     { setTitle('🐟 GooFish Маркет'); renderGooFish(content); }
+  else if (currentApp === 'shelf')       { setTitle(flashGame ? '⚡ Fastboot (Пекин 16:00)' : (subView ? '📱 Осмотр' : '📱 Моя Полка')); renderShelf(content); }
+  else if (currentApp === 'dialer')      { setTitle('📞 Телефон'); renderDialer(content); }
+  else if (currentApp === 'settings')    { setTitle('⚙️ Настройки'); renderSettings(content); }
+}
+
+// ==================== ПРИЛОЖЕНИЯ ====================
+
+function renderPcPartsShop(el) {
+  const b = getPcPartsBonus();
+  el.innerHTML = `<div class="card"><div class="card-title">🔧 Конструктор ПК</div><div class="card-sub">От железа: <strong class="accent-text">+${b.bonus}% доход</strong> и <strong>+${b.tap} тап</strong>.</div></div>` +
+    Object.keys(PC_PART_CATALOG).map(catKey => {
+      const cat = PC_PART_CATALOG[catKey], curLvl = state.pcParts[catKey] || 0;
+      const curTier = cat.tiers.find(t => t.level === curLvl) || cat.tiers[0];
+      const nextTier = cat.tiers.find(t => t.level === curLvl + 1);
+      return `<div class="card"><div class="card-title">${cat.label}</div><div class="card-sub">Сейчас: <strong>${curTier.name}</strong> (+${curTier.bonus}% доход, +${curTier.tap} тап)</div>${nextTier ? `<div class="card-sub" style="margin-top:5px;color:#cbd5e1;">Апгрейд: <strong>${nextTier.name}</strong> — ${nextTier.desc}</div><div class="btn-row"><button class="btn btn-amber" onclick="buyPcPart('${catKey}', ${nextTier.level})">Установить за ${fmt(nextTier.price)}</button></div>` : `<div class="btn-row"><button class="btn btn-ghost" disabled>✓ Максимум!</button></div>`}</div>`;
+    }).join('');
+}
+function buyPcPart(catKey, level) {
+  const cat = PC_PART_CATALOG[catKey]; if (!cat) return;
+  const tier = cat.tiers.find(t => t.level === level);
+  if (!tier || (state.pcParts[catKey] || 0) >= level) return;
+  if (state.money < tier.price) { SFX.error(); showPush('🔧', 'Не хватает денег', `Нужно ${fmt(tier.price)}`, 'vibecode'); return; }
+  state.pcParts[catKey] = level; addMoney(-tier.price, `ПК: ${tier.name}`);
+  SFX.win(); Room3D.syncPcParts(state.pcParts); speakVoice('system', 'Комплектующее установлено!'); saveState(); renderApp();
+}
+
+function renderRealEstate(el) {
+  const cur = APARTMENTS[state.aptLevel] || APARTMENTS[0];
+  el.innerHTML = `<div class="card"><div class="card-title">Текущее жильё: ${cur.icon} ${cur.name}</div></div>` +
+    APARTMENTS.map(a => {
+      const owned = state.aptLevel >= a.level, isNext = a.level === state.aptLevel + 1;
+      return `<div class="card"><div class="card-title">${a.icon} ${a.name} ${state.aptLevel === a.level ? '• (Ты тут)' : ''}</div><div class="card-sub">${a.desc}</div><div class="phone-bonus">Буст заказов: +${a.bonus}%</div><div class="btn-row">${owned ? `<button class="btn btn-ghost" disabled>✓ Куплено</button>` : (isNext ? `<button class="btn btn-green" onclick="buyApartment(${a.level})">Переехать за ${fmt(a.price)}</button>` : `<button class="btn btn-ghost" disabled>${fmt(a.price)}</button>`)}</div></div>`;
+    }).join('');
+}
+function buyApartment(level) {
+  const apt = APARTMENTS[level]; if (!apt || state.aptLevel >= level) return;
+  if (state.money < apt.price) { SFX.error(); showPush('🏢', 'Не хватает денег', `Нужно ${fmt(apt.price)}`, 'vibecode'); return; }
+  state.aptLevel = level; state.stress = 0; addMoney(-apt.price, 'Недвижимость: ' + apt.name);
+  SFX.win(); Room3D.syncApartment(state.aptLevel, state.decor); Room3D.syncShelf();
+  speakVoice('wife', 'Ура! Новая квартира!'); showPush(apt.icon, 'С новосельем!', `Ты переехал в «${apt.name}»!`, null, true); saveState(); renderApp();
+}
+
+function renderCarsApp(el) {
+  el.innerHTML = `<div class="card"><div class="card-title">🚗 ОлегАвто</div><div class="card-sub">Машину можно тюнинговать в 3D-Гараже Бати!</div></div>` +
+    CARS_CATALOG.map(c => {
+      const owned = state.ownedCars.includes(c.id), active = state.activeCarId === c.id;
+      return `<div class="card"><div class="card-title">${c.icon} ${c.name} ${active ? '• (Активна)' : ''}</div><div class="card-sub">${c.desc}</div><div class="phone-bonus">Престиж: +${c.bonus}% • Цена: ${fmt(c.price)}</div><div class="btn-row">${owned ? `<button class="btn ${active ? 'btn-ghost' : 'btn-green'}" onclick="selectCar('${c.id}')">${active ? '✓ Припаркована' : 'Выбрать'}</button>` : `<button class="btn btn-amber" onclick="buyCar('${c.id}')">Купить за ${fmt(c.price)}</button>`}</div></div>`;
+    }).join('');
+}
+function buyCar(id) {
+  const c = CARS_CATALOG.find(x => x.id === id); if (!c || state.ownedCars.includes(id)) return;
+  if (state.money < c.price) { SFX.error(); showPush('🚗', 'Не хватает денег', `Нужно ${fmt(c.price)}`, 'bank'); return; }
+  state.ownedCars.push(id); state.activeCarId = id; addMoney(-c.price, 'ОлегАвто: ' + c.name);
+  SFX.win(); Room3D.syncCar(c, state.carTuning); speakVoice('dad', 'Вот это тачка, Олег!');
+  showPush('🚗', 'Машина куплена!', `${c.name} припаркована во дворе и в гараже!`, null, true); saveState(); renderApp();
+}
+function selectCar(id) { const c = CARS_CATALOG.find(x => x.id === id); if (!c || !state.ownedCars.includes(id)) return; state.activeCarId = id; SFX.click(); Room3D.syncCar(c, state.carTuning); saveState(); renderApp(); }
+
+function renderDecorApp(el) {
+  const swatches = WALL_TINTS.map(w => `<button class="color-swatch ${state.decor.wallTint === w.hex ? 'active' : ''}" style="background:${w.hex}" onclick="setWallTint('${w.hex}')"></button>`).join('');
+  el.innerHTML = `<div class="card"><div class="card-title">🎨 Цвет стен</div><div class="swatch-row">${swatches}</div></div><div class="card"><div class="card-title">🐱 Кот Барсик</div><div class="card-sub">Гуляет по квартире, снимает 12% стресса.</div><div class="btn-row">${state.hasCat ? `<button class="btn btn-ghost" disabled>✓ Дома</button>` : `<button class="btn btn-amber" onclick="buyPetCat()">22 000 ₽</button>`}</div></div><div class="card"><div class="card-title">🌈 RGB-подсветка (+5% доход)</div><div class="btn-row">${state.decor.rgb ? `<button class="btn btn-ghost" disabled>✓ Установлено</button>` : `<button class="btn btn-amber" onclick="buyDecorItem('rgb',18000,'RGB-подсветка')">18 000 ₽</button>`}</div></div><div class="card"><div class="card-title">🐠 3D-Аквариум (+8% доход)</div><div class="btn-row">${state.decor.aquarium ? `<button class="btn btn-ghost" disabled>✓ Установлено</button>` : `<button class="btn btn-amber" onclick="buyDecorItem('aquarium',48000,'3D-Аквариум')">48 000 ₽</button>`}</div></div><div class="card"><div class="card-title">📺 Smart TV 65" (+10% доход)</div><div class="btn-row">${state.decor.tv ? `<button class="btn btn-ghost" disabled>✓ Установлено</button>` : `<button class="btn btn-amber" onclick="buyDecorItem('tv',65000,'Smart TV')">65 000 ₽</button>`}</div></div>`;
+}
+function setWallTint(hex) { SFX.click(); state.decor.wallTint = hex; saveState(); Room3D.syncApartment(state.aptLevel, state.decor); renderApp(); }
+function buyDecorItem(key, price, title) { if (state.decor[key]) return; if (state.money < price) { SFX.error(); return; } state.decor[key] = true; addMoney(-price, `Декор: ${title}`); SFX.win(); Room3D.syncDecor(state.decor); saveState(); renderApp(); }
+function buyPetCat() { if (state.hasCat) return; if (state.money < 22000) { SFX.error(); return; } state.hasCat = true; addMoney(-22000, 'Кот Барсик'); SFX.purr(); Room3D.syncPet(true); saveState(); renderApp(); }
+
+function renderOfficeApp(el) {
+  if (!state.officeOwned) {
+    el.innerHTML = `<div class="card" style="text-align:center;padding:16px;"><div style="font-size:38px;">💼</div><div class="card-title">Открой свою IT-Компанию!</div><div class="card-sub">Отдельный 3D-офис, до 8 джунов (+4 500 ₽/тик каждый).</div><div class="btn-row" style="margin-top:10px;"><button class="btn btn-amber" onclick="buyItOffice()">Открыть 3D IT-Офис за 1 200 000 ₽</button></div></div>`;
+    return;
   }
+  const jrPrice = 180000 + state.officeJuniors * 60000;
+  el.innerHTML = `<div class="card"><div class="card-title">💼 OLEG IT CORP</div><div class="card-sub">Джунов: <strong>${state.officeJuniors} / 8</strong> • Доход: <strong class="accent-text">+${fmt(state.officeJuniors * 4500)}/тик</strong></div><div class="btn-row">${state.officeJuniors < 8 ? `<button class="btn btn-green" onclick="hireOfficeJunior(${jrPrice})">👨‍💻 Нанять джуна (${fmt(jrPrice)})</button>` : `<button class="btn btn-ghost" disabled>✓ Штат полон!</button>`}</div><div class="btn-row"><button class="btn" onclick="closeDevices();Room3D.setLocation('office');updateHomeUI();">🚶 Посетить 3D-офис</button></div></div>`;
+}
+function buyItOffice() { if (state.officeOwned || state.money < 1200000) { SFX.error(); return; } state.officeOwned = true; state.officeJuniors = 1; addMoney(-1200000, '3D IT-Офис'); SFX.win(); Room3D.syncOffice(1); saveState(); renderApp(); }
+function hireOfficeJunior(cost) { if (!state.officeOwned || state.officeJuniors >= 8 || state.money < cost) { SFX.error(); return; } state.officeJuniors += 1; addMoney(-cost, `Джун #${state.officeJuniors}`); SFX.win(); Room3D.syncOffice(state.officeJuniors); saveState(); renderApp(); }
 
-  // ==================== ВНЕШНИЙ 3D МИР ЗА ОКНОМ / С БАЛКОНА ====================
+function renderFoodApp(el) {
+  el.innerHTML = `<div class="card"><div class="card-title">🍕 ОлегЕда</div><div class="card-sub">Сытность: <strong>${state.hunger}%</strong> • Энергия: <strong>${state.energy}%</strong></div>${state.deskFood ? `<div class="btn-row"><button class="btn btn-green" onclick="eatDeskFood()">${state.deskFood.icon} Съесть ${state.deskFood.name}</button></div>` : ''}</div>` +
+    FOOD_MENU.map(f => `<div class="card"><div style="display:flex;justify-content:space-between;"><div><div class="card-title">${f.icon} ${f.name}</div><div class="card-sub">🍔 +${f.hunger}% • ⚡ +${f.energy}% • 🧠 ${f.stress}%</div></div><strong class="phone-price">${fmt(f.price)}</strong></div><div class="btn-row"><button class="btn btn-amber" onclick="orderFood('${f.id}')">Заказать на столик</button></div></div>`).join('');
+}
+function orderFood(id) { const f = FOOD_MENU.find(x => x.id === id); if (!f || state.money < f.price) { SFX.error(); return; } addMoney(-f.price, `ОлегЕда: ${f.name}`); state.deskFood = f; SFX.win(); Room3D.syncDeskFood(f); saveState(); renderApp(); }
 
-  function buildExterior(aptLevel) {
-    clearGroup(exteriorGroup);
-    trafficCars = [];
-    beaconLights = [];
+function renderCrypto(el) {
+  el.innerHTML = `<div class="card"><div class="card-title">📈 ОлегБиржа</div></div>` + Object.keys(state.crypto).map(sym => {
+    const c = state.crypto[sym], prev = c.history[c.history.length - 2] || c.price, diff = c.price - prev;
+    const maxP = Math.max(...c.history, 1), minP = Math.min(...c.history) * 0.85;
+    const bars = c.history.map((v, i) => `<div class="crypto-bar" style="height:${Math.max(12, Math.round(((v - minP) / Math.max(1, maxP - minP)) * 100))}%;background:${i > 0 && v >= c.history[i - 1] ? '#10b981' : '#ef4444'}"></div>`).join('');
+    return `<div class="card"><div style="display:flex;justify-content:space-between;"><div class="card-title">${sym}Coin</div><strong class="${diff >= 0 ? 'accent-text' : 'danger-text'}">${fmt(c.price)}</strong></div><div class="card-sub">У тебя: <strong>${c.qty} шт.</strong></div><div class="crypto-bars">${bars}</div><div class="btn-row"><button class="btn btn-sm btn-green" style="flex:1" onclick="tradeCrypto('${sym}',1)">Купить 1</button><button class="btn btn-sm btn-amber" style="flex:1" onclick="tradeCrypto('${sym}',5)">Купить 5</button><button class="btn btn-sm btn-red" style="flex:1" onclick="tradeCrypto('${sym}',-1)">Продать всё</button></div></div>`;
+  }).join('');
+}
+function tradeCrypto(sym, qty) {
+  const c = state.crypto[sym]; if (!c) return;
+  if (qty > 0) { if (state.money < c.price * qty) { SFX.error(); return; } c.qty += qty; addMoney(-c.price * qty, `Биржа +${qty} ${sym}`); }
+  else { if (c.qty <= 0) { SFX.error(); return; } const g = c.price * c.qty; c.qty = 0; addMoney(g, `Биржа продажа ${sym}`); }
+  saveState(); renderApp();
+}
 
-    const groundY = aptLevel >= 4 ? -6.5 : (aptLevel === 3 ? -3.0 : -0.6);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(70, 46), new THREE.MeshStandardMaterial({ map: Models3D.getAsphaltTextures(), roughness: 0.95 }));
-    ground.rotation.x = -Math.PI / 2; ground.position.set(0, groundY, -16);
-    exteriorGroup.add(ground);
+function renderMusicApp(el) {
+  el.innerHTML = `<div class="card"><div class="card-title">🎵 Lo-Fi Радио Олега</div></div>` + RADIO_TRACKS.map(t => `<div class="card" style="display:flex;justify-content:space-between;align-items:center;"><div class="card-title" style="margin:0;">${t.name}</div><button class="btn btn-sm ${state.radioTrack === t.id ? 'btn-green' : 'btn-ghost'}" onclick="setRadioTrack('${t.id}')">${state.radioTrack === t.id ? '▶ Играет' : 'Включить'}</button></div>`).join('');
+}
 
-    const roadZ = -10.5, roadD = aptLevel >= 3 ? 6.4 : 4.6;
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(54, roadD), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 }));
-    road.rotation.x = -Math.PI / 2; road.position.set(1.5, groundY + 0.02, roadZ);
-    exteriorGroup.add(road);
+// ==================== ВАЙБКОД IDE ====================
 
-    const dashMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
-    for (let dx = -22; dx <= 24; dx += 2.4) {
-      const dash = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.12), dashMat);
-      dash.rotation.x = -Math.PI / 2; dash.position.set(dx, groundY + 0.04, roadZ);
-      exteriorGroup.add(dash);
+function spawnBugMiniGame() {
+  SFX.bugAlert(); bugGrid = Array(9).fill('ok'); let placed = 0;
+  while (placed < 4) { const idx = Math.floor(Math.random() * 9); if (bugGrid[idx] === 'ok') { bugGrid[idx] = 'bug'; placed++; } }
+}
+function tapBugCell(idx) {
+  if (!orderBug) return;
+  if (bugGrid[idx] === 'bug') { bugGrid[idx] = 'fixed'; SFX.bugFix(); if (bugGrid.filter(x => x === 'bug').length === 0) { orderBug = false; SFX.win(); } }
+  else if (bugGrid[idx] === 'ok') { bugGrid[idx] = 'bug'; SFX.error(); }
+  renderApp();
+}
+
+function renderVibeCode(el) {
+  const bonusPct = getTotalIncomeBonusPercent(), tapPwr = getEffectiveTapPower();
+  if (activeOrder) {
+    const pct = Math.min(100, Math.floor((orderProgress / activeOrder.clicks) * 100));
+    const finalReward = Math.floor(activeOrder.reward * (1 + bonusPct / 100));
+    const cdLeftMs = Math.max(0, promptCooldownUntil - Date.now()), onCd = cdLeftMs > 0;
+    let bugHtml = '';
+    if (orderBug) {
+      const cells = bugGrid.map((c, i) => `<button onclick="tapBugCell(${i})" style="height:44px;border:none;border-radius:10px;background:${c === 'bug' ? '#ef4444' : c === 'fixed' ? '#10b981' : '#1e293b'};font-size:18px;color:#fff;">${c === 'bug' ? '🐞' : c === 'fixed' ? '🔧' : '✅'}</button>`).join('');
+      bugHtml = `<div class="bug-alert"><div class="card-title">⚠️ Галлюцинация ИИ!</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">${cells}</div></div>`;
     }
-
-    const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7 });
-    const lampMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-    for (let lx = -14; lx <= 18; lx += 7) {
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.8, 8), poleMat); pole.position.set(lx, groundY + 1.9, roadZ - roadD / 2 - 0.5);
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), lampMat); bulb.position.set(lx, groundY + 3.8, roadZ - roadD / 2 - 0.2);
-      exteriorGroup.add(pole, bulb);
-    }
-
-    [-6.5, 8.5, -12.0, 14.0].forEach(tx => {
-      const tr = Models3D.createTree(0.95);
-      tr.position.set(tx, groundY, -6.5);
-      exteriorGroup.add(tr);
-    });
-
-    const carColors = ['#ef4444', '#38bdf8', '#f8fafc', '#f59e0b', '#22c55e', '#6366f1', '#1e293b'];
-    const carCount = aptLevel >= 3 ? 9 : 6;
-    for (let i = 0; i < carCount; i++) {
-      const dir = i % 2 === 0 ? 1 : -1;
-      const laneOffset = dir === 1 ? (roadD * 0.24) : -(roadD * 0.24);
-      const car = buildCarMesh({ color: carColors[i % carColors.length], shape: i % 3 === 0 ? 'suv' : 'sedan' });
-      car.scale.setScalar(0.84);
-      if (dir === -1) car.rotation.y = Math.PI;
-      car.position.set(-18 + (i * 5.4) % 36, groundY, roadZ + laneOffset);
-      exteriorGroup.add(car);
-      trafficCars.push({ mesh: car, dir, speed: (5.0 + (i % 4) * 1.4) * (aptLevel >= 3 ? 1.25 : 1.0) });
-    }
-
-    if (aptLevel === 4) {
-      const towers = [
-        { x: -10, z: -22, w: 6, h: 24, d: 6 },
-        { x:  -2, z: -24, w: 7, h: 30, d: 7 },
-        { x:   7, z: -21, w: 6, h: 26, d: 6 },
-        { x:  16, z: -23, w: 7, h: 28, d: 7 }
-      ];
-      towers.forEach(t => {
-        const b = Models3D.createBuilding({ w: t.w, h: t.h, d: t.d, style: 'city', balconyRows: 0, balconyCols: 0, frontFace: 1 });
-        b.position.set(t.x, groundY, t.z);
-        const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-        beacon.position.set(t.x, groundY + t.h + 3.0, t.z);
-        exteriorGroup.add(b, beacon);
-        beaconLights.push(beacon);
-      });
-    } else {
-      const st = aptLevel === 0 ? 'panel_soviet' : (aptLevel === 2 ? 'brick' : 'modern_zhk');
-      [
-        { x: -11.5, z: -20, w: 9.5, h: 13, style: st },
-        { x:   0.5, z: -21, w: 11,  h: 16, style: aptLevel === 0 ? 'brick' : 'modern_zhk' },
-        { x:  13.0, z: -19, w: 9.5, h: 14, style: st }
-      ].forEach(cfg => {
-        const b = Models3D.createBuilding({ w: cfg.w, h: cfg.h, d: 6, style: cfg.style, balconyRows: 3, balconyCols: 2, frontFace: 1 });
-        b.position.set(cfg.x, groundY, cfg.z);
-        exteriorGroup.add(b);
-      });
-    }
-    syncCar(currentCarCfg, currentCarTuning);
+    el.innerHTML = `<div class="card"><div class="card-title">${activeOrder.title}</div><div class="card-sub">Оплата: <strong class="accent-text">${fmt(finalReward)}</strong> (+${bonusPct}%)</div><div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div><div class="terminal">${codeLog.slice(-5).join('<br>')}</div>${orderBug ? bugHtml : `<div class="btn-row"><button id="btn-prompt" class="btn ${onCd ? 'btn-ghost' : ''}" ${onCd ? 'disabled' : ''} onclick="tapVibeCode()">${onCd ? `⏳ ${(cdLeftMs / 1000).toFixed(1)}с` : `⚡ Промптить (+${tapPwr})`}</button></div>`}<div class="btn-row"><button class="btn btn-ghost" onclick="cancelOrder()">Отменить</button></div></div>`;
+    return;
   }
+  const ordersHtml = VIBE_ORDERS.map(o => `<div class="card"><div class="card-title">${o.title}</div><div class="card-sub">Награда: <strong class="accent-text">${fmt(Math.floor(o.reward * (1 + bonusPct / 100)))}</strong> • Шагов: ${o.clicks}</div><div class="btn-row">${state.vibeLvl < o.minLvl ? `<button class="btn btn-ghost" disabled>Нужен Вайб Lv.${o.minLvl}</button>` : `<button class="btn" onclick="startOrder('${o.id}')">Взять заказ</button>`}</div></div>`).join('');
+  const upgHtml = VIBE_UPGRADES.map(u => `<div class="card"><div class="card-title">${u.name}</div><div class="card-sub">${u.desc}</div><div class="btn-row">${state.upgrades.includes(u.id) ? `<button class="btn btn-ghost" disabled>✓ Куплено</button>` : `<button class="btn btn-amber" onclick="buyUpgrade('${u.id}')">${fmt(u.cost)}</button>`}</div></div>`).join('');
+  el.innerHTML = `<div class="card"><div class="card-title">${getRank()} (Вайб Lv.${state.vibeLvl})</div><div class="card-sub">Тап: <strong>${tapPwr}</strong> • Пассив: <strong class="accent-text">+${fmt(getTotalPassiveIncome())}/тик</strong> • Буст: <strong>+${bonusPct}%</strong></div></div><div class="card-title">📋 Биржа заказов</div>${ordersHtml}<div class="card-title">🚀 Прокачка</div>${upgHtml}`;
+}
 
-  // ==================== 3D БАЛКОН ====================
-
-  function buildBalcony() {
-    clearGroup(balconyRoot);
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.14, 1.8), new THREE.MeshStandardMaterial({ map: makeFloorTexture('tile'), roughness: 0.6 }));
-    floor.position.set(1.5, -0.07, -4.5);
-    const railMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.3 });
-    const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.24, roughness: 0.08, clearcoat: 1 });
-    const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(4.3, 1.0, 0.04), glassMat); frontGlass.position.set(1.5, 0.55, -5.36);
-    const topBar = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.06, 0.08), railMat); topBar.position.set(1.5, 1.08, -5.36);
-    const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.08, 1.8), railMat); sideL.position.set(-0.68, 0.54, -4.5);
-    const sideR = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.08, 1.8), railMat); sideR.position.set( 3.68, 0.54, -4.5);
-    const backWall = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.1, 0.14), new THREE.MeshStandardMaterial({ color: 0x334155 })); backWall.position.set(1.5, 1.55, -3.56);
-    const balcDoor = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.2, 0.18), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })); balcDoor.position.set(1.5, 1.1, -3.56);
-    const chair = new THREE.Mesh(makeRoundedBoxGeo(0.65, 0.45, 0.65, 0.08, 0.02), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.7 })); chair.position.set(3.0, 0.25, -4.5);
-    balconyRoot.add(floor, frontGlass, topBar, sideL, sideR, backWall, balcDoor, chair);
+function startOrder(id) {
+  if (state.energy <= 5) { SFX.error(); showPush('😴', 'Олег устал!', 'Поспи на диване!', 'food', true); return; }
+  SFX.click(); activeOrder = VIBE_ORDERS.find(o => o.id === id); orderProgress = 0; orderBug = false; promptCooldownUntil = 0;
+  codeLog = [`> Заказ: ${activeOrder.title}`, '> ИИ готов...']; renderApp();
+}
+function cancelOrder() { SFX.click(); activeOrder = null; orderProgress = 0; orderBug = false; renderApp(); }
+function tapVibeCode() {
+  if (!activeOrder || orderBug || Date.now() < promptCooldownUntil) return;
+  SFX.prompt(); promptCooldownUntil = Date.now() + 3000;
+  const ch = state.pcParts.chair || 0;
+  state.energy = Math.max(0, Math.round(state.energy - (ch >= 2 ? 0.5 : ch === 1 ? 1 : 1.5)));
+  orderProgress += getEffectiveTapPower();
+  codeLog.push(CODE_SNIPPETS[Math.floor(Math.random() * CODE_SNIPPETS.length)]);
+  if (orderProgress < activeOrder.clicks && Math.random() < (state.upgrades.includes('up2') ? 0.12 : 0.22)) { orderBug = true; spawnBugMiniGame(); renderApp(); return; }
+  if (orderProgress >= activeOrder.clicks) {
+    const reward = Math.floor(activeOrder.reward * (1 + getTotalIncomeBonusPercent() / 100));
+    addMoney(reward, 'ВайбКод: ' + activeOrder.title);
+    state.ordersDone += 1; state.hunger = Math.max(0, state.hunger - 4); state.vibeXp += 1;
+    if (state.vibeXp >= Math.min(6, state.vibeLvl + 1)) { state.vibeLvl += 1; state.vibeXp = 0; SFX.win(); showPush('💻', 'Новый уровень!', `Вайб Lv.${state.vibeLvl}!`, 'vibecode'); }
+    else showPush('💸', 'Заказ сдан!', `+${fmt(reward)}`, 'bank');
+    activeOrder = null; orderProgress = 0; promptCooldownUntil = 0; saveState();
   }
+  updateHomeUI(); renderApp();
+}
+function buyUpgrade(id) {
+  const u = VIBE_UPGRADES.find(x => x.id === id); if (!u || state.upgrades.includes(id) || state.money < u.cost) { SFX.error(); return; }
+  SFX.win(); state.upgrades.push(id); state.tapPower += u.power; state.passiveIncome += u.passive;
+  addMoney(-u.cost, 'Апгрейд: ' + u.name); renderApp();
+}
 
-  // ==================== КВАРТИРА ====================
-
-  function syncApartment(level, decor) {
-    if (!initialized) return;
-    if (decor) currentDecor = Object.assign({}, currentDecor, decor);
-    const lvl = Math.max(0, Math.min(4, level || 0));
-    currentAptLevel = lvl;
-
-    clearGroup(aptStructureGroup);
-    windowCasementPivot = null;
-
-    const floorStyles = ['soviet', 'studio', 'loft', 'business', 'marble'];
-    const wallStyles  = ['soviet', 'studio', 'loft', 'business', 'marble'];
-
-    const floorMat = new THREE.MeshStandardMaterial({ map: makeFloorTexture(floorStyles[lvl]), roughness: lvl === 4 ? 0.16 : 0.48, metalness: lvl === 4 ? 0.25 : 0.05 });
-    const wallMat  = new THREE.MeshStandardMaterial({ map: makeWallTexture(wallStyles[lvl]), color: currentDecor.wallTint || '#ffffff', roughness: lvl === 4 ? 0.42 : 0.88 });
-
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 7.2), floorMat);
-    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
-    aptStructureGroup.add(floor);
-
-    const ceilCol = lvl === 0 ? 0xd6d3c4 : (lvl === 2 ? 0x262626 : (lvl === 4 ? 0x0f172a : 0xe2e8f0));
-    const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 7.2), new THREE.MeshStandardMaterial({ color: ceilCol, roughness: 0.9 }));
-    ceiling.rotation.x = Math.PI / 2; ceiling.position.y = 3.12;
-    aptStructureGroup.add(ceiling);
-
-    if (lvl === 0) {
-      const wallCarpet = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 1.48), new THREE.MeshStandardMaterial({ map: makeSovietCarpetTexture(), roughness: 0.95 }));
-      wallCarpet.rotation.y = Math.PI / 2; wallCarpet.position.set(-3.53, 1.72, 0.55);
-      aptStructureGroup.add(wallCarpet);
-    } else {
-      const rug = new THREE.Mesh(makeRoundedBoxGeo(3.1, 0.016, 2.35, 0.12, 0.005), new THREE.MeshStandardMaterial({ map: makeModernRugTexture(), roughness: 0.94 }));
-      rug.position.set(0.05, 0.008, 0.4); rug.receiveShadow = true;
-      aptStructureGroup.add(rug);
-    }
-
-    const wallS = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 3.12), wallMat); wallS.rotation.y = Math.PI; wallS.position.set(0, 1.56, 3.56);
-    const wallW = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 3.12), wallMat); wallW.rotation.y = Math.PI / 2; wallW.position.set(-3.56, 1.56, 0);
-    const wallE = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 3.12), wallMat); wallE.rotation.y = -Math.PI / 2; wallE.position.set(3.56, 1.56, 0);
-    aptStructureGroup.add(wallS, wallW, wallE);
-
-    const winX1 = lvl === 4 ? -0.25 : (lvl === 3 ? 0.35 : 0.65);
-    const winX2 = lvl >= 3 ? 3.35 : 2.75;
-    const winY1 = lvl === 4 ? 0.18 : (lvl === 3 ? 0.38 : 0.95);
-    const winY2 = lvl >= 3 ? 2.92 : 2.55;
-    const wallZ = -3.56;
-
-    function addNorthPiece(x1, x2, y1, y2) {
-      const w = x2 - x1, h = y2 - y1;
-      if (w <= 0.02 || h <= 0.02) return;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.12), wallMat);
-      m.position.set((x1 + x2) / 2, (y1 + y2) / 2, wallZ);
-      aptStructureGroup.add(m);
-    }
-    addNorthPiece(-3.6, winX1, 0, 3.12); addNorthPiece(winX2, 3.6, 0, 3.12);
-    addNorthPiece(winX1, winX2, 0, winY1); addNorthPiece(winX1, winX2, winY2, 3.12);
-
-    const frameCol = lvl === 0 ? 0xd6cfc2 : (lvl >= 3 ? 0x0f172a : 0xf1f5f9);
-    const frameMat = new THREE.MeshStandardMaterial({ color: frameCol, roughness: 0.35, metalness: lvl >= 3 ? 0.7 : 0.1 });
-    const winW = winX2 - winX1, winH = winY2 - winY1, winCX = (winX1 + winX2) / 2, winCY = (winY1 + winY2) / 2;
-
-    const wfTop = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.12, 0.08, 0.16), frameMat); wfTop.position.set(winCX, winY2, wallZ);
-    const wfBot = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.2, 0.07, 0.28), frameMat);  wfBot.position.set(winCX, winY1, wallZ + 0.06);
-    const wfL   = new THREE.Mesh(new THREE.BoxGeometry(0.08, winH + 0.08, 0.16), frameMat); wfL.position.set(winX1, winCY, wallZ);
-    const wfR   = new THREE.Mesh(new THREE.BoxGeometry(0.08, winH + 0.08, 0.16), frameMat); wfR.position.set(winX2, winCY, wallZ);
-    const wfMid = new THREE.Mesh(new THREE.BoxGeometry(0.05, winH, 0.14), frameMat);        wfMid.position.set(winCX, winCY, wallZ);
-    aptStructureGroup.add(wfTop, wfBot, wfL, wfR, wfMid);
-
-    const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.14, roughness: 0.05, clearcoat: 1, side: THREE.DoubleSide });
-    const leftPane = new THREE.Mesh(new THREE.PlaneGeometry(winW / 2 - 0.06, winH - 0.08), glassMat); leftPane.position.set(winX1 + winW / 4, winCY, wallZ);
-    aptStructureGroup.add(leftPane);
-
-    windowCasementPivot = new THREE.Group(); windowCasementPivot.position.set(winX2 - 0.04, winCY, wallZ + 0.02);
-    const sashW = winW / 2 - 0.06;
-    const sashFrame = new THREE.Mesh(new THREE.BoxGeometry(sashW, winH - 0.08, 0.04), glassMat); sashFrame.position.set(-sashW / 2, 0, 0);
-    const sashEdge = new THREE.Mesh(new THREE.BoxGeometry(0.04, winH - 0.08, 0.05), frameMat); sashEdge.position.set(-sashW + 0.02, 0, 0);
-    windowCasementPivot.add(sashFrame, sashEdge);
-    aptStructureGroup.add(windowCasementPivot);
-
-    if (lvl >= 1) {
-      const slatCol = lvl === 4 ? 0xfbbf24 : 0x7c5132;
-      const slatMat = new THREE.MeshStandardMaterial({ color: slatCol, roughness: lvl === 4 ? 0.25 : 0.55 });
-      for (let sx = -2.15; sx <= (lvl === 4 ? -0.45 : 0.25); sx += 0.13) {
-        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.38, 0.04), slatMat); slat.position.set(sx, 1.45, -3.48);
-        aptStructureGroup.add(slat);
-      }
-    }
-
-    const metalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.28 });
-    const goldMat  = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.9, roughness: 0.2 });
-
-    const lampRing = new THREE.Mesh(new THREE.TorusGeometry(lvl === 4 ? 0.54 : 0.44, 0.028, 12, 36), new THREE.MeshStandardMaterial({ color: 0xfff7ed, emissive: lvl === 4 ? 0xfbbf24 : 0xffedd5, emissiveIntensity: 1.2 }));
-    lampRing.rotation.x = Math.PI / 2; lampRing.position.set(0, 2.86, 0);
-    aptStructureGroup.add(lampRing);
-
-    // Мастерская пайки
-    const bench = new THREE.Group(); bench.position.set(-3.08, 0, -2.35);
-    const bTop = new THREE.Mesh(makeRoundedBoxGeo(0.75, 0.05, 1.35, 0.03, 0.008), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 })); bTop.position.y = 0.78;
-    const bMat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.01, 0.95), new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.7 })); bMat.position.y = 0.81;
-    const solderBox = new THREE.Mesh(makeRoundedBoxGeo(0.22, 0.14, 0.24, 0.02, 0.005), new THREE.MeshStandardMaterial({ color: 0xf59e0b })); solderBox.position.set(-0.15, 0.87, -0.38);
-    const iron = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.014, 0.24, 8), metalMat); iron.rotation.z = Math.PI / 2.2; iron.position.set(0.05, 0.83, -0.1);
-    const bLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.1, 12), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0xfffbeb, emissiveIntensity: 0.9 })); bLamp.position.set(-0.1, 1.32, 0.1);
-    const bPole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.55, 8), metalMat); bPole.position.set(-0.22, 1.06, 0.1);
-    const bSign = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.22), new THREE.MeshBasicMaterial({ map: makeSignTexture('🛠️ МАСТЕРСКАЯ ПАЙКИ', '#064e3b', '#34d399') }));
-    bSign.rotation.y = Math.PI / 2; bSign.position.set(-0.42, 1.68, 0);
-    [[-0.3, -0.58], [0.3, -0.58], [-0.3, 0.58], [0.3, 0.58]].forEach(([x, z]) => {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.78, 8), metalMat); leg.position.set(x, 0.39, z); bench.add(leg);
-    });
-    bench.add(bTop, bMat, solderBox, iron, bLamp, bPole, bSign);
-    aptStructureGroup.add(bench);
-
-    // Кухня и холодильник
-    const kitchen = new THREE.Group(); kitchen.position.set(2.96, 0, 2.88);
-    const fridgeCol = lvl >= 3 ? 0x334155 : 0xf1f5f9;
-    const fridge = new THREE.Mesh(makeRoundedBoxGeo(0.76, 2.05, 0.76, 0.04, 0.015), new THREE.MeshStandardMaterial({ color: fridgeCol, roughness: 0.25, metalness: lvl >= 3 ? 0.65 : 0.15 })); fridge.position.set(0.12, 1.025, 0.22);
-    const fHandle1 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.38, 0.04), metalMat); fHandle1.position.set(-0.27, 1.45, 0.02);
-    const fHandle2 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.26, 0.04), metalMat); fHandle2.position.set(-0.27, 0.65, 0.02);
-    const counter = new THREE.Mesh(makeRoundedBoxGeo(0.68, 0.85, 0.62, 0.02, 0.008), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })); counter.position.set(0.14, 0.425, -0.52);
-    const micro = new THREE.Mesh(makeRoundedBoxGeo(0.42, 0.28, 0.34, 0.02, 0.005), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 })); micro.position.set(0.14, 0.99, -0.52);
-    const microWin = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.16), new THREE.MeshBasicMaterial({ color: 0x38bdf8 })); microWin.rotation.y = -Math.PI / 2; microWin.position.set(-0.075, 0.99, -0.52);
-    kitchen.add(fridge, fHandle1, fHandle2, counter, micro, microWin);
-    aptStructureGroup.add(kitchen);
-
-    // Диван и журнальный столик
-    const sofaCol = lvl === 0 ? 0x6b3e26 : (lvl === 4 ? 0x0f172a : 0x334155);
-    const sofaMat = new THREE.MeshStandardMaterial({ color: sofaCol, roughness: lvl === 4 ? 0.32 : 0.88 });
-    const sofaGroup = new THREE.Group(); sofaGroup.position.set(-2.96, 0, 0.7);
-    const sofaBase = new THREE.Mesh(makeRoundedBoxGeo(0.98, 0.22, 2.38, 0.05, 0.02), sofaMat); sofaBase.position.y = 0.22; sofaGroup.add(sofaBase);
-    for (let i = -1; i <= 1; i++) {
-      const cush = new THREE.Mesh(makeRoundedBoxGeo(0.86, 0.16, 0.72, 0.07, 0.025), sofaMat); cush.position.set(0.05, 0.39, i * 0.73);
-      const back = new THREE.Mesh(makeRoundedBoxGeo(0.24, 0.48, 0.71, 0.08, 0.03), sofaMat); back.position.set(-0.34, 0.68, i * 0.73); back.rotation.z = 0.15;
-      sofaGroup.add(cush, back);
-    }
-    [-1.16, 1.16].forEach(az => { const arm = new THREE.Mesh(makeRoundedBoxGeo(0.98, 0.48, 0.18, 0.07, 0.025), sofaMat); arm.position.set(0, 0.42, az); sofaGroup.add(arm); });
-    aptStructureGroup.add(sofaGroup);
-
-    const woodMat = new THREE.MeshStandardMaterial({ color: lvl === 4 ? 0x111827 : 0x5c3a21, roughness: 0.4 });
-    const tableTop = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.44, 0.045, 24), woodMat); tableTop.position.set(-1.38, 0.44, 0.65);
-    aptStructureGroup.add(tableTop);
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * Math.PI * 2;
-      const tLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.012, 0.44, 8), metalMat);
-      tLeg.position.set(-1.38 + Math.cos(a) * 0.25, 0.22, 0.65 + Math.sin(a) * 0.25);
-      aptStructureGroup.add(tLeg);
-    }
-
-    const ward = new THREE.Mesh(makeRoundedBoxGeo(0.92, 2.25, 1.12, 0.03, 0.01), new THREE.MeshStandardMaterial({ color: lvl === 4 ? 0x1e293b : 0x3f2e21, roughness: 0.5 }));
-    ward.position.set(-2.98, 1.125, 2.95);
-    aptStructureGroup.add(ward);
-
-    // Дверь + Выключатель + Зеркало
-    const door = new THREE.Mesh(makeRoundedBoxGeo(1.12, 2.22, 0.09, 0.015, 0.008), new THREE.MeshStandardMaterial({ color: lvl === 4 ? 0x0f172a : 0x451a03, roughness: 0.5 })); door.position.set(0.35, 1.12, 3.5);
-    const handle = new THREE.Mesh(new THREE.CapsuleGeometry(0.013, 0.11, 6, 10), goldMat); handle.rotation.z = Math.PI / 2; handle.position.set(-0.02, 1.05, 3.43);
-    const swPlate = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.02), new THREE.MeshStandardMaterial({ color: 0xf8fafc })); swPlate.position.set(-0.45, 1.25, 3.53);
-    lightSwitchLever = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, 0.03), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.5 })); lightSwitchLever.position.set(-0.45, 1.25, 3.515);
-    const mirrorFrame = new THREE.Mesh(makeRoundedBoxGeo(0.76, 1.85, 0.04, 0.03, 0.008), goldMat); mirrorFrame.position.set(1.48, 1.18, 3.52);
-    const mirrorGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 1.74), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.98, roughness: 0.05 })); mirrorGlass.rotation.y = Math.PI; mirrorGlass.position.set(1.48, 1.18, 3.49);
-    aptStructureGroup.add(door, handle, swPlate, lightSwitchLever, mirrorFrame, mirrorGlass);
-
-    const clockGroup = new THREE.Group(); clockGroup.position.set(0.35, 2.55, 3.52); clockGroup.rotation.y = Math.PI;
-    const clockRim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.02, 10, 24), metalMat);
-    const clockFace = new THREE.Mesh(new THREE.CircleGeometry(0.21, 24), new THREE.MeshBasicMaterial({ map: makeClockFaceTexture() })); clockFace.position.z = 0.005;
-    clockHourHand = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.11, 0.01), metalMat); clockHourHand.geometry.translate(0, 0.045, 0); clockHourHand.position.z = 0.014;
-    clockMinHand = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.16, 0.01), new THREE.MeshBasicMaterial({ color: 0xef4444 })); clockMinHand.geometry.translate(0, 0.07, 0); clockMinHand.position.z = 0.018;
-    clockGroup.add(clockRim, clockFace, clockHourHand, clockMinHand);
-    aptStructureGroup.add(clockGroup);
-
-    // 3D витрина для телефонов
-    const cabWoodMat = new THREE.MeshStandardMaterial({ color: lvl === 4 ? 0x0f172a : 0x111827, roughness: 0.35, metalness: 0.35 });
-    const cabBackMat = new THREE.MeshStandardMaterial({ color: 0x0b1222, roughness: 0.8 });
-    const glassShelfMat = new THREE.MeshPhysicalMaterial({ color: 0xcffafe, transparent: true, opacity: 0.34, roughness: 0.08, clearcoat: 1.0 });
-
-    const cabBase = new THREE.Mesh(makeRoundedBoxGeo(0.5, 0.3, 3.06, 0.03, 0.01), cabWoodMat); cabBase.position.set(3.29, 0.15, -0.2);
-    const cabBack = new THREE.Mesh(new THREE.BoxGeometry(0.04, 2.18, 3.04), cabBackMat);        cabBack.position.set(3.52, 1.38, -0.2);
-    const cabSideL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.2, 0.05), cabWoodMat);         cabSideL.position.set(3.29, 1.38, -1.71);
-    const cabSideR = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.2, 0.05), cabWoodMat);         cabSideR.position.set(3.29, 1.38,  1.31);
-    const cabTop = new THREE.Mesh(makeRoundedBoxGeo(0.52, 0.08, 3.08, 0.03, 0.01), cabWoodMat); cabTop.position.set(3.29, 2.48, -0.2);
-    const signBoard = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 0.3), new THREE.MeshBasicMaterial({ map: makeSignTexture('ВИТРИНА ОЛЕГА • GOOFISH') }));
-    signBoard.rotation.y = -Math.PI / 2; signBoard.position.set(3.04, 2.66, -0.2);
-    aptStructureGroup.add(cabBase, cabBack, cabSideL, cabSideR, cabTop, signBoard);
-
-    const shelfYs = [0.38, 0.72, 1.06, 1.40, 1.74, 2.08];
-    const ledMat = new THREE.MeshBasicMaterial({ color: lvl === 4 ? 0xfbbf24 : 0x7dd3fc });
-    shelfYs.forEach(sy => {
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.016, 2.96), glassShelfMat); glass.position.set(3.28, sy, -0.2);
-      const led = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 2.94), ledMat);         led.position.set(3.48, sy + 0.30, -0.2);
-      aptStructureGroup.add(glass, led);
-    });
-
-    buildExterior(lvl);
-    syncDecor(currentDecor);
-    updateLighting(currentHour);
-  }
-
-  // ==================== ДЕКОР, ЕДА, ПК ====================
-
-  function syncDecor(decor) {
-    if (!initialized || !decorGroup) return;
-    currentDecor = Object.assign({}, currentDecor, decor || {});
-    clearGroup(decorGroup);
-    aquariumFish = []; rgbStrips = [];
-
-    if (currentDecor.rgb) {
-      const col = currentDecor.rgbColor || '#38bdf8';
-      const neonMat = new THREE.MeshBasicMaterial({ color: col });
-      const s1 = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.04, 0.04), neonMat); s1.position.set(0, 3.06, -3.52);
-      const s2 = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.04, 0.04), neonMat); s2.position.set(0, 3.06,  3.52);
-      const s3 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 7.0), neonMat); s3.position.set(-3.52, 3.06, 0);
-      const s4 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 7.0), neonMat); s4.position.set( 3.52, 3.06, 0);
-      decorGroup.add(s1, s2, s3, s4); rgbStrips = [s1, s2, s3, s4];
-    }
-    if (rgbAccentLight) {
-      rgbAccentLight.color.set(currentDecor.rgbColor || '#a855f7');
-      rgbAccentLight.intensity = currentDecor.rgb ? 0.9 : 0;
-    }
-
-    if (currentDecor.tv) {
-      const tvGroup = new THREE.Group(); tvGroup.position.set(-1.35, 1.55, 3.46); tvGroup.rotation.y = Math.PI;
-      const frame = new THREE.Mesh(makeRoundedBoxGeo(1.48, 0.86, 0.05, 0.02, 0.008), new THREE.MeshStandardMaterial({ color: 0x090d16, metalness: 0.6 }));
-      const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.40, 0.78), new THREE.MeshBasicMaterial({ map: makeSideScreenTex('OlegTV 4K • Нажми «Играть»!', '#f43f5e') })); scr.position.z = 0.028;
-      const stand = new THREE.Mesh(makeRoundedBoxGeo(1.45, 0.36, 0.36, 0.03, 0.01), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })); stand.position.set(0, -1.35, 0.14);
-      const consoleBox = new THREE.Mesh(makeRoundedBoxGeo(0.11, 0.32, 0.24, 0.02, 0.005), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 })); consoleBox.position.set(0.42, -1.0, 0.14);
-      tvGroup.add(frame, scr, stand, consoleBox); decorGroup.add(tvGroup);
-    }
-
-    if (currentDecor.aquarium) {
-      const aq = new THREE.Group(); aq.position.set(3.14, 0, 1.78);
-      const base = new THREE.Mesh(makeRoundedBoxGeo(0.5, 0.78, 0.74, 0.02, 0.01), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })); base.position.y = 0.39;
-      const water = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.54, 0.66), new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.34, roughness: 0.06, clearcoat: 1 })); water.position.y = 1.06;
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.7), new THREE.MeshBasicMaterial({ color: 0x38bdf8 })); cap.position.y = 1.35;
-      aq.add(base, water, cap);
-      const fishCols = [0xf59e0b, 0xef4444, 0xfef08a, 0x38bdf8];
-      for (let i = 0; i < 4; i++) {
-        const fish = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), new THREE.MeshBasicMaterial({ color: fishCols[i] }));
-        fish.scale.set(0.5, 0.75, 1.6); fish.position.set(0, 0.9 + (i % 3) * 0.11, -0.2 + i * 0.12);
-        aq.add(fish); aquariumFish.push({ mesh: fish, phase: i * 1.7, speed: 0.9 + i * 0.25 });
-      }
-      decorGroup.add(aq);
-    }
-  }
-
-  function setRgbColor(hex) {
-    currentDecor.rgbColor = hex;
-    rgbStrips.forEach(s => s.material.color.set(hex));
-    if (rgbAccentLight) rgbAccentLight.color.set(hex);
-    if (stationRingMesh) stationRingMesh.material.color.set(hex);
-  }
-
-  function syncDeskFood(foodCfg) {
-    if (!initialized || !deskFoodGroup) return;
-    clearGroup(deskFoodGroup);
-    if (!foodCfg) return;
-    const g = new THREE.Group(); g.position.set(-1.38, 0.47, 0.65);
-    if (foodCfg.id === 'pizza') {
-      const box = new THREE.Mesh(makeRoundedBoxGeo(0.38, 0.05, 0.38, 0.015, 0.005), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
-      const pie = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.02, 16), new THREE.MeshStandardMaterial({ color: 0xf59e0b })); pie.position.y = 0.03;
-      g.add(box, pie);
-    } else if (foodCfg.id === 'shaurma') {
-      const wrap = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.18, 6, 10), new THREE.MeshStandardMaterial({ color: 0xfde68a })); wrap.rotation.z = Math.PI / 2; wrap.position.y = 0.05;
-      g.add(wrap);
-    } else if (foodCfg.id === 'energy') {
-      const can = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.14, 14), new THREE.MeshStandardMaterial({ color: 0x22c55e, metalness: 0.7 })); can.position.y = 0.07;
-      g.add(can);
-    } else {
-      const bowl = new THREE.Mesh(makeRoundedBoxGeo(0.24, 0.08, 0.18, 0.02, 0.005), new THREE.MeshStandardMaterial({ color: 0xef4444 })); bowl.position.y = 0.04;
-      g.add(bowl);
-    }
-    deskFoodGroup.add(g);
-  }
-
-  function syncPcParts(parts) {
-    if (!initialized || !pcRigGroup) return;
-    const p = Object.assign({ pc: 0, monitors: 1, mic: 0, chair: 0 }, parts || {});
-    clearGroup(pcRigGroup);
-    pcFans = []; steamParticles = []; activePcScreen = null;
-
-    const metalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.3 });
-    const darkMat  = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.4, roughness: 0.4 });
-    const woodCol  = p.pc === 0 ? 0x6b4423 : (p.pc >= 2 ? 0x111827 : 0x5c3a21);
-    const deskMat  = new THREE.MeshStandardMaterial({ color: woodCol, roughness: 0.38, metalness: p.pc >= 2 ? 0.25 : 0.06 });
-
-    const deskTop = new THREE.Mesh(makeRoundedBoxGeo(2.38, 0.065, 0.96, 0.05, 0.012), deskMat); deskTop.position.set(-0.9, 0.76, -3.02);
-    pcRigGroup.add(deskTop);
-    [-1.95, 0.15].forEach(lx => {
-      const l1 = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.022, 0.76, 10), metalMat); l1.position.set(lx, 0.37, -3.34);
-      const l2 = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.022, 0.76, 10), metalMat); l2.position.set(lx, 0.37, -2.68);
-      pcRigGroup.add(l1, l2);
-    });
-
-    // ОлегСтанция
-    const stGroup = new THREE.Group(); stGroup.position.set(-0.48, 0.85, -2.86);
-    const stBody = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.06, 0.13, 18), new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.5 }));
-    stationRingMesh = new THREE.Mesh(new THREE.TorusGeometry(0.054, 0.008, 8, 22), new THREE.MeshBasicMaterial({ color: 0xa855f7 }));
-    stationRingMesh.rotation.x = Math.PI / 2; stationRingMesh.position.y = 0.068;
-    stGroup.add(stBody, stationRingMesh); pcRigGroup.add(stGroup);
-
-    // Кресло
-    const chair = new THREE.Group(); chair.position.set(-1.12, 0, -2.12);
-    if (p.chair === 0) {
-      const seat = new THREE.Mesh(makeRoundedBoxGeo(0.46, 0.05, 0.46, 0.03, 0.008), deskMat); seat.position.y = 0.46;
-      const back = new THREE.Mesh(makeRoundedBoxGeo(0.44, 0.52, 0.04, 0.02, 0.006), deskMat); back.position.set(0, 0.74, 0.21);
-      chair.add(seat, back);
-      [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]].forEach(([x, z]) => {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.016, 0.46, 8), deskMat); leg.position.set(x, 0.23, z); chair.add(leg);
-      });
-    } else {
-      const leather = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 });
-      const accent = new THREE.MeshStandardMaterial({ color: p.chair >= 2 ? 0xf59e0b : 0x2563eb, roughness: 0.5 });
-      const lift = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.4, 10), metalMat); lift.position.y = 0.22;
-      const seat = new THREE.Mesh(makeRoundedBoxGeo(0.54, 0.09, 0.52, 0.07, 0.02), leather); seat.position.y = 0.46;
-      const back = new THREE.Mesh(makeRoundedBoxGeo(0.5, 0.82, 0.09, 0.09, 0.02), leather); back.position.set(0, 0.88, 0.23);
-      const stripe = new THREE.Mesh(makeRoundedBoxGeo(0.24, 0.68, 0.03, 0.05, 0.01), accent); stripe.position.set(0, 0.88, 0.18);
-      chair.add(lift, seat, back, stripe);
-    }
-    pcRigGroup.add(chair);
-
-    // Кружка кофе с паром
-    coffeeMugGroup = new THREE.Group(); coffeeMugGroup.position.set(-1.74, 0.84, -2.84);
-    const mugCol = p.pc >= 2 ? 0x0f172a : 0xf59e0b;
-    const mugBody = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.105, 18), new THREE.MeshStandardMaterial({ color: mugCol, roughness: 0.22 }));
-    const mugHandle = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.008, 8, 16, Math.PI), new THREE.MeshStandardMaterial({ color: mugCol, roughness: 0.22 }));
-    mugHandle.rotation.z = -Math.PI / 2; mugHandle.position.set(0.044, 0, 0);
-    const coffeeLiquid = new THREE.Mesh(new THREE.CircleGeometry(0.043, 16), new THREE.MeshStandardMaterial({ color: 0x2c1509, roughness: 0.1 }));
-    coffeeLiquid.rotation.x = -Math.PI / 2; coffeeLiquid.position.y = 0.053;
-    coffeeMugGroup.add(mugBody, mugHandle, coffeeLiquid);
-    const steamMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.36 });
-    for (let i = 0; i < 4; i++) {
-      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), steamMat.clone());
-      puff.position.set((i % 2 - 0.5) * 0.02, 0.07 + i * 0.04, 0);
-      coffeeMugGroup.add(puff); steamParticles.push({ mesh: puff, phase: i * 1.5 });
-    }
-    pcRigGroup.add(coffeeMugGroup);
-
-    if (p.pc === 0 && p.monitors === 1) {
-      const laptop = new THREE.Group(); laptop.position.set(-1.1, 0.805, -2.92);
-      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.45, metalness: 0.3 });
-      const base = new THREE.Mesh(makeRoundedBoxGeo(0.54, 0.02, 0.34, 0.015, 0.004), bodyMat);
-      const lidPivot = new THREE.Group(); lidPivot.position.set(0, 0.01, -0.165); lidPivot.rotation.x = -0.16;
-      const lid = new THREE.Mesh(makeRoundedBoxGeo(0.54, 0.32, 0.016, 0.014, 0.004), bodyMat); lid.position.set(0, 0.16, 0);
-      const scrW = 0.49, scrH = 0.275;
-      const scr = new THREE.Mesh(new THREE.PlaneGeometry(scrW, scrH), new THREE.MeshBasicMaterial({ map: makeDesktopPreviewTex('Старый ноутбук Олега', '#94a3b8') }));
-      scr.position.set(0, 0.16, 0.010);
-      lidPivot.add(lid, scr); laptop.add(base, lidPivot); pcRigGroup.add(laptop);
-      activePcScreen = { mesh: scr, w: scrW, h: scrH, tiltX: -0.16 };
-    } else {
-      const mainMonW = p.monitors >= 2 ? 1.18 : 0.96, mainMonH = p.monitors >= 2 ? 0.56 : 0.50;
-      const scrW = mainMonW - 0.055, scrH = mainMonH - 0.055;
-      const monFrame = new THREE.Mesh(makeRoundedBoxGeo(mainMonW, mainMonH, 0.042, 0.024, 0.007), darkMat); monFrame.position.set(-1.08, 1.22, -3.22);
-      const monScr = new THREE.Mesh(new THREE.PlaneGeometry(scrW, scrH), new THREE.MeshBasicMaterial({ map: makeDesktopPreviewTex('OlegOS Custom PC', '#38bdf8') }));
-      monScr.position.set(-1.08, 1.22, -3.194);
-      const monStand = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.42, 10), metalMat); monStand.position.set(-1.08, 0.96, -3.28);
-      const monBase = new THREE.Mesh(makeRoundedBoxGeo(0.36, 0.02, 0.22, 0.04, 0.004), metalMat); monBase.position.set(-1.08, 0.80, -3.24);
-      pcRigGroup.add(monFrame, monScr, monStand, monBase);
-      activePcScreen = { mesh: monScr, w: scrW, h: scrH, tiltX: 0 };
-
-      const pad = new THREE.Mesh(makeRoundedBoxGeo(0.95, 0.008, 0.36, 0.03, 0.002), darkMat); pad.position.set(-1.08, 0.796, -2.82);
-      const kb = new THREE.Mesh(makeRoundedBoxGeo(0.45, 0.022, 0.15, 0.014, 0.004), metalMat); kb.position.set(-1.16, 0.81, -2.82);
-      const kbLight = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.008, 0.12), new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: p.pc >= 2 ? 0x38bdf8 : 0x475569, emissiveIntensity: 0.7 }));
-      kbLight.position.set(-1.16, 0.822, -2.82);
-      const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 10), metalMat); mouse.scale.set(0.85, 0.5, 1.35); mouse.position.set(-0.76, 0.814, -2.82);
-      pcRigGroup.add(pad, kb, kbLight, mouse);
-
-      if (p.pc >= 1) {
-        const pcBox = new THREE.Group(); pcBox.position.set(0.04, 1.07, -3.02);
-        const tower = new THREE.Mesh(makeRoundedBoxGeo(0.26, 0.54, 0.52, 0.02, 0.008), darkMat); pcBox.add(tower);
-        if (p.pc >= 2) {
-          const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.45), new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.22, roughness: 0.08, clearcoat: 1 }));
-          glass.rotation.y = -Math.PI / 2; glass.position.set(-0.132, 0, 0); pcBox.add(glass);
-          const fanCols = p.pc >= 3 ? [0xf59e0b, 0xec4899, 0x38bdf8] : [0x38bdf8, 0xa855f7, 0x34d399];
-          for (let i = 0; i < 3; i++) {
-            const fy = -0.15 + i * 0.155;
-            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.008, 8, 18), new THREE.MeshBasicMaterial({ color: fanCols[i] })); ring.position.set(0, fy, 0.264);
-            const rotor = new THREE.Group(); rotor.position.set(0, fy, 0.262);
-            for (let b = 0; b < 4; b++) {
-              const bl = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.014, 0.004), new THREE.MeshBasicMaterial({ color: fanCols[i] }));
-              const a = (b / 4) * Math.PI * 2; bl.position.set(Math.cos(a) * 0.028, Math.sin(a) * 0.028, 0); bl.rotation.z = a + 0.3; rotor.add(bl);
-            }
-            pcBox.add(ring, rotor); pcFans.push(rotor);
-          }
-        }
-        pcRigGroup.add(pcBox);
-      }
-    }
-
-    if (p.monitors >= 2) {
-      const mon2 = new THREE.Mesh(makeRoundedBoxGeo(0.36, 0.62, 0.035, 0.02, 0.005), darkMat); mon2.position.set(-1.88, 1.24, -3.12); mon2.rotation.y = 0.38;
-      const mon2Scr = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.56), new THREE.MeshBasicMaterial({ map: makeSideScreenTex('ОлегТвич Чат', '#a855f7') }));
-      mon2Scr.position.set(-1.865, 1.24, -3.10); mon2Scr.rotation.y = 0.38;
-      pcRigGroup.add(mon2, mon2Scr);
-    }
-    if (p.monitors >= 3) {
-      const mon3 = new THREE.Mesh(makeRoundedBoxGeo(0.54, 0.38, 0.035, 0.02, 0.005), darkMat); mon3.position.set(-0.30, 1.24, -3.14); mon3.rotation.y = -0.38;
-      const mon3Scr = new THREE.Mesh(new THREE.PlaneGeometry(0.49, 0.33), new THREE.MeshBasicMaterial({ map: makeSideScreenTex('Биржа • График', '#fbbf24') }));
-      mon3Scr.position.set(-0.315, 1.24, -3.12); mon3Scr.rotation.y = -0.38;
-      pcRigGroup.add(mon3, mon3Scr);
-    }
-    if (p.mic >= 1) {
-      const micGroup = new THREE.Group(); micGroup.position.set(-0.22, 0.80, -2.86);
-      const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.06, 0.07), metalMat);
-      const arm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.42, 8), metalMat); arm1.position.set(-0.06, 0.18, 0); arm1.rotation.z = 0.35;
-      const arm2 = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.32, 8), metalMat); arm2.position.set(-0.18, 0.33, 0.08); arm2.rotation.z = 1.2; arm2.rotation.y = -0.3;
-      const micBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.08, 8, 12), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8 }));
-      micBody.position.set(-0.28, 0.32, 0.14); micBody.rotation.z = 0.35;
-      const popFilter = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.006, 16), new THREE.MeshStandardMaterial({ color: 0x111827 }));
-      popFilter.rotation.x = Math.PI / 2; popFilter.position.set(-0.28, 0.33, 0.20);
-      micGroup.add(clamp, arm1, arm2, micBody, popFilter);
-      pcRigGroup.add(micGroup);
-      if (p.mic >= 2) {
-        const ringLamp = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.016, 10, 28), new THREE.MeshBasicMaterial({ color: 0xfffbeb })); ringLamp.position.set(-0.48, 1.56, -3.32);
-        const ringPole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.64, 8), metalMat); ringPole.position.set(-0.48, 1.12, -3.32);
-        pcRigGroup.add(ringLamp, ringPole);
-      }
+setInterval(() => {
+  const now = Date.now();
+  if (deviceMode !== 'none' && currentApp === 'vibecode' && activeOrder && !orderBug) {
+    const btn = document.getElementById('btn-prompt');
+    if (btn) {
+      const cd = Math.max(0, promptCooldownUntil - now);
+      if (cd > 0) { btn.disabled = true; btn.classList.add('btn-ghost'); btn.textContent = `⏳ ${(cd / 1000).toFixed(1)}с`; }
+      else if (btn.disabled) { btn.disabled = false; btn.classList.remove('btn-ghost'); btn.textContent = `⚡ Промптить (+${getEffectiveTapPower()})`; }
     }
   }
-
-  // ==================== 3D ПИТОМЕЦ И ДЕТАЛИЗИРОВАННЫЕ ГОСТИ (GLB + FALLBACK) ====================
-
-  function syncPet(hasCat) {
-    if (!initialized || !petGroup) return;
-    clearGroup(petGroup); catData = null;
-    if (!hasCat) return;
-    const cat = new THREE.Group();
-    const furMat = new THREE.MeshStandardMaterial({ color: 0xea7a26, roughness: 0.85 });
-    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.85 });
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.24, 8, 12), furMat); body.rotation.x = Math.PI / 2; body.position.y = 0.20;
-    const head = new THREE.Group(); head.position.set(0, 0.30, 0.20);
-    head.add(
-      new THREE.Mesh(new THREE.SphereGeometry(0.10, 12, 10), furMat),
-      (() => { const e = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.08, 6), furMat); e.position.set(-0.055, 0.09, 0); return e; })(),
-      (() => { const e = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.08, 6), furMat); e.position.set( 0.055, 0.09, 0); return e; })()
-    );
-    const tailPivot = new THREE.Group(); tailPivot.position.set(0, 0.24, -0.18);
-    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.22, 6, 8), furMat); tail.position.set(0, 0.11, -0.04); tail.rotation.x = -0.5; tailPivot.add(tail);
-    const legs = [];
-    [[-0.06, 0.12], [0.06, 0.12], [-0.06, -0.12], [0.06, -0.12]].forEach(([lx, lz]) => {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.022, 0.16, 8), whiteMat); leg.position.set(lx, 0.08, lz); cat.add(leg); legs.push(leg);
-    });
-    cat.add(body, head, tailPivot); cat.position.set(0.6, 0, -0.2);
-    petGroup.add(cat);
-    catData = { group: cat, tailPivot, legs, x: 0.6, z: -0.2, tx: 0.6, tz: -0.2, waitTimer: 2, phase: 0 };
+  const pcCofBtn = document.getElementById('pc-coffee-btn'), pcCofLbl = document.getElementById('pc-coffee-label');
+  if (pcCofBtn && pcCofLbl) {
+    const cofLeft = Math.max(0, coffeeCooldownUntil - now);
+    pcCofBtn.classList.toggle('cd', cofLeft > 0);
+    pcCofLbl.textContent = cofLeft > 0 ? `${Math.ceil(cofLeft / 1000)}с` : 'Кофе';
   }
+}, 100);
 
-  function spawnGuest(guestCfg) {
-    if (!initialized || !guestGroup) return;
-    clearGroup(guestGroup); guestData = null;
-    if (!guestCfg) return;
+// ==================== ОЛЕГРАМ, БАНК, GOOFISH, ПОЛКА, ЗВОНКИ, НАСТРОЙКИ ====================
 
-    let preset = { gender: 'm', hairStyle: 'poluboks', hairColor: '#292524', shirtColor: '#10b981', jacketColor: '#0f172a', pantsColor: '#1e293b' };
-    if (guestCfg.id === 'mama') {
-      preset = { gender: 'f', hairStyle: 'curls', hairColor: '#7c3f23', shirtColor: '#f8fafc', jacketColor: '#be185d', pantsColor: '#1e293b', eyeColor: '#15803d', lipColor: '#be123c' };
-    } else if (guestCfg.id === 'wife') {
-      preset = { gender: 'f', hairStyle: 'long_smooth', hairColor: '#eab308', shirtColor: '#f472b6', jacketColor: '#f8fafc', pantsColor: '#1d4ed8', eyeColor: '#0284c7', lipColor: '#e11d48' };
-    } else if (guestCfg.id === 'dad') {
-      preset = { gender: 'm', hairStyle: 'bald', hairColor: '#94a3b8', shirtColor: '#cbd5e1', jacketColor: '#1e3a8a', pantsColor: '#334155', facialHair: 'mustache', eyeColor: '#475569' };
-    } else if (guestCfg.id === 'dimon') {
-      preset = { gender: 'm', hairStyle: 'poluboks', hairColor: '#271c15', shirtColor: '#f8fafc', jacketColor: '#059669', pantsColor: '#111827', eyeColor: '#1e293b' };
-    }
-
-    const placeGuest = (ch) => {
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.38, 0.46, 24),
-        new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
-      );
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.025;
-      ch.group.add(ring);
-      ch.group.position.set(0.35, 0, 1.95);
-      guestGroup.add(ch.group);
-      guestData = { ch, x: 0.35, z: 1.95, cfg: guestCfg };
-    };
-
-    const fileMap = { mama: 'mama.glb', wife: 'wife.glb', dad: 'dad.glb', dimon: 'dimon.glb' };
-    if (typeof AssetsLoader !== 'undefined') {
-      AssetsLoader.loadCharacter(
-        fileMap[guestCfg.id] || null,
-        { scale: 1.0 },
-        () => Models3D.createCharacter(preset),
-        placeGuest
-      );
-    } else {
-      placeGuest(Models3D.createCharacter(preset));
-    }
+function renderMessenger(el) {
+  if (!subView) {
+    el.innerHTML = Object.keys(state.chats).map(k => {
+      const c = state.chats[k];
+      const lastMsg = (c.msgs && c.msgs.length > 0) ? c.msgs[c.msgs.length - 1].text : '';
+      return `<div class="chat-item" onclick="openChat('${k}')"><div class="chat-ava">${c.avatar}</div><div class="chat-meta"><div class="chat-name-row"><span class="chat-name">${c.name}</span>${c.unread > 0 ? `<span class="badge" style="position:static">${c.unread}</span>` : ''}</div><div class="chat-preview">${lastMsg}</div></div></div>`;
+    }).join('');
+    return;
   }
-
-  function clearGuest() { clearGroup(guestGroup); guestData = null; }
-
-  // ==================== РЕАЛИСТИЧНЫЙ ЖИВОЙ 3D-ДВОР И КВАРТАЛ ====================
-
-  function buildYard() {
-    clearGroup(yardRoot);
-    yardNpcs = []; yardBabushkas = []; yardDog = null; yardTrafficCars = [];
-
-    const asphalt = new THREE.Mesh(
-      new THREE.PlaneGeometry(58, 44),
-      new THREE.MeshStandardMaterial({ map: Models3D.getAsphaltTextures(), roughness: 0.92 })
-    );
-    asphalt.rotation.x = -Math.PI / 2;
-    asphalt.receiveShadow = true;
-    yardRoot.add(asphalt);
-
-    const curbMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 });
-    const sidewalk = new THREE.Mesh(
-      new THREE.PlaneGeometry(24, 3.2),
-      new THREE.MeshStandardMaterial({ map: Models3D.getSidewalkTexture(), roughness: 0.85 })
-    );
-    sidewalk.rotation.x = -Math.PI / 2; sidewalk.position.set(0, 0.02, 2.5);
-    sidewalk.receiveShadow = true;
-    const curb = new THREE.Mesh(new THREE.BoxGeometry(24, 0.14, 0.18), curbMat);
-    curb.position.set(0, 0.07, 0.9);
-    yardRoot.add(sidewalk, curb);
-
-    const grassMat = new THREE.MeshStandardMaterial({ map: Models3D.getGrassTexture(), roughness: 0.95 });
-    [[-9.5, -1.5, 6.5, 7.5], [9.5, -1.5, 6.5, 7.5]].forEach(([gx, gz, gw, gd]) => {
-      const lawn = new THREE.Mesh(new THREE.PlaneGeometry(gw, gd), grassMat);
-      lawn.rotation.x = -Math.PI / 2; lawn.position.set(gx, 0.03, gz); lawn.receiveShadow = true;
-      const border = new THREE.Mesh(new THREE.BoxGeometry(gw + 0.2, 0.12, gd + 0.2), curbMat);
-      border.position.set(gx, 0.02, gz);
-      yardRoot.add(border, lawn);
-    });
-
-    const olegHouse = Models3D.createBuilding({
-      w: 20, h: 16.5, d: 6.8,
-      style: 'modern_zhk',
-      hasPorch: true,
-      balconyRows: 4,
-      balconyCols: 4,
-      frontFace: -1
-    });
-    olegHouse.position.set(0, 0, 7.3);
-    yardRoot.add(olegHouse);
-
-    const porchSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.2, 0.34),
-      new THREE.MeshBasicMaterial({ map: makeSignTexture('ПОДЪЕЗД №1 • ДОМОЙ') })
-    );
-    porchSign.rotation.y = Math.PI;
-    porchSign.position.set(0, 3.12, 3.35);
-    yardRoot.add(porchSign);
-
-    const leftHouse = Models3D.createBuilding({ w: 18, h: 14, d: 6.5, style: 'brick', balconyRows: 3, balconyCols: 3, frontFace: 1 });
-    leftHouse.rotation.y = Math.PI / 2;
-    leftHouse.position.set(-16.5, 0, -2.5);
-    yardRoot.add(leftHouse);
-
-    const rightHouse = Models3D.createBuilding({ w: 18, h: 18, d: 6.5, style: 'panel_soviet', balconyRows: 4, balconyCols: 3, frontFace: -1 });
-    rightHouse.rotation.y = Math.PI / 2;
-    rightHouse.position.set(16.5, 0, -2.5);
-    yardRoot.add(rightHouse);
-
-    [
-      { x: -12, z: -18.5, w: 11, h: 15, style: 'panel_soviet' },
-      { x:   1, z: -19.5, w: 12, h: 20, style: 'modern_zhk'   },
-      { x:  14, z: -18.0, w: 10, h: 16, style: 'brick'        }
-    ].forEach(cfg => {
-      const b = Models3D.createBuilding({ w: cfg.w, h: cfg.h, d: 6.5, style: cfg.style, balconyRows: 4, balconyCols: 2, frontFace: 1 });
-      b.position.set(cfg.x, 0, cfg.z);
-      yardRoot.add(b);
-    });
-
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(54, 5.4), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 }));
-    road.rotation.x = -Math.PI / 2; road.position.set(0, 0.025, -9.8);
-    yardRoot.add(road);
-    const dashMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
-    for (let dx = -22; dx <= 22; dx += 2.6) {
-      const dash = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.12), dashMat);
-      dash.rotation.x = -Math.PI / 2; dash.position.set(dx, 0.04, -9.8);
-      yardRoot.add(dash);
-    }
-    const yCarCols = ['#ef4444', '#38bdf8', '#f8fafc', '#f59e0b', '#10b981'];
-    for (let i = 0; i < 5; i++) {
-      const dir = i % 2 === 0 ? 1 : -1;
-      const car = buildCarMesh({ color: yCarCols[i], shape: i % 2 === 0 ? 'sedan' : 'suv' });
-      car.scale.setScalar(0.86);
-      if (dir === -1) car.rotation.y = Math.PI;
-      car.position.set(-18 + i * 8, 0, -9.8 + (dir === 1 ? 1.3 : -1.3));
-      yardRoot.add(car);
-      yardTrafficCars.push({ mesh: car, dir, speed: 5.5 + (i % 3) * 1.4 });
-    }
-
-    const kiosk = new THREE.Group(); kiosk.position.set(-4.8, 0, -3.0);
-    const kBody = new THREE.Mesh(makeRoundedBoxGeo(3.6, 2.6, 2.2, 0.08, 0.02), new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.6 })); kBody.position.y = 1.3;
-    const kAwning = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.16, 0.9), new THREE.MeshStandardMaterial({ color: 0xd97706 })); kAwning.position.set(0, 2.25, 1.35); kAwning.rotation.x = 0.25;
-    const kWin = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.05), new THREE.MeshBasicMaterial({ color: 0xfef3c7 })); kWin.position.set(0, 1.42, 1.12);
-    const kSign = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 0.48), new THREE.MeshBasicMaterial({ map: makeSignTexture('🌯 ШАУРМА 24/7', '#7c2d12', '#fbbf24') })); kSign.position.set(0, 2.55, 1.12);
-    kiosk.add(kBody, kAwning, kWin, kSign); yardRoot.add(kiosk);
-
-    const bench = new THREE.Group(); bench.position.set(-5.7, 0, 2.25);
-    const bWood = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 });
-    const bIron = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75 });
-    const bSeat = new THREE.Mesh(makeRoundedBoxGeo(2.3, 0.08, 0.56, 0.02, 0.006), bWood); bSeat.position.y = 0.45;
-    const bBack = new THREE.Mesh(makeRoundedBoxGeo(2.3, 0.46, 0.07, 0.02, 0.006), bWood); bBack.position.set(0, 0.72, 0.26);
-    [-0.95, 0.95].forEach(lx => {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.45, 0.5), bIron); leg.position.set(lx, 0.225, 0); bench.add(leg);
-    });
-    const bab1 = Models3D.createCharacter({ gender: 'f', hairStyle: 'babushka', hairColor: '#e2e8f0', scarfColor: '#9d174d', shirtColor: '#f8fafc', jacketColor: '#7e22ce', pantsColor: '#334155', glasses: true, seated: true });
-    bab1.group.position.set(-0.52, 0.02, -0.02); bab1.group.rotation.y = Math.PI + 0.22;
-    const bab2 = Models3D.createCharacter({ gender: 'f', hairStyle: 'babushka', hairColor: '#cbd5e1', scarfColor: '#0369a1', shirtColor: '#fef3c7', jacketColor: '#0f766e', pantsColor: '#1e293b', glasses: true, seated: true });
-    bab2.group.position.set( 0.52, 0.02, -0.02); bab2.group.rotation.y = Math.PI - 0.22;
-    bench.add(bSeat, bBack, bab1.group, bab2.group);
-    yardRoot.add(bench);
-    yardBabushkas = [bab1, bab2];
-
-    [
-      { opts: { gender: 'm', hairStyle: 'poluboks', hairColor: '#292524', shirtColor: '#f8fafc', jacketColor: '#0284c7', pantsColor: '#1e293b' }, x: -1.5, z: -0.5, dir: 1 },
-      { opts: { gender: 'f', hairStyle: 'bob',      hairColor: '#7c2d12', shirtColor: '#fef3c7', jacketColor: '#16a34a', pantsColor: '#0f172a' }, x:  2.2, z:  1.1, dir: -1 }
-    ].forEach((cfg, idx) => {
-      const ch = Models3D.createCharacter(cfg.opts);
-      ch.group.position.set(cfg.x, 0, cfg.z);
-      yardRoot.add(ch.group);
-      yardNpcs.push({ ch, x: cfg.x, z: cfg.z, dir: cfg.dir, minX: -3.2, maxX: 3.8, speed: 0.95 + idx * 0.2, phase: idx * 2 });
-    });
-
-    const dogObj = Models3D.createDog();
-    dogObj.group.position.set(-1.0, 0, 1.4);
-    yardRoot.add(dogObj.group);
-    yardDog = { ...dogObj, x: -1.0, z: 1.4, tx: 1.2, tz: 0.2, phase: 0 };
-
-    const pBorder = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.2), new THREE.MeshStandardMaterial({ color: 0x111827 }));
-    pBorder.rotation.x = -Math.PI / 2; pBorder.position.set(3.8, 0.015, -3.0);
-    const pSign = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.34), new THREE.MeshBasicMaterial({ map: makeSignTexture('ПАРКОВКА ОЛЕГА', '#0f172a', '#fbbf24') }));
-    pSign.position.set(3.8, 1.6, -4.3);
-    yardRoot.add(pBorder, pSign);
-    yardCarGroup = new THREE.Group(); yardRoot.add(yardCarGroup);
-
-    [[-9.2, 0.5, 1.15], [9.2, 0.5, 1.1], [-9.0, -4.8, 1.0], [9.0, -4.8, 1.05]].forEach(([tx, tz, sc]) => {
-      const tr = Models3D.createTree(sc);
-      tr.position.set(tx, 0, tz);
-      yardRoot.add(tr);
-    });
-
-    const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.75 });
-    const lampMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
-    [[-6.5, -6.5], [0, -6.5], [6.5, -6.5]].forEach(([lx, lz]) => {
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 4.2, 8), poleMat); pole.position.set(lx, 2.1, lz);
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), lampMat); bulb.position.set(lx, 4.2, lz);
-      yardRoot.add(pole, bulb);
-    });
+  const chat = state.chats[subView]; chat.unread = 0; saveState(); updateHomeUI();
+  const dlg = DIALOG_POOLS[subView][chat.poolIdx % DIALOG_POOLS[subView].length];
+  el.innerHTML = `<div class="msg-list">${chat.msgs.slice(-16).map(m => `<div class="bubble ${m.from}">${m.text}</div>`).join('')}</div><div class="reply-box">${chat.waiting ? `<div class="card-sub" style="text-align:center;padding:10px;">⏳ Собеседник занят...</div>` : dlg.replies.map((r, i) => `<button class="btn btn-ghost" style="text-align:left" onclick="sendReply('${subView}',${i})">${r.text}</button>`).join('')}</div>`;
+  el.scrollTop = el.scrollHeight;
+}
+function openChat(k) { SFX.click(); subView = k; const last = [...state.chats[k].msgs].reverse().find(m => m.from === 'in'); if (last) speakVoice(k, last.text); renderApp(); }
+function sendReply(k, idx) {
+  const chat = state.chats[k]; if (chat.waiting) return;
+  const r = DIALOG_POOLS[k][chat.poolIdx % DIALOG_POOLS[k].length].replies[idx]; if (!r) return;
+  if (r.cost && state.money < r.cost) { SFX.error(); return; }
+  SFX.click(); chat.msgs.push({ from: 'out', text: r.text });
+  if (r.cost) addMoney(-r.cost, 'ОлеГрам: ' + chat.name);
+  if (r.reward) addMoney(r.reward, 'ОлеГрам: ' + chat.name);
+  if (r.stress) state.stress = Math.max(0, Math.min(100, state.stress + r.stress));
+  chat.msgs.push({ from: 'in', text: r.reply }); speakVoice(k, r.reply);
+  if (r.gamble) {
+    if (Math.random() < r.gamble.winChance) { addMoney(r.gamble.winReward, 'Темка Димона!'); chat.msgs.push({ from: 'in', text: `БРО!! Зашло!! +${fmt(r.gamble.winReward)} 🔥` }); }
+    else { SFX.error(); chat.msgs.push({ from: 'in', text: 'Темка прогорела 😅' }); }
   }
+  chat.poolIdx = (chat.poolIdx + 1) % DIALOG_POOLS[k].length; chat.waiting = true; saveState();
+  if (r.action === 'open_bank') { openApp('bank'); return; }
+  renderApp();
+}
 
-  // ==================== 3D ГАРАЖ БАТИ ====================
+function renderBank(el) {
+  const debt = getTotalDebt(), rating = state.creditRating || 520;
+  const ratingPct = Math.max(5, Math.min(100, Math.round(((rating - 300) / 600) * 100)));
+  const ratingWord = rating >= 720 ? 'Отличный' : (rating >= 560 ? 'Хороший' : (rating >= 440 ? 'Средний' : 'Низкий'));
+  const loansHtml = state.loans.map(l => {
+    if (l.amount <= 0) return `<div class="card"><div class="card-title">✅ ${l.name}</div><div class="card-sub accent-text">Погашен!</div></div>`;
+    const p10 = Math.max(2000, Math.ceil(l.amount * 0.1));
+    return `<div class="card"><div class="card-title">${l.name}</div><div class="card-sub">Остаток: <strong class="danger-text">${fmt(l.amount)}</strong> • ${(l.rate * 100).toFixed(1)}%/день</div><div class="btn-row"><button class="btn btn-sm btn-ghost" onclick="payLoan('${l.id}',${p10})">Внести ${fmt(p10)}</button><button class="btn btn-sm btn-green" onclick="payLoan('${l.id}',${Math.ceil(l.amount)})">Закрыть всё</button></div></div>`;
+  }).join('');
+  const offersHtml = NEW_LOAN_OFFERS.map(of => `<div class="card"><div class="card-title">💼 ${of.name} — ${fmt(of.sum)}</div><div class="card-sub">Ставка ${(of.rate * 100).toFixed(1)}%/день • Рейтинг: <strong>${of.minRating}</strong></div><div class="btn-row">${rating >= of.minRating ? `<button class="btn btn-amber" onclick="takeNewLoan('${of.id}')">Взять ${fmt(of.sum)}</button>` : `<button class="btn btn-ghost" disabled>Нужен рейтинг ${of.minRating}</button>`}</div></div>`).join('');
+  el.innerHTML = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;"><div><div class="card-sub">Баланс</div><div style="font-size:21px;font-weight:800;">${fmt(state.money)}</div></div><div style="text-align:right;"><div class="card-sub">Кредитный рейтинг</div><strong class="accent-text">${rating}/900 (${ratingWord})</strong></div></div><div class="rating-bar"><div class="rating-fill" style="width:${ratingPct}%"></div></div><div class="card-sub">Общий долг: <strong class="${debt > 0 ? 'danger-text' : 'accent-text'}">${debt > 0 ? fmt(debt) : '0 ₽ (Свобода!)'}</strong></div></div><div class="card-title">💳 Кредиты</div>${loansHtml}<div class="card-title">🏦 Новые кредиты</div>${offersHtml}`;
+}
+function payLoan(id, sum) {
+  const loan = state.loans.find(l => l.id === id); if (!loan || loan.amount <= 0) return;
+  const toPay = Math.min(sum, Math.ceil(loan.amount));
+  if (state.money < toPay) { SFX.error(); return; }
+  SFX.money(); loan.amount = Math.max(0, loan.amount - toPay); state.totalPaidDebt += toPay; state.stress = Math.max(0, state.stress - 6);
+  state.creditRating = Math.min(900, (state.creditRating || 520) + (loan.amount === 0 ? 45 : 10));
+  addMoney(-toPay, 'Погашение: ' + loan.name);
+  if (getTotalDebt() === 0) { SFX.win(); showPush('🎉', 'ВСЕ КРЕДИТЫ ЗАКРЫТЫ!', 'Коллекторы больше не придут!', 'bank'); }
+  saveState(); renderApp();
+}
+function takeNewLoan(offerId) {
+  const of = NEW_LOAN_OFFERS.find(o => o.id === offerId); if (!of || (state.creditRating || 520) < of.minRating) return;
+  state.loans.push({ id: 'nl_' + Date.now(), name: of.name, amount: of.sum, rate: of.rate });
+  state.creditRating = Math.max(300, (state.creditRating || 520) - 35);
+  addMoney(of.sum, `Кредит: ${of.name}`); SFX.win(); saveState(); renderApp();
+}
 
-  function buildGarage() {
-    clearGroup(garageRoot);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 8.6), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 })); floor.rotation.x = -Math.PI / 2;
-    const wallMat = new THREE.MeshStandardMaterial({ map: makeWallTexture('loft'), roughness: 0.85 });
-    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 8.6), new THREE.MeshStandardMaterial({ color: 0x1e293b })); ceil.rotation.x = Math.PI / 2; ceil.position.y = 3.3;
-    const wN = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 3.3), wallMat); wN.position.set(0, 1.65, -4.2);
-    const wS = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 3.3), wallMat); wS.rotation.y = Math.PI; wS.position.set(0, 1.65, 4.2);
-    const wW = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 3.3), wallMat); wW.rotation.y = Math.PI / 2; wW.position.set(-4.7, 1.65, 0);
-    const wE = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 3.3), wallMat); wE.rotation.y = -Math.PI / 2; wE.position.set( 4.7, 1.65, 0);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 0.55), new THREE.MeshBasicMaterial({ map: makeSignTexture('🔧 ГАРАЖ БАТИ • ТЮНИНГ', '#1e293b', '#f59e0b') })); sign.position.set(0, 2.5, -4.14);
-    const gate = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.5, 0.14), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5 })); gate.position.set(0, 1.25, 4.14);
-    const bench = new THREE.Mesh(makeRoundedBoxGeo(1.1, 0.9, 4.0, 0.04, 0.01), new THREE.MeshStandardMaterial({ color: 0x7c2d12 })); bench.position.set(-3.9, 0.45, -1.2);
-
-    const dad = Models3D.createCharacter({
-      gender: 'm', hairStyle: 'bald', hairColor: '#94a3b8',
-      shirtColor: '#cbd5e1', jacketColor: '#1e3a8a', pantsColor: '#334155',
-      facialHair: 'mustache'
-    });
-    dad.group.position.set(-2.6, 0, -1.2); dad.group.rotation.y = Math.PI / 2;
-    garageDad = dad;
-
-    garageCarGroup = new THREE.Group();
-    garageRoot.add(floor, ceil, wN, wS, wW, wE, sign, gate, bench, dad.group, garageCarGroup);
-  }
-
-  // ==================== 3D МАГАЗИН «OLEGSTORE» ====================
-
-  function buildStoreBase() {
-    clearGroup(storeRoot);
-    storeShoppers = [];
-
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 8.6), new THREE.MeshStandardMaterial({ map: makeFloorTexture('tile'), roughness: 0.25 })); floor.rotation.x = -Math.PI / 2;
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 });
-    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 8.6), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })); ceil.rotation.x = Math.PI / 2; ceil.position.y = 3.3;
-    const wN = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 3.3), wallMat); wN.position.set(0, 1.65, -4.2);
-    const wS = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 3.3), wallMat); wS.rotation.y = Math.PI; wS.position.set(0, 1.65, 4.2);
-    const wW = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 3.3), wallMat); wW.rotation.y = Math.PI / 2; wW.position.set(-4.7, 1.65, 0);
-    const wE = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 3.3), wallMat); wE.rotation.y = -Math.PI / 2; wE.position.set( 4.7, 1.65, 0);
-    const logo = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.65), new THREE.MeshBasicMaterial({ map: makeSignTexture('🏪 OLEGSTORE • СМАРТФОНЫ', '#083344', '#22d3ee') })); logo.position.set(0, 2.45, -4.14);
-    const counter = new THREE.Mesh(makeRoundedBoxGeo(5.8, 0.95, 0.9, 0.04, 0.01), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 })); counter.position.set(0, 0.48, -2.5);
-    const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xcffafe, transparent: true, opacity: 0.3, clearcoat: 1 });
-    [-3.8, 3.8].forEach(vx => {
-      const base = new THREE.Mesh(makeRoundedBoxGeo(0.85, 0.85, 3.8, 0.03, 0.01), new THREE.MeshStandardMaterial({ color: 0x1e293b })); base.position.set(vx, 0.425, 0.4);
-      const topG = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.45, 3.7), glassMat); topG.position.set(vx, 1.08, 0.4);
-      storeRoot.add(base, topG);
-    });
-
-    const shopperPresets = [
-      { gender: 'f', hairStyle: 'long_smooth', hairColor: '#92400e', shirtColor: '#f8fafc', jacketColor: '#ec4899', pantsColor: '#1e293b' },
-      { gender: 'm', hairStyle: 'poluboks',    hairColor: '#1c1917', shirtColor: '#e2e8f0', jacketColor: '#f59e0b', pantsColor: '#0f172a' },
-      { gender: 'f', hairStyle: 'bob',         hairColor: '#18181b', shirtColor: '#f1f5f9', jacketColor: '#6366f1', pantsColor: '#334155' }
-    ];
-    shopperPresets.forEach((pr, i) => {
-      const ch = Models3D.createCharacter(pr);
-      const sx = -2.0 + i * 2.0, sz = 0.2 + (i % 2) * 1.4;
-      ch.group.position.set(sx, 0, sz);
-      storeRoot.add(ch.group);
-      storeShoppers.push({ ch, x: sx, z: sz, tx: sx, tz: sz, wait: 1.5 + i, phase: i });
-    });
-
-    const exitDoor = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.3, 0.14), new THREE.MeshStandardMaterial({ color: 0x06b6d4 })); exitDoor.position.set(0, 1.15, 4.14);
-    storePhonesGroup = new THREE.Group();
-    storeRoot.add(floor, ceil, wN, wS, wW, wE, logo, counter, exitDoor, storePhonesGroup);
-  }
-
-  function syncStore(stockPhones) {
-    if (!initialized || !storePhonesGroup) return;
-    clearGroup(storePhonesGroup);
-    if (!Array.isArray(stockPhones)) return;
-    stockPhones.slice(0, 12).forEach((item, idx) => {
-      const p = PHONES_CATALOG.find(x => x.id === item.phoneId);
-      if (!p) return;
-      const side = idx % 2 === 0 ? -1 : 1, row = Math.floor(idx / 2);
-      const m = buildSinglePhoneMesh(p);
-      m.position.set(side * 3.7, 1.0, -1.0 + row * 0.56);
-      m.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2; m.rotation.x = -0.2;
-      storePhonesGroup.add(m);
-    });
-  }
-
-  // ==================== 3D IT-ОФИС ====================
-
-  function buildOfficeBase() {
-    clearGroup(officeRoot);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 9.5), new THREE.MeshStandardMaterial({ map: makeFloorTexture('marble'), roughness: 0.25 })); floor.rotation.x = -Math.PI / 2;
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
-    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 9.5), new THREE.MeshStandardMaterial({ color: 0x0f172a })); ceil.rotation.x = Math.PI / 2; ceil.position.y = 3.4;
-    const wN = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 3.4), wallMat); wN.position.set(0, 1.7, -4.6);
-    const wS = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 3.4), wallMat); wS.rotation.y = Math.PI; wS.position.set(0, 1.7, 4.6);
-    const wW = new THREE.Mesh(new THREE.PlaneGeometry(9.5, 3.4), wallMat);  wW.rotation.y = Math.PI / 2; wW.position.set(-5.1, 1.7, 0);
-    const wE = new THREE.Mesh(new THREE.PlaneGeometry(9.5, 3.4), wallMat);  wE.rotation.y = -Math.PI / 2; wE.position.set( 5.1, 1.7, 0);
-    const logo = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.65), new THREE.MeshBasicMaterial({ map: makeSignTexture('OLEG IT CORP • VIBECODE HQ', '#020617', '#38bdf8') })); logo.position.set(0, 2.35, -4.54);
-    const door = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.3, 0.14), new THREE.MeshStandardMaterial({ color: 0x0ea5e9 })); door.position.set(0, 1.15, 4.52);
-    officeJuniorsGroup = new THREE.Group();
-    officeRoot.add(floor, ceil, wN, wS, wW, wE, logo, door, officeJuniorsGroup);
-  }
-
-  function syncOffice(juniorsCount) {
-    if (!initialized || !officeJuniorsGroup) return;
-    clearGroup(officeJuniorsGroup);
-    officeJuniors = [];
-    const count = Math.max(0, Math.min(8, juniorsCount || 0));
-    const deskPositions = [[-2.5, -2.4], [2.5, -2.4], [-2.5, 0.4], [2.5, 0.4]];
-    const deskMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 });
-    const scrMat  = new THREE.MeshBasicMaterial({ map: makeSideScreenTex('VibeCode Junior', '#4ade80') });
-    const hoodieCols = ['#3b82f6', '#10b981', '#a855f7', '#f59e0b', '#ec4899', '#06b6d4', '#ef4444', '#84cc16'];
-    for (let i = 0; i < 4; i++) {
-      const [dx, dz] = deskPositions[i];
-      const desk = new THREE.Mesh(makeRoundedBoxGeo(2.3, 0.07, 1.0, 0.04, 0.01), deskMat); desk.position.set(dx, 0.76, dz);
-      const mon = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.42, 0.04), new THREE.MeshStandardMaterial({ color: 0x090d16 })); mon.position.set(dx, 1.15, dz - 0.2);
-      const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.70, 0.36), scrMat); scr.position.set(dx, 1.15, dz - 0.175);
-      officeJuniorsGroup.add(desk, mon, scr);
+function renderGooFish(el) {
+  const brands = ['Все', 'Samsung', 'Oppo', 'OnePlus', 'iPhone', 'Xiaomi', 'Другие'];
+  const tabsHtml = brands.map(b => `<button class="tab-btn ${shopFilter === b ? 'active' : ''}" onclick="setShopFilter('${b}')">${b}</button>`).join('');
+  const list = shopFilter === 'Все' ? PHONES_CATALOG : PHONES_CATALOG.filter(p => p.brand === shopFilter);
+  const cardsHtml = list.map(p => {
+    const owned = state.ownedPhones.includes(p.id);
+    return `<div class="phone-card"><div class="phone-visual">${owned ? '<span class="owned-tag">На полке</span>' : ''}<div class="phone-body" style="background:${p.color}"><div class="cam-module ${p.style}"></div></div></div><div class="phone-brand">${p.brand}</div><div class="phone-model">${p.model}</div><div class="card-sub">${p.chip}</div><div class="phone-bonus">+${p.bonus}% доход</div><div class="phone-price">${fmt(p.price)}</div><button class="btn btn-sm ${owned ? 'btn-ghost' : 'btn-amber'}" style="width:100%" onclick="${owned ? `openApp('shelf')` : `buyPhone('${p.id}')`}">${owned ? 'На полке' : 'Купить'}</button></div>`;
+  }).join('');
+  el.innerHTML = `<div class="tabs">${tabsHtml}</div><div class="phone-grid">${cardsHtml}</div>`;
+}
+function setShopFilter(brand) { SFX.click(); shopFilter = brand; renderApp(); }
+function buyPhone(id) {
+  const p = PHONES_CATALOG.find(x => x.id === id); if (!p || state.ownedPhones.includes(id)) return;
+  if (state.money < p.price) { SFX.error(); showPush('🐟', 'GooFish', `Нужно ${fmt(p.price)}`, 'vibecode'); return; }
+  state.ownedPhones.push(id); state.stress = Math.max(0, state.stress - 10);
+  addMoney(-p.price, 'GooFish: ' + p.model); saveState();
+  const afterBuy = () => {
+    Room3D.syncShelf();
+    if (getTotalDebt() > 0 && id !== 'px_6') {
+      const wifeLine = `Олег! Ты реально купил ${p.model} при живых кредитах?!`;
+      state.chats.wife.msgs.push({ from: 'in', text: wifeLine + ' 😤' });
+      state.chats.wife.unread += 1; state.chats.wife.waiting = false; speakVoice('wife', wifeLine);
     }
-    for (let i = 0; i < count; i++) {
-      const [dx, dz] = deskPositions[i % 4], xOff = i >= 4 ? 0.65 : -0.35;
-      const ch = Models3D.createCharacter({
-        gender: i % 3 === 0 ? 'f' : 'm',
-        hairStyle: i % 3 === 0 ? 'bob' : 'poluboks',
-        hairColor: i % 2 === 0 ? '#292524' : '#78350f',
-        shirtColor: hoodieCols[i % hoodieCols.length],
-        seated: true
-      });
-      ch.group.position.set(dx + xOff, 0.05, dz + 0.62);
-      ch.group.rotation.y = Math.PI;
-      officeJuniorsGroup.add(ch.group);
-      officeJuniors.push({ ch, phase: i * 1.3 });
-    }
-  }
-
-  function setLocation(loc) {
-    if (!initialized) return;
-    locationMode = loc || 'apt';
-    aptRoot.visible     = (locationMode === 'apt' || locationMode === 'balcony');
-    balconyRoot.visible = (locationMode === 'balcony');
-    yardRoot.visible    = (locationMode === 'yard');
-    officeRoot.visible  = (locationMode === 'office');
-    garageRoot.visible  = (locationMode === 'garage');
-    storeRoot.visible   = (locationMode === 'store');
-
-    if (locationMode === 'apt')          { player.x = 0.35; player.z = 2.4;  player.yaw = 0; }
-    else if (locationMode === 'balcony') { player.x = 1.5;  player.z = -4.5; player.yaw = 0; }
-    else if (locationMode === 'yard')    { player.x = 0;    player.z = 2.5;  player.yaw = 0; }
-    else if (locationMode === 'office')  { player.x = 0;    player.z = 3.2;  player.yaw = 0; }
-    else if (locationMode === 'garage')  { player.x = 0;    player.z = 3.0;  player.yaw = 0; }
-    else if (locationMode === 'store')   { player.x = 0;    player.z = 3.1;  player.yaw = 0; }
-
-    player.pitch = -0.04;
-    camCurrent.x = player.x; camCurrent.z = player.z; camCurrent.yaw = player.yaw; camCurrent.pitch = player.pitch;
-    activeStation = null;
-    setWeather(weatherType);
-    updateLighting(currentHour);
-  }
-
-  // ==================== 3D ПОЛКА С ТЕЛЕФОНАМИ ====================
-
-  function initPhoneCache() {
-    if (phoneCache) return;
-    phoneCache = {
-      bodyGeo: makeRoundedBoxGeo(0.104, 0.215, 0.013, 0.016, 0.003),
-      frameGeo: makeRoundedBoxGeo(0.108, 0.219, 0.009, 0.017, 0.002),
-      screenGeo: new THREE.PlaneGeometry(0.094, 0.204),
-      standBaseGeo: makeRoundedBoxGeo(0.115, 0.014, 0.105, 0.015, 0.003),
-      standBackGeo: makeRoundedBoxGeo(0.068, 0.11, 0.01, 0.01, 0.002),
-      labelGeo: new THREE.PlaneGeometry(0.125, 0.032),
-      islandCircleGeo: new THREE.CylinderGeometry(0.034, 0.035, 0.006, 22),
-      islandRingGeo:   new THREE.TorusGeometry(0.034, 0.003, 8, 24),
-      islandSquareGeo: makeRoundedBoxGeo(0.044, 0.044, 0.006, 0.009, 0.002),
-      islandBarGeo:    makeRoundedBoxGeo(0.102, 0.028, 0.007, 0.006, 0.002),
-      islandStripGeo:  makeRoundedBoxGeo(0.024, 0.072, 0.005, 0.008, 0.001),
-      lensGeo:         new THREE.CylinderGeometry(0.0082, 0.0085, 0.005, 14),
-      lensRingGeo:     new THREE.TorusGeometry(0.0085, 0.0015, 6, 16),
-      frameMat:   new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9, roughness: 0.2 }),
-      screenMat:  new THREE.MeshPhysicalMaterial({ color: 0x050914, roughness: 0.08, clearcoat: 1.0 }),
-      islandMat:  new THREE.MeshStandardMaterial({ color: 0x0b0f19, metalness: 0.55, roughness: 0.25 }),
-      lensMat:    new THREE.MeshPhysicalMaterial({ color: 0x020617, roughness: 0.05, clearcoat: 1.0 }),
-      lensBezel:  new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.92, roughness: 0.18 }),
-      standMat:   new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.4, roughness: 0.35 }),
-      acrylicMat: new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.42, roughness: 0.1, clearcoat: 1 }),
-      flashedMat: new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.85 }),
-      mainMat:    new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.9 })
-    };
-  }
-
-  function addLens(parent, x, y, z) {
-    const lens = new THREE.Mesh(phoneCache.lensGeo, phoneCache.lensMat); lens.rotation.x = Math.PI / 2; lens.position.set(x, y, z);
-    const bezel = new THREE.Mesh(phoneCache.lensRingGeo, phoneCache.lensBezel); bezel.position.set(x, y, z + 0.0028);
-    parent.add(lens, bezel);
-  }
-
-  function syncShelf() {
-    if (!initialized || !shelfPhonesGroup || typeof state === 'undefined') return;
-    initPhoneCache();
-    clearGroup(shelfPhonesGroup);
-    const shelfYs = [0.38, 0.72, 1.06, 1.40, 1.74, 2.08];
-    const perRow = 9, shelfOrder = [3, 2, 4, 1, 5, 0];
-
-    if (state.ownedPhones.length === 0) {
-      for (let i = 0; i < 3; i++) {
-        const holder = new THREE.Group(); holder.position.set(3.26, shelfYs[3] + 0.015, -0.55 + i * 0.35); holder.rotation.y = -Math.PI / 2;
-        const base = new THREE.Mesh(phoneCache.standBaseGeo, phoneCache.acrylicMat); base.position.y = 0.007;
-        holder.add(base); shelfPhonesGroup.add(holder);
-      }
-      return;
-    }
-
-    state.ownedPhones.forEach((phoneId, index) => {
-      const p = PHONES_CATALOG.find(item => item.id === phoneId); if (!p) return;
-      const row = Math.floor(index / perRow); if (row >= shelfYs.length) return;
-      const col = index % perRow;
-
-      const holder = new THREE.Group();
-      holder.position.set(3.26, shelfYs[shelfOrder[row]] + 0.009, -1.42 + col * 0.305);
-      holder.rotation.y = -Math.PI / 2;
-
-      const isFlashed = state.flashedPhones.includes(p.id);
-      const isMain = state.activePhoneName === p.model;
-      const standBase = new THREE.Mesh(phoneCache.standBaseGeo, isMain ? phoneCache.mainMat : (isFlashed ? phoneCache.flashedMat : phoneCache.standMat)); standBase.position.y = 0.007;
-      const standBack = new THREE.Mesh(phoneCache.standBackGeo, phoneCache.acrylicMat); standBack.position.set(0, 0.06, -0.025); standBack.rotation.x = -0.22;
-      const label = new THREE.Mesh(phoneCache.labelGeo, new THREE.MeshBasicMaterial({ map: makePhoneLabelTex(p.model, isFlashed) }));
-      label.position.set(0, 0.018, 0.068); label.rotation.x = -0.52;
-      const phone = buildSinglePhoneMesh(p); phone.position.set(0, 0.122, 0.004); phone.rotation.x = -0.17;
-      holder.add(standBase, standBack, label, phone);
-      shelfPhonesGroup.add(holder);
-    });
-  }
-
-  // ==================== 3D БОЙ + СУПЕР-РЕЙД БОССА ====================
-
-  function buildCollectorMesh(cfg) {
-    const ch = Models3D.createCharacter({
-      gender: 'm',
-      hairStyle: cfg.hatType === 'bald' ? 'bald' : 'poluboks',
-      hairColor: '#1c1917',
-      shirtColor: '#e2e8f0',
-      jacketColor: '#' + (cfg.color || 0x1e293b).toString(16).padStart(6, '0'),
-      pantsColor: '#111827',
-      facialHair: cfg.archetype === 'superboss' || cfg.archetype === 'boss' ? 'beard' : 'mustache',
-      glasses: cfg.archetype === 'fast' || cfg.archetype === 'tank',
-      scale: cfg.archetype === 'superboss' ? 1.24 : (cfg.archetype === 'tank' ? 1.12 : 1.03)
-    });
-
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.46, 0.55, 24),
-      new THREE.MeshBasicMaterial({ color: cfg.archetype === 'superboss' ? 0xfbbf24 : 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
-    );
-    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.025;
-    ch.group.add(ring);
-
-    if (cfg.archetype === 'superboss') {
-      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.11, 8), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.9, roughness: 0.2 }));
-      crown.position.y = 0.19; ch.head.add(crown);
-    }
-    return ch;
-  }
-
-  function spawnDmgNumber(text, color, wx, wy, wz) {
-    const container = document.getElementById('dmg-numbers');
-    if (!container || !camera) return;
-    const v = new THREE.Vector3(wx, wy, wz); v.project(camera);
-    if (v.z > 1) return;
-    const sx = (v.x * 0.5 + 0.5) * window.innerWidth, sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
-    const el = document.createElement('div'); el.className = 'dmg-float'; el.textContent = text; el.style.color = color;
-    el.style.left = Math.max(40, Math.min(window.innerWidth - 40, sx + (Math.random() - 0.5) * 40)) + 'px';
-    el.style.top = Math.max(50, Math.min(window.innerHeight - 50, sy)) + 'px';
-    container.appendChild(el); setTimeout(() => el.remove(), 820);
-  }
-
-  function getClosestAliveEnemy() {
-    if (!fight) return null;
-    let best = null, bestD = 999;
-    for (const e of fight.enemies) {
-      if (e.dead || e.aiState === 'knockout') continue;
-      const d = Math.hypot(e.x - player.x, e.z - player.z);
-      if (d < bestD) { best = e; bestD = d; }
-    }
-    return best;
-  }
-
-  function updateFightUI() {
-    if (!fight) return;
-    const oPct = Math.max(0, Math.round((fight.olegHp / fight.olegMaxHp) * 100));
-    document.getElementById('oleg-hp-text').textContent = `${Math.max(0, Math.ceil(fight.olegHp))}/${fight.olegMaxHp}`;
-    document.getElementById('oleg-hp-fill').style.width = oPct + '%';
-
-    const alive = fight.enemies.filter(e => !e.dead);
-    const target = getClosestAliveEnemy() || alive[0];
-    if (target) {
-      const ePct = Math.max(0, Math.round((target.hp / target.maxHp) * 100));
-      document.getElementById('enemy-name-text').textContent = target.name;
-      document.getElementById('enemy-hp-text').textContent = `${Math.max(0, Math.ceil(target.hp))}/${target.maxHp}`;
-      document.getElementById('enemy-hp-fill').style.width = ePct + '%';
-    }
-
-    const wb = document.getElementById('fight-wave-badge');
-    if (wb) {
-      if (fight.isSuperRaid) { wb.textContent = `👑 СУПЕР-РЕЙД • Врагов: ${alive.length}/${fight.enemies.length}`; wb.classList.remove('hidden'); }
-      else wb.classList.add('hidden');
-    }
-
-    const now = performance.now();
-    const heavyBtn = document.getElementById('btn-fight-heavy'), blockBtn = document.getElementById('btn-fight-block');
-    if (heavyBtn) heavyBtn.classList.toggle('cd', now < fight.heavyCdUntil);
-    if (blockBtn) blockBtn.classList.toggle('active-block', now < fight.blockUntil);
-  }
-
-  function flashDamageScreen() {
-    const el = document.getElementById('damage-flash');
-    if (!el) return;
-    el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 180);
-  }
-
-  function startFight(cfg) {
-    if (!initialized || fight) return;
-    if (locationMode !== 'apt') setLocation('apt');
-    setCameraMode('walk');
-    if (heldPhoneGroup) heldPhoneGroup.visible = false;
-
-    const list = Array.isArray(cfg.enemies) && cfg.enemies.length > 0 ? cfg.enemies : [cfg];
-    const spawnOffsets = [[0.35, 2.65], [-0.85, 2.55], [1.45, 2.55]];
-    const enemies = list.map((ec, idx) => {
-      const [sx, sz] = spawnOffsets[idx % spawnOffsets.length];
-      const model = buildCollectorMesh(ec);
-      model.group.position.set(sx, 0, sz);
-      aptRoot.add(model.group);
-      return {
-        name: ec.name || '🤬 Коллектор',
-        hp: ec.hp || 100, maxHp: ec.hp || 100,
-        dmg: ec.dmg || 14, speed: ec.speed || 1.65,
-        model, x: sx, z: sz,
-        walkPhase: idx * 2, strafeDir: idx % 2 === 0 ? 1 : -1, strafeTimer: 1.4,
-        aiState: 'taunt', aiTimer: 0.75 + idx * 0.35,
-        attackType: 'hook', recoil: 0, dead: false
-      };
-    });
-
-    const dx = 0.35 - player.x, dz = 2.65 - player.z;
-    player.yaw = Math.atan2(-dx, -dz); player.pitch = -0.04;
-
-    fight = {
-      isSuperRaid: !!cfg.isSuperRaid,
-      title: cfg.name || enemies[0].name,
-      reward: cfg.reward || 5000,
-      olegHp: cfg.isSuperRaid ? 140 : 100, olegMaxHp: cfg.isSuperRaid ? 140 : 100,
-      enemies, punchCdUntil: 0, heavyCdUntil: 0, blockUntil: 0, blockCdUntil: 0
-    };
-
-    fistsGroup.visible = true;
-    document.getElementById('fight-hud').classList.remove('hidden');
-    document.getElementById('open-phone-btn').classList.add('hidden');
-    ['interact-btn', 'drink-coffee-btn', 'eat-food-btn', 'station-quick-btn', 'door-alt-btn'].forEach(id => {
-      const el = document.getElementById(id); if (el) el.classList.add('hidden');
-    });
-    document.getElementById('hud-hint').textContent = '👊 Бей • 💥 Хук пробивает блок • 🛡️ Блокируй замах!';
-    document.getElementById('crosshair').classList.add('combat');
-    document.getElementById('fight-warn').classList.add('hidden');
-    updateFightUI();
-  }
-
-  function finishFightNow(won) {
-    if (!fight) return;
-    const f = fight; fight = null;
-    f.enemies.forEach(e => { if (e.model && e.model.group) aptRoot.remove(e.model.group); });
-    fistsGroup.visible = false;
-    if (heldPhoneGroup && heldPhoneId) heldPhoneGroup.visible = true;
-    document.getElementById('fight-hud').classList.add('hidden');
-    document.getElementById('fight-wave-badge').classList.add('hidden');
-    document.getElementById('fight-warn').classList.add('hidden');
-    document.getElementById('open-phone-btn').classList.remove('hidden');
-    document.getElementById('hud-hint').textContent = 'Слева — ходьба • По экрану — обзор';
-    document.getElementById('crosshair').classList.remove('combat');
-    activeStation = null;
-
-    if (won && typeof onCollectorFightWin === 'function') onCollectorFightWin(f.title, f.reward, f.isSuperRaid);
-    else if (!won && typeof onCollectorFightLose === 'function') onCollectorFightLose(f.title, f.isSuperRaid);
-  }
-
-  function tryHitEnemy(dmg, range, knockback, isHeavy) {
-    if (!fight) return false;
-    let hitAny = false;
-    const fwdX = -Math.sin(player.yaw), fwdZ = -Math.cos(player.yaw);
-
-    for (const e of fight.enemies) {
-      if (e.dead || e.aiState === 'knockout') continue;
-      const dx = e.x - player.x, dz = e.z - player.z, dist = Math.hypot(dx, dz);
-      if (dist > range) continue;
-      if (dist > 1.35 && ((dx * fwdX + dz * fwdZ) / (dist || 1)) < 0.15) continue;
-
-      hitAny = true;
-      let finalDmg = dmg, labelColor = isHeavy ? '#fbbf24' : '#f8fafc', labelText = `-${finalDmg}`;
-      if (e.aiState === 'guard' && !isHeavy) { finalDmg = Math.max(4, Math.floor(dmg * 0.3)); labelText = `🛡️ -${finalDmg}`; labelColor = '#7dd3fc'; }
-      else if (e.aiState === 'guard' && isHeavy) { finalDmg = Math.floor(dmg * 1.2); labelText = `💥 ПРОБИЛ -${finalDmg}`; labelColor = '#fb923c'; e.aiState = 'stun'; e.aiTimer = 1.15; }
-      else if (e.aiState === 'stun') { finalDmg = Math.floor(dmg * 1.35); labelText = `⚡ КРИТ -${finalDmg}`; labelColor = '#fde047'; }
-
-      e.hp -= finalDmg; e.recoil = isHeavy ? 1.0 : 0.6;
-      spawnDmgNumber(labelText, labelColor, e.x, 1.85, e.z);
-      e.x = Math.max(-2.85, Math.min(2.85, e.x + (dx / (dist || 1)) * knockback));
-      e.z = Math.max(-2.55, Math.min(2.95, e.z + (dz / (dist || 1)) * knockback));
-
-      if (isHeavy && e.aiState === 'windup') { e.aiState = 'stun'; e.aiTimer = 1.0; spawnDmgNumber('😵 СБИЛ ЗАМАХ!', '#38bdf8', e.x, 2.05, e.z); }
-      if (e.hp <= 0) { e.hp = 0; e.aiState = 'knockout'; e.aiTimer = 1.0; spawnDmgNumber('🏆 НОКАУТ!', '#4ade80', e.x, 2.0, e.z); }
-      if (!isHeavy) break;
-    }
-    updateFightUI();
-    return hitAny;
-  }
-
-  function playerPunch() {
-    if (!fight || paused) return;
-    const now = performance.now(); if (now < fight.punchCdUntil) return;
-    fight.punchCdUntil = now + 320; punchAnim = 1; punchHand = punchHand === 1 ? -1 : 1;
-    const hit = tryHitEnemy(18, 2.65, 0.28, false);
-    if (typeof SFX !== 'undefined') { if (hit) SFX.punch(); else SFX.click(); }
-  }
-
-  function playerHeavy() {
-    if (!fight || paused) return;
-    const now = performance.now(); if (now < fight.heavyCdUntil) return;
-    fight.heavyCdUntil = now + 2200; fight.punchCdUntil = now + 460; punchAnim = 1; punchHand = 2; shakeTimer = 0.13;
-    const hit = tryHitEnemy(40, 2.95, 0.92, true);
-    if (typeof SFX !== 'undefined') { if (hit) SFX.heavyHit(); else SFX.click(); }
-    updateFightUI();
-  }
-
-  function playerBlock() {
-    if (!fight || paused) return;
-    const now = performance.now(); if (now < fight.blockCdUntil) return;
-    fight.blockUntil = now + 1150; fight.blockCdUntil = now + 1450;
-    if (typeof SFX !== 'undefined') SFX.block();
-    updateFightUI();
-  }
-
-  function updateFightAI(dt, now) {
-    if (!fight) return;
-    let anyWindup = false;
-
-    for (const e of fight.enemies) {
-      if (e.dead) continue;
-      const m = e.model;
-      const dx = player.x - e.x, dz = player.z - e.z, dist = Math.hypot(dx, dz) || 0.001;
-
-      if (e.aiState === 'knockout') {
-        e.aiTimer -= dt;
-        m.group.rotation.x = Math.max(-Math.PI / 2, m.group.rotation.x - dt * 3.8);
-        m.group.position.y = Math.max(0.14, m.group.position.y - dt * 0.2);
-        if (e.aiTimer <= 0) {
-          e.dead = true; aptRoot.remove(m.group); updateFightUI();
-          if (fight.enemies.every(x => x.dead)) { finishFightNow(true); return; }
-        }
-        continue;
-      }
-
-      Models3D.animateCharacter(m, dt, now, { talking: e.aiState === 'taunt' || e.aiState === 'windup' });
-      m.group.rotation.y = Math.atan2(dx, dz);
-
-      if (e.recoil > 0) e.recoil = Math.max(0, e.recoil - dt * 4.5);
-      m.head.rotation.x = -e.recoil * 0.45;
-      m.torso.rotation.x = -e.recoil * 0.28;
-
-      if (e.aiState === 'taunt') {
-        e.aiTimer -= dt;
-        m.armL.shoulder.rotation.x = -1.1; m.armR.shoulder.rotation.x = -1.1;
-        if (e.aiTimer <= 0) e.aiState = 'chase';
-      } else if (e.aiState === 'chase') {
-        e.strafeTimer -= dt;
-        if (e.strafeTimer <= 0) { e.strafeDir = -e.strafeDir; e.strafeTimer = 1.1 + Math.random() * 1.1; }
-        if (dist > 1.52) {
-          const step = e.speed * dt;
-          e.x = Math.max(-2.85, Math.min(2.85, e.x + (dx / dist) * step + (-dz / dist) * e.strafeDir * step * 0.4));
-          e.z = Math.max(-2.55, Math.min(2.95, e.z + (dz / dist) * step + ( dx / dist) * e.strafeDir * step * 0.4));
-          e.walkPhase += dt * 9.5;
-          Models3D.animateCharacter(m, dt, now, { walking: true, walkPhase: e.walkPhase });
-          m.armL.shoulder.rotation.x = -0.95; m.armR.shoulder.rotation.x = -0.95;
-          m.armL.elbow.rotation.x = -1.35; m.armR.elbow.rotation.x = -1.35;
-        } else {
-          if (Math.random() < 0.25) { e.aiState = 'guard'; e.aiTimer = 0.85; }
-          else { e.aiState = 'windup'; e.attackType = Math.random() < 0.5 ? 'rightHook' : 'overhead'; e.aiTimer = e.attackType === 'overhead' ? 0.78 : 0.65; if (typeof SFX !== 'undefined') SFX.bugAlert(); }
-        }
-      } else if (e.aiState === 'guard') {
-        e.aiTimer -= dt;
-        m.armL.shoulder.rotation.x = -1.55; m.armR.shoulder.rotation.x = -1.55;
-        if (e.aiTimer <= 0) e.aiState = 'chase';
-      } else if (e.aiState === 'windup') {
-        anyWindup = true; e.aiTimer -= dt;
-        m.armL.shoulder.rotation.x = -2.3; m.armR.shoulder.rotation.x = -2.3;
-        if (e.aiTimer <= 0) {
-          m.armL.shoulder.rotation.x = -1.2; m.armR.shoulder.rotation.x = -1.2;
-          if (dist < 2.2) {
-            const hitDmg = e.attackType === 'overhead' ? Math.ceil(e.dmg * 1.2) : e.dmg;
-            if (now < fight.blockUntil) {
-              fight.olegHp -= Math.ceil(hitDmg * 0.2); e.aiState = 'stun'; e.aiTimer = 1.25;
-              spawnDmgNumber('🛡️ БЛОК!', '#38bdf8', e.x, 2.0, e.z); if (typeof SFX !== 'undefined') SFX.block();
-            } else {
-              fight.olegHp -= hitDmg; e.aiState = 'recover'; e.aiTimer = 0.8;
-              flashDamageScreen(); shakeTimer = 0.22; if (typeof SFX !== 'undefined') SFX.hurt();
-            }
-            updateFightUI();
-            if (fight.olegHp <= 0) { finishFightNow(false); return; }
-          } else { e.aiState = 'recover'; e.aiTimer = 0.6; }
-        }
-      } else if (e.aiState === 'recover') {
-        e.aiTimer -= dt; if (e.aiTimer <= 0) e.aiState = 'chase';
-      } else if (e.aiState === 'stun') {
-        e.aiTimer -= dt; m.head.rotation.z = Math.sin(now * 0.02) * 0.25;
-        if (e.aiTimer <= 0) { m.head.rotation.z = 0; e.aiState = 'chase'; }
-      }
-      m.group.position.set(e.x, 0, e.z);
-    }
-
-    document.getElementById('fight-warn').classList.toggle('hidden', !anyWindup);
-
-    const blocking = now < fight.blockUntil;
-    if (punchAnim > 0) punchAnim = Math.max(0, punchAnim - dt * 5.2);
-    const thrust = Math.sin(punchAnim * Math.PI);
-    if (blocking) {
-      leftFist.position.set(-0.14, -0.14, -0.35); rightFist.position.set(0.14, -0.14, -0.35);
-    } else {
-      const lT = (punchHand === -1 || punchHand === 2) ? thrust * 0.28 : 0;
-      const rT = (punchHand === 1 || punchHand === 2) ? thrust * 0.30 : 0;
-      leftFist.position.set(-0.27 + lT * 0.35, -0.23 + lT * 0.15, -0.44 - lT);
-      rightFist.position.set(0.27 - rT * 0.35, -0.23 + rT * 0.15, -0.44 - rT);
-    }
-    updateFightUI();
-  }
-
-  // ==================== ОСВЕЩЕНИЕ, КАМЕРА, СТАНЦИИ ====================
-
-  function updateLighting(hour) {
-    currentHour = hour;
-    if (!initialized) return;
-    if (clockHourHand && clockMinHand && typeof state !== 'undefined') {
-      clockHourHand.rotation.z = -((hour % 12) / 12) * Math.PI * 2;
-      clockMinHand.rotation.z = -(state.minute / 60) * Math.PI * 2;
-    }
-
-    const isDay = hour >= 7 && hour < 17, isSunset = hour >= 17 && hour < 21;
-    const isStormy = weatherType === 'rain' || weatherType === 'storm';
-    let skyHex = isDay ? (isStormy ? 0x334155 : 0x38bdf8) : (isSunset ? 0xc2410c : 0x060b18);
-    if (weatherType === 'snow' && isDay) skyHex = 0x94a3b8;
-
-    scene.background.setHex(skyHex);
-    if (skyMat) skyMat.color.setHex(skyHex);
-    if (sunMesh) { sunMesh.visible = !isStormy && weatherType !== 'snow'; sunMesh.position.y = isDay ? 12 : 4.5; }
-    if (starsGroup) starsGroup.visible = !isDay && !isSunset && !isStormy;
-
-    if (sunLight && ceilingLight) {
-      if (locationMode === 'yard' || locationMode === 'balcony') {
-        sunLight.intensity = isDay ? (isStormy ? 0.55 : 1.18) : 0.45; ceilingLight.intensity = 0.25;
-      } else if (locationMode === 'office' || locationMode === 'store' || locationMode === 'garage') {
-        sunLight.intensity = 0.55; ceilingLight.intensity = 1.25;
-      } else {
-        sunLight.intensity = isDay ? (isStormy ? 0.35 : 0.88) : (isSunset ? 0.6 : 0.25);
-        ceilingLight.intensity = lightOn ? (isDay ? 0.85 : 1.05) : 0.04;
-      }
-    }
-    if (pcGlowLight) pcGlowLight.intensity = (locationMode === 'apt') ? (lightOn ? 0.45 : 1.25) : 0;
-
-    if (typeof GraphicsFX !== 'undefined') {
-      GraphicsFX.updateAtmosphere(scene, sunLight, hour, currentAptLevel, locationMode, weatherType);
-    }
-  }
-
-  function toggleRoomLight() {
-    lightOn = !lightOn;
-    if (lightSwitchLever) lightSwitchLever.rotation.x = lightOn ? 0.25 : -0.25;
-    updateLighting(currentHour);
-    return lightOn;
-  }
-
-  function toggleWindow() { windowOpen = !windowOpen; return windowOpen; }
-
-  function setCameraMode(mode) {
-    cameraMode = mode;
-    joy.id = null; joy.dx = 0; joy.dy = 0;
-    const knob = document.getElementById('joy-knob');
-    if (knob) knob.style.transform = 'translate(0px, 0px)';
-
-    const showHud = mode === 'walk';
-    document.getElementById('hud-top').classList.toggle('hidden', !showHud);
-    document.getElementById('hud-hint').classList.toggle('hidden', !showHud);
-    document.getElementById('crosshair').classList.toggle('hidden', !showHud);
-    document.getElementById('joy-zone').classList.toggle('hidden', !showHud);
-    document.getElementById('open-phone-btn').classList.toggle('hidden', !showHud || !!fight);
-    if (!showHud) {
-      ['interact-btn', 'drink-coffee-btn', 'eat-food-btn', 'station-quick-btn', 'door-alt-btn'].forEach(id => {
-        const el = document.getElementById(id); if (el) el.classList.add('hidden');
-      });
-    } else {
-      activeStation = null;
-      const bezel = document.getElementById('pc-monitor-bezel');
-      if (bezel) bezel.style.opacity = '0';
-    }
-    if (pocketPhoneGroup) pocketPhoneGroup.visible = mode === 'phone';
-    if (heldPhoneGroup) heldPhoneGroup.visible = mode === 'walk' && !!heldPhoneId && !fight;
-  }
-
-  function bindControls() {
-    const joyZone = document.getElementById('joy-zone'), joyKnob = document.getElementById('joy-knob'), canvas = document.getElementById('room-canvas');
-    function updateJoy(cx, cy) {
-      let dx = cx - joy.cx, dy = cy - joy.cy, d = Math.hypot(dx, dy);
-      if (d > joy.maxR) { dx = (dx / d) * joy.maxR; dy = (dy / d) * joy.maxR; }
-      joy.dx = dx / joy.maxR; joy.dy = dy / joy.maxR; joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-    }
-    joyZone.addEventListener('touchstart', e => {
-      e.preventDefault(); if (joy.id !== null || cameraMode !== 'walk') return;
-      const t = e.changedTouches[0], r = joyZone.getBoundingClientRect();
-      joy.id = t.identifier; joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2; updateJoy(t.clientX, t.clientY);
-    }, { passive: false });
-    joyZone.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === joy.id) updateJoy(t.clientX, t.clientY); }, { passive: false });
-    const resetJoy = e => { for (const t of e.changedTouches) if (t.identifier === joy.id) { joy.id = null; joy.dx = 0; joy.dy = 0; joyKnob.style.transform = 'translate(0px, 0px)'; } };
-    joyZone.addEventListener('touchend', resetJoy); joyZone.addEventListener('touchcancel', resetJoy);
-
-    canvas.addEventListener('touchstart', e => {
-      if (look.id !== null || cameraMode !== 'walk') return;
-      const t = e.changedTouches[0]; look.id = t.identifier; look.lastX = t.clientX; look.lastY = t.clientY;
-    }, { passive: true });
-    canvas.addEventListener('touchmove', e => {
-      if (cameraMode !== 'walk') return;
-      for (const t of e.changedTouches) if (t.identifier === look.id) {
-        player.yaw -= (t.clientX - look.lastX) * 0.0055;
-        player.pitch = Math.max(-1.05, Math.min(1.05, player.pitch - (t.clientY - look.lastY) * 0.0045));
-        look.lastX = t.clientX; look.lastY = t.clientY;
-      }
-    }, { passive: true });
-    const endLook = e => { for (const t of e.changedTouches) if (t.identifier === look.id) look.id = null; };
-    canvas.addEventListener('touchend', endLook); canvas.addEventListener('touchcancel', endLook);
-
-    canvas.addEventListener('mousedown', e => { if (cameraMode !== 'walk') return; look.mouseDown = true; look.lastX = e.clientX; look.lastY = e.clientY; });
-    window.addEventListener('mousemove', e => {
-      if (!look.mouseDown || paused || cameraMode !== 'walk') return;
-      player.yaw -= (e.clientX - look.lastX) * 0.005;
-      player.pitch = Math.max(-1.05, Math.min(1.05, player.pitch - (e.clientY - look.lastY) * 0.004));
-      look.lastX = e.clientX; look.lastY = e.clientY;
-    });
-    window.addEventListener('mouseup', () => { look.mouseDown = false; });
-  }
-
-  function isBlocked(nx, nz) {
-    if (locationMode === 'balcony') return nx < -0.45 || nx > 3.45 || nz < -5.15 || nz > -3.85;
-    if (locationMode === 'yard') {
-      if (nx < -11.5 || nx > 11.5 || nz < -6.5 || nz > 3.6) return true;
-      for (const c of yardColliders) if (nx > c.x1 && nx < c.x2 && nz > c.z1 && nz < c.z2) return true;
-      return false;
-    }
-    if (locationMode === 'office') {
-      if (nx < -4.6 || nx > 4.6 || nz < -4.1 || nz > 4.1) return true;
-      for (const c of officeColliders) if (nx > c.x1 && nx < c.x2 && nz > c.z1 && nz < c.z2) return true;
-      return false;
-    }
-    if (locationMode === 'garage') {
-      if (nx < -4.3 || nx > 4.3 || nz < -3.8 || nz > 3.8) return true;
-      for (const c of garageColliders) if (nx > c.x1 && nx < c.x2 && nz > c.z1 && nz < c.z2) return true;
-      return false;
-    }
-    if (locationMode === 'store') {
-      if (nx < -4.3 || nx > 4.3 || nz < -3.8 || nz > 3.8) return true;
-      for (const c of storeColliders) if (nx > c.x1 && nx < c.x2 && nz > c.z1 && nz < c.z2) return true;
-      return false;
-    }
-    if (nx < -3.1 || nx > 3.1 || nz < -3.1 || nz > 3.1) return true;
-    for (const c of aptColliders) if (nx > c.x1 && nx < c.x2 && nz > c.z1 && nz < c.z2) return true;
-    return false;
-  }
-
-  function checkStations() {
-    if (fight || cameraMode !== 'walk') return;
-
-    let list = [];
-    if (locationMode === 'apt') {
-      list = [
-        { id: 'pc',          x: -0.9,  z: -2.25, r: 1.95, label: '💻 Сесть за ПК' },
-        { id: 'repair',      x: -2.4,  z: -2.2,  r: 1.55, label: '🛠️ Мастерская пайки телефонов' },
-        { id: 'shelf',       x: 2.7,   z: -0.2,  r: 2.2,  label: '📱 Витрина с телефонами' },
-        { id: 'fridge',      x: 2.35,  z: 2.65,  r: 1.75, label: '🧊 Холодильник (Взять еду)' },
-        { id: 'sofa',        x: -2.15, z: 0.65,  r: 1.75, label: '🛋️ Поспать на диване (+Энергия)' },
-        { id: 'window',      x: 1.7,   z: -2.95, r: 1.75, label: '🌅 Выйти на 3D-балкон' },
-        { id: 'lightswitch', x: -0.55, z: 3.15,  r: 1.2,  label: lightOn ? '💡 Выключить свет (RGB)' : '💡 Включить свет' },
-        { id: 'mirror',      x: 1.45,  z: 3.0,   r: 1.35, label: '🪞 Зеркало (Гардероб Олега)' },
-        { id: 'door',        x: 0.4,   z: 3.1,   r: 1.45, label: '🚪 Выйти во двор' }
-      ];
-      if (currentDecor.tv) list.push({ id: 'tv', x: -1.35, z: 2.8, r: 1.55, label: '🎮 Играть в Smart TV (OlegStation 5)' });
-      if (catData) list.push({ id: 'cat', x: catData.x, z: catData.z, r: 1.55, label: '🐱 Погладить кота Барсика (-12% 🧠)' });
-      if (guestData) list.push({ id: 'guest', x: guestData.x, z: guestData.z, r: 1.75, label: `🗣️ Поговорить: ${guestData.cfg.name}` });
-    } else if (locationMode === 'balcony') {
-      list = [
-        { id: 'balcony_in', x: 1.5, z: -4.1, r: 2.2, label: '🏠 Вернуться в комнату' },
-        { id: 'balcony_air', x: 2.6, z: -4.7, r: 1.8, label: '🌬️ Подышать свежим воздухом (-10% 🧠)' }
-      ];
-    } else if (locationMode === 'yard') {
-      list = [
-        { id: 'yard_home',     x: 0,    z: 3.3,  r: 2.2, label: '🏠 Вернуться в квартиру' },
-        { id: 'yard_kiosk',    x: -4.8, z: -1.3, r: 2.4, label: '🌯 Купить шаурму у Ашота (450 ₽)' },
-        { id: 'yard_babushki', x: -5.4, z: 1.4,  r: 2.2, label: '👵 Поздороваться с бабушками' },
-        { id: 'yard_car',      x: 3.8,  z: -1.3, r: 2.6, label: currentCarCfg ? `🚗 ${currentCarCfg.name} (Поехать...)` : '🚗 Купить машину в ОлегАвто' }
-      ];
-      if (yardDog) list.push({ id: 'yard_dog', x: yardDog.x, z: yardDog.z, r: 1.8, label: '🐶 Погладить дворовую собаку (-10% 🧠)' });
-    } else if (locationMode === 'office') {
-      list = [
-        { id: 'office_exit', x: 0, z: 3.9,  r: 2.2, label: '🏠 Вернуться домой' },
-        { id: 'office_desk', x: 0, z: -2.0, r: 3.0, label: '💼 Управление IT-компанией' }
-      ];
-    } else if (locationMode === 'garage') {
-      list = [
-        { id: 'garage_exit', x: 0,    z: 3.6,  r: 2.2, label: '🏠 Вернуться домой' },
-        { id: 'garage_tune', x: 0,    z: 1.6,  r: 2.2, label: '🔧 Тюнинг машины (Цвет / Неон / Диски)' },
-        { id: 'garage_dad',  x: -2.4, z: -1.0, r: 2.2, label: '🛠️ Помочь Бате в гараже (+Премия)' }
-      ];
-    } else if (locationMode === 'store') {
-      list = [
-        { id: 'store_exit',    x: 0, z: 3.6,  r: 2.2, label: '🏠 Вернуться домой' },
-        { id: 'store_counter', x: 0, z: -1.5, r: 2.8, label: '🏪 Касса OlegStore (Выставить телефоны)' }
-      ];
-    }
-
-    let best = null, bestDist = 999;
-    for (let i = 0; i < list.length; i++) {
-      const s = list[i], d = Math.hypot(player.x - s.x, player.z - s.z);
-      if (d < s.r && d < bestDist) { best = s; bestDist = d; }
-    }
-
-    const bestId = best ? best.id : null;
-    if (bestId !== activeStation) {
-      activeStation = bestId;
-      const btn = document.getElementById('interact-btn');
-      const cofBtn = document.getElementById('drink-coffee-btn');
-      const eatBtn = document.getElementById('eat-food-btn');
-      const stBtn  = document.getElementById('station-quick-btn');
-      const altBtn = document.getElementById('door-alt-btn');
-      const cross  = document.getElementById('crosshair');
-
-      if (best) {
-        let lbl = best.label;
-        if (best.id === 'shelf' && typeof state !== 'undefined') lbl = `📱 Витрина (${state.ownedPhones.length}/${PHONES_CATALOG.length})`;
-        else if (best.id === 'door' && typeof state !== 'undefined') {
-          const canFightToday = getTotalDebt() > 0 && state.lastRaidDay < state.day;
-          lbl = canFightToday ? '🚪 Открыть дверь коллекторам (Бой!)' : '🚪 Выйти во двор';
-        }
-        btn.textContent = lbl; btn.classList.remove('hidden');
-        cofBtn.classList.toggle('hidden', best.id !== 'pc');
-        stBtn.classList.toggle('hidden', best.id !== 'pc');
-
-        const hasDeskFood = typeof state !== 'undefined' && !!state.deskFood;
-        eatBtn.classList.toggle('hidden', !(hasDeskFood && (best.id === 'sofa' || best.id === 'pc')));
-        if (hasDeskFood) eatBtn.textContent = `${state.deskFood.icon} Съесть ${state.deskFood.name}`;
-
-        if (best.id === 'door') { altBtn.textContent = '🗺️ Быстрый проезд'; altBtn.classList.remove('hidden'); }
-        else if (best.id === 'window') { altBtn.textContent = windowOpen ? '🪟 Закрыть створку' : '🪟 Открыть створку'; altBtn.classList.remove('hidden'); }
-        else altBtn.classList.add('hidden');
-        cross.classList.add('active');
-      } else {
-        btn.classList.add('hidden'); cofBtn.classList.add('hidden');
-        eatBtn.classList.add('hidden'); stBtn.classList.add('hidden'); altBtn.classList.add('hidden');
-        cross.classList.remove('active');
-      }
-    }
-  }
-
-  function lerpAngle(cur, target, k) {
-    let diff = target - cur;
-    while (diff > Math.PI) diff -= Math.PI * 2;
-    while (diff < -Math.PI) diff += Math.PI * 2;
-    return cur + diff * k;
-  }
-
-  // ==================== ГЛАВНЫЙ ЦИКЛ 3D ====================
-
-  let lastTime = performance.now();
-
-  function animate(now) {
-    requestAnimationFrame(animate);
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
-    lastTime = now;
-    if (paused) return;
-
-    if (typeof GraphicsFX !== 'undefined') GraphicsFX.animate(now);
-    if (typeof AssetsLoader !== 'undefined') AssetsLoader.update(dt);
-
-    for (let i = 0; i < pcFans.length; i++) pcFans[i].rotation.z -= dt * 7.5;
-    if (stationRingMesh) stationRingMesh.scale.setScalar(1 + Math.sin(now * 0.005) * 0.05);
-
-    for (let i = 0; i < steamParticles.length; i++) {
-      const sp = steamParticles[i]; sp.phase += dt * 1.4; const c = sp.phase % 1;
-      sp.mesh.position.y = 0.06 + c * 0.16; sp.mesh.position.x = Math.sin(sp.phase * 4) * 0.015;
-      sp.mesh.scale.setScalar(0.6 + c * 1.2); sp.mesh.material.opacity = (1 - c) * 0.35;
-    }
-
-    if (coffeeSipAnim > 0 && coffeeMugGroup) {
-      coffeeSipAnim = Math.max(0, coffeeSipAnim - dt * 1.6);
-      const lift = Math.sin(coffeeSipAnim * Math.PI);
-      coffeeMugGroup.position.y = 0.84 + lift * 0.22; coffeeMugGroup.rotation.z = -lift * 0.45;
-    }
-
-    if (windowCasementPivot) {
-      windowOpenProgress += ((windowOpen ? 1 : 0) - windowOpenProgress) * Math.min(1, dt * 6);
-      windowCasementPivot.rotation.y = windowOpenProgress * 1.15;
-    }
-
-    for (let i = 0; i < aquariumFish.length; i++) {
-      const f = aquariumFish[i]; f.phase += dt * f.speed;
-      f.mesh.position.z = Math.sin(f.phase) * 0.22; f.mesh.position.x = Math.cos(f.phase * 0.7) * 0.1;
-    }
-
-    if (catData && locationMode === 'apt') {
-      catData.phase += dt * 5; catData.tailPivot.rotation.z = Math.sin(catData.phase) * 0.45;
-      const cdx = catData.tx - catData.x, cdz = catData.tz - catData.z, cdist = Math.hypot(cdx, cdz);
-      if (cdist > 0.12) {
-        catData.x += (cdx / cdist) * 0.75 * dt; catData.z += (cdz / cdist) * 0.75 * dt;
-        catData.group.position.set(catData.x, 0, catData.z); catData.group.rotation.y = Math.atan2(cdx, cdz);
-        catData.legs.forEach((l, idx) => { l.rotation.x = Math.sin(catData.phase * 2 + idx * Math.PI) * 0.45; });
-      } else {
-        catData.waitTimer -= dt; catData.legs.forEach(l => { l.rotation.x = 0; });
-        if (catData.waitTimer <= 0) { catData.tx = -0.8 + Math.random() * 2.5; catData.tz = -1.2 + Math.random() * 3.0; catData.waitTimer = 3 + Math.random() * 4; }
-      }
-    }
-
-    if (guestData && locationMode === 'apt') {
-      guestData.ch.group.rotation.y = Math.atan2(player.x - guestData.x, player.z - guestData.z);
-      if (!guestData.ch.isGLB) Models3D.animateCharacter(guestData.ch, dt, now, { wave: true });
-    }
-
-    if (locationMode === 'yard') {
-      for (const b of yardBabushkas) Models3D.animateCharacter(b, dt, now, { seatedChat: true });
-      for (const n of yardNpcs) {
-        n.x += n.dir * n.speed * dt;
-        if (n.x > n.maxX) n.dir = -1; if (n.x < n.minX) n.dir = 1;
-        n.phase += dt * 7.2;
-        n.ch.group.position.set(n.x, 0, n.z); n.ch.group.rotation.y = n.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-        Models3D.animateCharacter(n.ch, dt, now, { walking: true, walkPhase: n.phase });
-      }
-      if (yardDog) {
-        yardDog.phase += dt * 9; yardDog.tailPivot.rotation.z = Math.sin(yardDog.phase) * 0.55;
-        const ddx = yardDog.tx - yardDog.x, ddz = yardDog.tz - yardDog.z, dd = Math.hypot(ddx, ddz);
-        if (dd > 0.15) {
-          yardDog.x += (ddx / dd) * 1.15 * dt; yardDog.z += (ddz / dd) * 1.15 * dt;
-          yardDog.group.position.set(yardDog.x, 0, yardDog.z); yardDog.group.rotation.y = Math.atan2(ddx, ddz);
-          yardDog.legs.forEach((l, idx) => { l.rotation.x = Math.sin(yardDog.phase + idx * Math.PI) * 0.5; });
-        } else {
-          yardDog.tx = -2.5 + Math.random() * 5.0; yardDog.tz = -1.2 + Math.random() * 3.2;
-        }
-      }
-      for (const tc of yardTrafficCars) {
-        tc.mesh.position.x += tc.dir * tc.speed * dt;
-        if (tc.dir === 1 && tc.mesh.position.x > 24) tc.mesh.position.x = -24;
-        if (tc.dir === -1 && tc.mesh.position.x < -24) tc.mesh.position.x = 24;
-      }
-    }
-
-    if (locationMode === 'office') {
-      for (const jr of officeJuniors) {
-        jr.phase += dt * 9;
-        Models3D.animateCharacter(jr.ch, dt, now, {});
-        jr.ch.armL.elbow.rotation.x = -0.85 + Math.sin(jr.phase) * 0.12;
-        jr.ch.armR.elbow.rotation.x = -0.85 - Math.sin(jr.phase) * 0.12;
-      }
-    }
-
-    if (locationMode === 'store') {
-      for (const sh of storeShoppers) {
-        const sdx = sh.tx - sh.x, sdz = sh.tz - sh.z, sd = Math.hypot(sdx, sdz);
-        if (sd > 0.15) {
-          sh.phase += dt * 7;
-          sh.x += (sdx / sd) * 0.9 * dt; sh.z += (sdz / sd) * 0.9 * dt;
-          sh.ch.group.position.set(sh.x, 0, sh.z); sh.ch.group.rotation.y = Math.atan2(sdx, sdz);
-          Models3D.animateCharacter(sh.ch, dt, now, { walking: true, walkPhase: sh.phase });
-        } else {
-          sh.wait -= dt;
-          Models3D.animateCharacter(sh.ch, dt, now, { idle: true });
-          if (sh.wait <= 0) { sh.tx = -2.6 + Math.random() * 5.2; sh.tz = -1.2 + Math.random() * 3.2; sh.wait = 2 + Math.random() * 3; }
-        }
-      }
-    }
-
-    if (garageDad && locationMode === 'garage') {
-      Models3D.animateCharacter(garageDad, dt, now, { wave: true });
-    }
-
-    for (let i = 0; i < trafficCars.length; i++) {
-      const tc = trafficCars[i]; tc.mesh.position.x += tc.dir * tc.speed * dt;
-      if (tc.dir === 1 && tc.mesh.position.x > 22) tc.mesh.position.x = -20;
-      if (tc.dir === -1 && tc.mesh.position.x < -20) tc.mesh.position.x = 22;
-    }
-    const blinkOn = Math.sin(now * 0.005) > 0;
-    for (let i = 0; i < beaconLights.length; i++) beaconLights[i].visible = blinkOn;
-
-    for (let i = 0; i < weatherParticles.length; i++) {
-      const wp = weatherParticles[i];
-      wp.mesh.position.y -= wp.speed * dt; wp.mesh.position.x += wp.drift * dt;
-      if (wp.mesh.position.y < -1) { wp.mesh.position.y = 10 + Math.random() * 2; wp.mesh.position.x = -14 + Math.random() * 28; }
-    }
-    if (weatherType === 'storm') {
-      lightningTimer -= dt;
-      if (lightningTimer <= 0) {
-        lightningTimer = 7 + Math.random() * 8;
-        const lf = document.getElementById('lightning-flash');
-        if (lf) { lf.classList.add('show'); setTimeout(() => lf.classList.remove('show'), 110); }
-        if (typeof playTone === 'function') playTone(75, 0.45, 'sawtooth', 0.12);
-      }
-    }
-
-    let pcDistToTarget = 0;
-    if (cameraMode === 'walk') {
-      const fwd = -joy.dy, strafe = joy.dx;
-      const speed = fight ? 2.9 : (locationMode === 'yard' ? 3.5 : 2.65);
-      if (Math.abs(fwd) > 0.05 || Math.abs(strafe) > 0.05) {
-        const vx = (-Math.sin(player.yaw) * fwd + Math.cos(player.yaw) * strafe) * speed * dt;
-        const vz = (-Math.cos(player.yaw) * fwd - Math.sin(player.yaw) * strafe) * speed * dt;
-        if (!isBlocked(player.x + vx, player.z)) player.x += vx;
-        if (!isBlocked(player.x, player.z + vz)) player.z += vz;
-        player.bob += dt * 9;
-      }
-      const lerpK = Math.min(1, dt * 10);
-      camCurrent.x += (player.x - camCurrent.x) * lerpK;
-      camCurrent.y += ((player.y + Math.sin(player.bob) * 0.022) - camCurrent.y) * lerpK;
-      camCurrent.z += (player.z - camCurrent.z) * lerpK;
-      camCurrent.yaw = lerpAngle(camCurrent.yaw, player.yaw, lerpK);
-      camCurrent.pitch += (player.pitch - camCurrent.pitch) * lerpK;
-    } else if (cameraMode === 'pc') {
-      const tgt = getPcCameraTarget(), sway = Math.sin(now * 0.0014) * 0.006, lerpK = Math.min(1, dt * 8.5);
-      camCurrent.x += (tgt.x - camCurrent.x) * lerpK;
-      camCurrent.y += (tgt.y + sway - camCurrent.y) * lerpK;
-      camCurrent.z += (tgt.z - camCurrent.z) * lerpK;
-      camCurrent.yaw = lerpAngle(camCurrent.yaw, tgt.yaw, lerpK);
-      camCurrent.pitch += (tgt.pitch - camCurrent.pitch) * lerpK;
-      pcDistToTarget = Math.hypot(tgt.x - camCurrent.x, tgt.y - camCurrent.y, tgt.z - camCurrent.z);
-    } else if (cameraMode === 'phone') {
-      const sway = Math.sin(now * 0.0015) * 0.012, lerpK = Math.min(1, dt * 8);
-      camCurrent.x += (player.x - camCurrent.x) * lerpK;
-      camCurrent.y += (player.y + sway - camCurrent.y) * lerpK;
-      camCurrent.z += (player.z - camCurrent.z) * lerpK;
-      camCurrent.yaw = lerpAngle(camCurrent.yaw, player.yaw, lerpK);
-      camCurrent.pitch += (-0.18 - camCurrent.pitch) * lerpK;
-    }
-
-    const targetPhoneP = cameraMode === 'phone' ? 1 : 0;
-    pocketPhoneProgress += (targetPhoneP - pocketPhoneProgress) * Math.min(1, dt * 10);
-    if (pocketPhoneGroup) {
-      pocketPhoneGroup.position.y = -0.52 + pocketPhoneProgress * 0.49;
-      pocketPhoneGroup.rotation.x = (1 - pocketPhoneProgress) * 0.6;
-      pocketPhoneGroup.visible = pocketPhoneProgress > 0.05;
-    }
-    if (heldPhoneGroup && heldPhoneGroup.visible) heldPhoneGroup.position.y = -0.18 + Math.sin(now * 0.003) * 0.008;
-
-    if (fight) updateFightAI(dt, now);
-
-    let sx = 0, sy = 0;
-    if (shakeTimer > 0) { shakeTimer -= dt; sx = (Math.random() - 0.5) * 0.06; sy = (Math.random() - 0.5) * 0.06; }
-
-    camera.position.set(camCurrent.x + sx, camCurrent.y + sy, camCurrent.z);
-    camera.rotation.y = camCurrent.yaw;
-    camera.rotation.x = camCurrent.pitch;
-
-    checkStations();
-    renderer.render(scene, camera);
-    if (cameraMode === 'pc') updatePcScreenOverlay(pcDistToTarget);
-  }
-
-  function init() {
-    if (typeof THREE === 'undefined') { console.error('Three.js не загружен'); return; }
-    const canvas = document.getElementById('room-canvas');
-    scene = new THREE.Scene(); scene.background = new THREE.Color(0x38bdf8);
-
-    camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.05, 85);
-    camera.rotation.order = 'YXZ'; scene.add(camera);
-
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
-    renderer.outputEncoding = THREE.sRGBEncoding;
-
-    const env = createEnvMap(); if (env) scene.environment = env;
-
-    if (typeof GraphicsFX !== 'undefined') {
-      skyMesh = GraphicsFX.createSkyDome(scene);
-    } else {
-      skyMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.BackSide });
-      skyMesh = new THREE.Mesh(new THREE.SphereGeometry(56, 16, 12), skyMat);
-      scene.add(skyMesh);
-    }
-    sunMesh = new THREE.Mesh(new THREE.SphereGeometry(1.5, 14, 12), new THREE.MeshBasicMaterial({ color: 0xfef08a })); sunMesh.position.set(5, 12, -38);
-    starsGroup = new THREE.Group();
-    const starMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    for (let i = 0; i < 45; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), starMat); s.position.set(-24 + (i * 19) % 48, 6 + (i * 7) % 14, -40); starsGroup.add(s); }
-    scene.add(sunMesh, starsGroup);
-
-    aptRoot = new THREE.Group();
-    aptStructureGroup = new THREE.Group(); exteriorGroup = new THREE.Group(); pcRigGroup = new THREE.Group();
-    shelfPhonesGroup = new THREE.Group(); decorGroup = new THREE.Group(); deskFoodGroup = new THREE.Group();
-    petGroup = new THREE.Group(); guestGroup = new THREE.Group(); parkedCarAptGroup = new THREE.Group(); flashCableGroup = new THREE.Group();
-    aptRoot.add(aptStructureGroup, exteriorGroup, pcRigGroup, shelfPhonesGroup, decorGroup, deskFoodGroup, petGroup, guestGroup, parkedCarAptGroup, flashCableGroup);
-
-    balconyRoot = new THREE.Group(); balconyRoot.visible = false;
-    yardRoot    = new THREE.Group(); yardRoot.visible = false;
-    officeRoot  = new THREE.Group(); officeRoot.visible = false;
-    garageRoot  = new THREE.Group(); garageRoot.visible = false;
-    storeRoot   = new THREE.Group(); storeRoot.visible = false;
-    weatherGroup = new THREE.Group();
-    scene.add(aptRoot, balconyRoot, yardRoot, officeRoot, garageRoot, storeRoot, weatherGroup);
-
-    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x2c1d13, 0.65));
-    sunLight = new THREE.DirectionalLight(0xfff7ed, 0.92);
-    sunLight.position.set(5, 10, -6);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.width = 1024;
-    sunLight.shadow.mapSize.height = 1024;
-    sunLight.shadow.camera.near = 1;
-    sunLight.shadow.camera.far = 45;
-    sunLight.shadow.camera.left = -16;
-    sunLight.shadow.camera.right = 16;
-    sunLight.shadow.camera.top = 16;
-    sunLight.shadow.camera.bottom = -16;
-
-    ceilingLight = new THREE.PointLight(0xfff1d6, 0.95, 14); ceilingLight.position.set(0, 2.75, 0.1);
-    pcGlowLight = new THREE.PointLight(0x38bdf8, 0.5, 4.5); pcGlowLight.position.set(-1.0, 1.35, -2.55);
-    rgbAccentLight = new THREE.PointLight(0xa855f7, 0, 8); rgbAccentLight.position.set(0, 2.4, 0);
-    scene.add(sunLight, ceilingLight, pcGlowLight, rgbAccentLight);
-
-    const shelfLight1 = new THREE.PointLight(0xe0f2fe, 0.95, 5.2); shelfLight1.position.set(2.35, 1.85, -0.7);
-    const shelfLight2 = new THREE.PointLight(0xe0f2fe, 0.85, 5.2); shelfLight2.position.set(2.35, 1.05,  0.5);
-    aptRoot.add(shelfLight1, shelfLight2);
-
-    buildCameraAttachments();
-    buildBalcony();
-    buildYard();
-    if (typeof GraphicsFX !== 'undefined') GraphicsFX.buildMoscowAtmosphere(yardRoot);
-    buildOfficeBase();
-    buildGarage();
-    buildStoreBase();
-    bindControls();
-    initialized = true;
-
-    window.addEventListener('resize', () => {
-      if (!camera || !renderer) return;
-      camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-    requestAnimationFrame(animate);
-  }
-
-  return {
-    init, syncShelf, syncApartment, syncPcParts, syncDecor, setRgbColor,
-    syncCar, syncDeskFood, syncPet, syncOffice, syncStore, syncOutfit,
-    setFlashingPhone, spawnGuest, clearGuest, setLocation, getLocation() { return locationMode; },
-    setWeather, toggleRoomLight, isLightOn() { return lightOn; },
-    toggleWindow, isWindowOpen() { return windowOpen; },
-    holdPhoneInHand, getHeldPhoneId() { return heldPhoneId; },
-    updateLighting, setCameraMode, playCoffeeSip() { coffeeSipAnim = 1.0; },
-    startFight, playerPunch, playerHeavy, playerBlock,
-    isFightActive() { return !!fight; },
-    cancelFight() {
-      if (fight) {
-        fight.enemies.forEach(e => { if (e.model && e.model.group) aptRoot.remove(e.model.group); });
-        fight = null;
-        if (fistsGroup) fistsGroup.visible = false;
-        document.getElementById('fight-hud').classList.add('hidden');
-        document.getElementById('fight-wave-badge').classList.add('hidden');
-        document.getElementById('fight-warn').classList.add('hidden');
-        document.getElementById('open-phone-btn').classList.remove('hidden');
-        document.getElementById('crosshair').classList.remove('combat');
-      }
-    },
-    setPaused(val) { paused = val; if (!val) lastTime = performance.now(); },
-    getStation() { return activeStation; },
-    refreshStationUI() { activeStation = null; }
+    showPush('📱', 'Поставлен на витрину!', `${p.model} (+${p.bonus}%)`, 'shelf', true); saveState(); renderApp();
   };
-})();
+  if (typeof Unboxing !== 'undefined') Unboxing.start(p, afterBuy); else afterBuy();
+}
 
-    
+function startFlashGame(phoneId) {
+  const p = PHONES_CATALOG.find(x => x.id === phoneId); if (!p) return;
+  SFX.click(); stopFlashGame();
+  if (deviceMode !== 'pc') { if (Room3D.getLocation() !== 'apt') Room3D.setLocation('apt'); openPc('shelf'); }
+  Room3D.setFlashingPhone(p); flashGame = { phoneId, sec: 15 * 3600 + 56 * 60 }; renderApp();
+  flashInterval = setInterval(() => {
+    if (!flashGame) return;
+    flashGame.sec += 10;
+    const clockEl = document.getElementById('beijing-clock');
+    const h = Math.floor(flashGame.sec / 3600), m = Math.floor((flashGame.sec % 3600) / 60), isTarget = (h === 16 && m === 0);
+    SFX.tick(isTarget);
+    if (clockEl) { clockEl.textContent = formatBeijing(flashGame.sec); clockEl.style.color = isTarget ? '#4ade80' : '#f8fafc'; }
+    if (flashGame.sec >= 16 * 3600 + 2 * 60) attemptFlash(true);
+  }, 110);
+}
+function formatBeijing(totalSec) {
+  const h = Math.floor(totalSec / 3600), m = Math.floor((totalSec % 3600) / 60), s = totalSec % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+function attemptFlash(timeout = false) {
+  if (!flashGame) return;
+  const p = PHONES_CATALOG.find(x => x.id === flashGame.phoneId);
+  const h = Math.floor(flashGame.sec / 3600), m = Math.floor((flashGame.sec % 3600) / 60), caught = !timeout && h === 16 && m === 0;
+  stopFlashGame();
+  if (caught && p) {
+    SFX.win(); if (!state.flashedPhones.includes(p.id)) state.flashedPhones.push(p.id);
+    saveState(); Room3D.syncShelf(); showPush('⚡', 'Bootloader Unlocked!', `${p.model} прошит! Бонус x2`, 'shelf'); speakVoice('system', 'Прошивка успешна!'); renderApp();
+  } else if (p) {
+    SFX.brick(); state.ownedPhones = state.ownedPhones.filter(id => id !== p.id); state.flashedPhones = state.flashedPhones.filter(id => id !== p.id);
+    if (state.activePhoneName === p.model) state.activePhoneName = 'Старый Android';
+    if (Room3D.getHeldPhoneId() === p.id) Room3D.holdPhoneInHand(null);
+    state.stress = Math.min(100, state.stress + 15); subView = null; saveState(); Room3D.syncShelf(); updateHomeUI();
+    showPush('💀', 'КИРПИЧ!', `${p.model} окирпичился!`, 'goofish'); speakVoice('system', 'Кирпич!'); renderApp();
+  }
+}
+function toggleHoldPhone3D(id) {
+  const p = PHONES_CATALOG.find(x => x.id === id); if (!p) return;
+  SFX.click();
+  if (Room3D.getHeldPhoneId() === id) Room3D.holdPhoneInHand(null); else Room3D.holdPhoneInHand(p);
+  renderApp();
+}
+
+function renderShelf(el) {
+  if (flashGame) {
+    const p = PHONES_CATALOG.find(x => x.id === flashGame.phoneId);
+    el.innerHTML = `<div class="card" style="text-align:center;padding:12px;"><div class="fastboot-screen"><div>&gt; FASTBOOT MODE</div><div>&gt; DEVICE: ${p ? p.model : ''}</div><div>&gt; SERVER: beijing.unlock.cn (16:00:00)</div></div><div style="font-size:34px;font-weight:900;font-family:monospace;margin:8px 0;" id="beijing-clock">${formatBeijing(flashGame.sec)}</div><div class="card-sub danger-text" style="margin-bottom:8px;">⚠️ Жми ровно в 16:00!</div><button class="btn btn-amber" style="padding:11px;" onclick="attemptFlash(false)">⚡ fastboot oem unlock</button></div>`;
+    return;
+  }
+  if (subView) {
+    const p = PHONES_CATALOG.find(x => x.id === subView); if (!p) { subView = null; renderApp(); return; }
+    const sellPrice = Math.floor(p.price * 0.7), isMain = state.activePhoneName === p.model, isFlashed = state.flashedPhones.includes(p.id), isHeld = Room3D.getHeldPhoneId() === p.id;
+    el.innerHTML = `<div class="card" style="text-align:center"><div class="phone-visual" style="height:100px;margin-bottom:6px;">${isFlashed ? '<span class="owned-tag" style="background:#38bdf8;color:#082f49;">⚡ x2</span>' : ''}<div class="phone-body" style="width:54px;height:90px;background:${p.color}"><div class="cam-module ${p.style}"></div></div></div><div style="font-size:16px;font-weight:800;">${p.model}</div><div class="card-sub">${p.chip} • ${p.cam}</div>${p.id === 'px_6' ? `<div class="btn-row"><button class="btn" onclick="playPixel6Meme()">🔊 Похвастаться («У меня Пиксель 6»)</button></div>` : ''}<div class="btn-row"><button class="btn ${isHeld ? 'btn-purple' : 'btn-ghost'}" onclick="toggleHoldPhone3D('${p.id}')">${isHeld ? '✋ Убрать' : '✋ В 3D-руку'}</button><button class="btn ${isMain ? 'btn-ghost' : 'btn-green'}" onclick="equipPhone('${p.id}')">${isMain ? '✓ Основной' : 'Сделать основным'}</button></div><div class="btn-row">${isFlashed ? `<button class="btn btn-ghost" disabled>⚡ Прошит</button>` : `<button class="btn btn-amber" onclick="startFlashGame('${p.id}')">🔌 Fastboot</button>`}<button class="btn btn-red" onclick="sellPhone('${p.id}')">Продать (${fmt(sellPrice)})</button></div></div>`;
+    return;
+  }
+  if (state.ownedPhones.length === 0) {
+    el.innerHTML = `<div class="card" style="text-align:center;padding:20px;"><div style="font-size:36px;">📦</div><div class="card-title">Витрина пуста</div><div class="btn-row" style="margin-top:10px;"><button class="btn btn-amber" onclick="openApp('goofish')">В GooFish</button></div></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="card"><div class="card-title">3D-витрина: ${state.ownedPhones.length} / ${PHONES_CATALOG.length}</div></div><div class="phone-grid">` + state.ownedPhones.map(id => {
+    const p = PHONES_CATALOG.find(x => x.id === id); if (!p) return '';
+    const isMain = state.activePhoneName === p.model, isFlashed = state.flashedPhones.includes(p.id);
+    return `<div class="phone-card" onclick="inspectPhone('${p.id}')"><div class="phone-visual">${isMain ? '<span class="owned-tag">Основной</span>' : (isFlashed ? '<span class="owned-tag" style="background:#38bdf8;color:#082f49;">⚡ x2</span>' : '')}<div class="phone-body" style="background:${p.color}"><div class="cam-module ${p.style}"></div></div></div><div class="phone-brand">${p.brand}</div><div class="phone-model">${p.model}</div><div class="phone-bonus">+${isFlashed ? p.bonus * 2 : p.bonus}% доход</div></div>`;
+  }).join('') + `</div>`;
+}
+function inspectPhone(id) { SFX.click(); subView = id; renderApp(); }
+function equipPhone(id) { const p = PHONES_CATALOG.find(x => x.id === id); if (!p) return; SFX.win(); state.activePhoneName = p.model; state.wallpaper = p.wp; saveState(); Room3D.syncShelf(); updateHomeUI(); renderApp(); }
+function sellPhone(id) {
+  const p = PHONES_CATALOG.find(x => x.id === id); if (!p) return;
+  state.ownedPhones = state.ownedPhones.filter(x => x !== id); state.flashedPhones = state.flashedPhones.filter(x => x !== id);
+  if (state.activePhoneName === p.model) state.activePhoneName = 'Старый Android';
+  if (Room3D.getHeldPhoneId() === id) Room3D.holdPhoneInHand(null);
+  addMoney(Math.floor(p.price * 0.7), 'Продажа: ' + p.model); subView = null; saveState(); Room3D.syncShelf(); renderApp();
+}
+
+function renderDialer(el) {
+  const list = state.calls.slice(0, 12).map(c => `<div class="chat-item"><div class="chat-ava">${c.type === 'collector' ? '🤬' : '📞'}</div><div class="chat-meta"><div class="chat-name">${c.name}</div><div class="chat-preview">${c.status} • ${c.time}</div></div></div>`).join('');
+  el.innerHTML = `<div class="card"><div class="card-title">🛡️ Антиспам</div><div class="btn-row">${state.antiSpam ? `<button class="btn btn-ghost" disabled>✓ Подключено</button>` : `<button class="btn btn-green" onclick="buyAntiSpam()">15 000 ₽</button>`}</div></div>${list}`;
+}
+function buyAntiSpam() { if (state.money < 15000) { SFX.error(); return; } SFX.win(); state.antiSpam = true; addMoney(-15000, 'Антиспам'); renderApp(); }
+
+function triggerIncomingCall() {
+  if (flashGame || Room3D.isFightActive()) return;
+  if (typeof Unboxing !== 'undefined' && Unboxing.isOpen()) return;
+  if (typeof TvConsole !== 'undefined' && TvConsole.isOpen()) return;
+  if (!document.getElementById('call-overlay').classList.contains('hidden')) return;
+  const debt = getTotalDebt();
+  const pool = CALL_SCRIPTS.filter(c => !(c.type === 'collector' && (debt <= 0 || (state.antiSpam && Math.random() < 0.55))));
+  if (pool.length === 0) return;
+  const picked = pool[Math.floor(Math.random() * pool.length)];
+  currentCall = { name: picked.name, avatar: picked.avatar, type: picked.type, text: picked.lines[0].replace('{debt}', fmt(debt)), btn1: picked.btn1, btn2: picked.btn2 };
+  document.getElementById('call-avatar').textContent = currentCall.avatar;
+  document.getElementById('call-name').textContent = currentCall.name;
+  document.getElementById('call-sub').textContent = 'Входящий вызов...';
+  document.getElementById('call-dialog').classList.add('hidden');
+  document.getElementById('call-actions').innerHTML = `<button class="call-btn decline" onclick="declineCall()">✕ Сбросить</button><button class="call-btn accept" onclick="acceptCall()">✓ Ответить</button>`;
+  document.getElementById('call-overlay').classList.remove('hidden');
+  SFX.startRingtone();
+}
+function acceptCall() {
+  if (!currentCall) return;
+  SFX.stopRingtone(); SFX.click();
+  document.getElementById('call-sub').textContent = 'Идёт разговор 00:05';
+  const dlg = document.getElementById('call-dialog'); dlg.textContent = currentCall.text; dlg.classList.remove('hidden');
+  speakVoice(currentCall.type, currentCall.text);
+  document.getElementById('call-actions').innerHTML = `<button class="call-btn decline" onclick="finishCall(1)">${currentCall.btn1.text}</button><button class="call-btn accept" onclick="finishCall(2)">${currentCall.btn2.text}</button>`;
+}
+function declineCall() { if (!currentCall) return; SFX.stopRingtone(); stopVoice(); SFX.click(); logCall(currentCall.name, 'Сброшен', currentCall.type); document.getElementById('call-overlay').classList.add('hidden'); currentCall = null; saveState(); updateHomeUI(); }
+function finishCall(choice) {
+  if (!currentCall) return;
+  SFX.stopRingtone(); stopVoice(); SFX.click();
+  const opt = choice === 1 ? currentCall.btn1 : currentCall.btn2;
+  logCall(currentCall.name, opt.status, currentCall.type);
+  state.stress = Math.max(0, Math.min(100, state.stress + (opt.stress || 0)));
+  if (opt.reward) addMoney(opt.reward, 'Звонок: ' + currentCall.name);
+  document.getElementById('call-overlay').classList.add('hidden'); currentCall = null; saveState(); updateHomeUI();
+}
+function logCall(name, status, type) { state.calls.unshift({ name, status, time: String(state.hour).padStart(2, '0') + ':' + String(state.minute).padStart(2, '0'), type }); if (state.calls.length > 20) state.calls.pop(); }
+
+function toggleSfx() { state.sfxEnabled = !state.sfxEnabled; saveState(); if (state.sfxEnabled) SFX.click(); renderApp(); }
+function toggleVoice() { state.voiceEnabled = !state.voiceEnabled; saveState(); if (state.voiceEnabled) speakVoice('system', 'Восемь бит!'); else stopVoice(); renderApp(); }
+function setWeatherManual(w) { SFX.click(); state.weather = w; Room3D.setWeather(w); saveState(); updateHomeUI(); renderApp(); }
+function setWallpaper(wp) { SFX.click(); state.wallpaper = wp; saveState(); updateHomeUI(); renderApp(); }
+
+function renderSettings(el) {
+  const wps = [{ id: 'wp-1', name: 'Синий' }, { id: 'wp-2', name: 'Титан' }, { id: 'wp-3', name: 'Изумруд' }, { id: 'wp-4', name: 'Космос' }, { id: 'wp-5', name: 'Графит' }];
+  el.innerHTML = `<div class="card"><div class="card-title">🔊 Звук и 8-бит голоса</div><div class="btn-row"><button class="btn ${state.sfxEnabled ? 'btn-green' : 'btn-ghost'}" onclick="toggleSfx()">${state.sfxEnabled ? '🔊 Звуки: ВКЛ' : '🔇 Звуки: ВЫКЛ'}</button><button class="btn ${state.voiceEnabled ? 'btn-green' : 'btn-ghost'}" onclick="toggleVoice()">${state.voiceEnabled ? '🗣️ 8-бит: ВКЛ' : '🔇 8-бит: ВЫКЛ'}</button></div></div><div class="card"><div class="card-title">🌦️ Погода</div><div class="btn-row" style="flex-wrap:wrap">${Object.keys(WEATHER_INFO).map(w => `<button class="btn btn-sm ${state.weather === w ? '' : 'btn-ghost'}" onclick="setWeatherManual('${w}')">${WEATHER_INFO[w].icon} ${WEATHER_INFO[w].name}</button>`).join('')}</div></div><div class="card"><div class="card-title">📊 Профиль</div><div class="card-sub">Ранг: <strong class="accent-text">${getRank()}</strong> • Рейтинг: <strong>${state.creditRating}/900</strong></div><div class="card-sub">Заработано: <strong class="accent-text">${fmt(state.totalEarned)}</strong></div></div><div class="card"><div class="card-title">🎨 Обои</div><div class="btn-row" style="flex-wrap:wrap">${wps.map(w => `<button class="btn btn-sm ${state.wallpaper === w.id ? '' : 'btn-ghost'}" onclick="setWallpaper('${w.id}')">${w.name}</button>`).join('')}</div></div><div class="card"><div class="btn-row"><button class="btn btn-red" onclick="resetGame()">Сбросить игру</button></div></div>`;
+}
+
+function resetGame() {
+  if (!confirm('Точно сбросить весь прогресс Олега?')) return;
+  stopVoice(); SFX.stopRingtone(); setRadioTrack('off');
+  Room3D.cancelFight(); Room3D.holdPhoneInHand(null); Room3D.clearGuest();
+  localStorage.removeItem('olegos_save_v2');
+  state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  activeOrder = null; activeGuestCfg = null; stopAllSubGames();
+  Room3D.setLocation('apt'); Room3D.syncApartment(0, state.decor); Room3D.syncPcParts(state.pcParts);
+  Room3D.syncCar(null, state.carTuning); Room3D.syncPet(false); Room3D.syncDeskFood(null);
+  Room3D.syncOffice(0); Room3D.syncStore([]); Room3D.syncOutfit(state.outfit); Room3D.syncShelf(); Room3D.setWeather('clear');
+  closeDevices();
+}
+
+// ==================== ИГРОВОЙ ЦИКЛ И ЗАПУСК ====================
+
+setInterval(() => {
+  if (Room3D.isFightActive()) return;
+  state.minute += 15;
+  if (state.minute >= 60) {
+    state.minute = 0; state.hour += 1;
+    state.hunger = Math.max(0, state.hunger - 3); state.energy = Math.max(0, state.energy - 2);
+    if (state.hunger <= 15) state.stress = Math.min(100, state.stress + 3);
+    Room3D.updateLighting(state.hour);
+  }
+  if (state.hour >= 24) { state.hour = 8; state.day += 1; Room3D.updateLighting(state.hour); onNewDay(); }
+  const passive = getTotalPassiveIncome();
+  if (passive > 0) { state.money += passive; state.totalEarned += passive; }
+  if (state.radioTrack && state.radioTrack !== 'off' && state.stress > 0) state.stress = Math.max(0, state.stress - 1);
+  if (typeof tickStoreSales === 'function') tickStoreSales();
+
+  Object.keys(state.crypto).forEach(sym => {
+    const c = state.crypto[sym];
+    c.price = Math.max(150, Math.round(c.price * (1 + (Math.random() - 0.49) * 0.18)));
+    c.history.push(c.price); if (c.history.length > 10) c.history.shift();
+  });
+  if (deviceMode !== 'none' && currentApp === 'crypto') renderApp();
+
+  const busyModal = (typeof Unboxing !== 'undefined' && Unboxing.isOpen()) || (typeof TvConsole !== 'undefined' && TvConsole.isOpen());
+  if (getTotalDebt() > 0 && state.lastRaidDay < state.day && state.hour >= 10 && !flashGame && !busyModal) {
+    startDailyCollectorRaid(); return;
+  }
+  if (!activeGuestCfg && Room3D.getLocation() === 'apt' && Math.random() < 0.045) {
+    activeGuestCfg = GUEST_POOL[Math.floor(Math.random() * GUEST_POOL.length)];
+    Room3D.spawnGuest(activeGuestCfg);
+    showPush('🚪', 'Гость в квартире!', `${activeGuestCfg.name} зашёл в гости!`, null);
+  }
+  if (Math.random() < 0.04) triggerIncomingCall();
+  else if (Math.random() < 0.07) triggerRandomMessage();
+  saveState(); updateHomeUI();
+}, 4000);
+
+function onNewDay() {
+  let addedInterest = 0;
+  state.loans.forEach(l => { if (l.amount > 0) { const inc = Math.ceil(l.amount * l.rate); l.amount += inc; addedInterest += inc; } });
+  const wList = ['clear', 'clear', 'rain', 'storm', 'snow'];
+  state.weather = wList[Math.floor(Math.random() * wList.length)];
+  Room3D.setWeather(state.weather);
+  if (state.decor.aquarium) state.stress = Math.max(0, state.stress - 8);
+  if (state.decor.tv) state.stress = Math.max(0, state.stress - 5);
+  const wInfo = WEATHER_INFO[state.weather];
+  if (addedInterest > 0) {
+    showPush('🏦', `День ${state.day} (${wInfo.icon} ${wInfo.name})`, `Проценты +${fmt(addedInterest)}.${state.day % 7 === 0 ? ' СЕГОДНЯ БОСС!' : ''}`, 'bank');
+  } else {
+    showPush(wInfo.icon, `День ${state.day} • ${wInfo.name}`, 'Долгов нет — развивай бизнес!', 'store');
+  }
+}
+
+function triggerRandomMessage() {
+  const keys = Object.keys(state.chats), key = keys[Math.floor(Math.random() * keys.length)];
+  if (key === 'collector' && getTotalDebt() <= 0) return;
+  const chat = state.chats[key], pool = DIALOG_POOLS[key];
+  chat.poolIdx = Math.floor(Math.random() * pool.length);
+  const txt = pool[chat.poolIdx].in;
+  chat.waiting = false; chat.msgs.push({ from: 'in', text: txt }); chat.unread += 1;
+  showPush(chat.avatar, chat.name, txt, 'messenger');
+  if (deviceMode !== 'none' && currentApp === 'messenger') renderApp();
+}
+
+try {
+  Room3D.init();
+  Room3D.syncApartment(state.aptLevel, state.decor);
+  Room3D.syncPcParts(state.pcParts);
+  Room3D.syncCar(getActiveCarObj(), state.carTuning);
+  Room3D.syncPet(state.hasCat);
+  Room3D.syncDeskFood(state.deskFood);
+  Room3D.syncOffice(state.officeJuniors);
+  Room3D.syncStore(state.storeStock);
+  Room3D.syncOutfit(state.outfit);
+  Room3D.syncShelf();
+  Room3D.setWeather(state.weather);
+  Room3D.updateLighting(state.hour);
+  updateHomeUI();
+} catch (e) {
+  if (typeof showErr === 'function') showErr('КРАШ ЗАПУСКА game.js:\n' + (e.stack || e.message));
+}
