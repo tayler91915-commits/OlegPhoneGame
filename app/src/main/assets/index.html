@@ -8,9 +8,9 @@
 </head>
 <body class="wp-1">
 
-  <!-- Перехватчик ошибок (показывает точную причину вместо серого экрана) -->
+  <!-- Перехватчик ошибок (показывает точную причину поверх экрана) -->
   <script>
-    window.onerror = function(msg, src, line, col) {
+    function showErr(txt) {
       var d = document.getElementById('js-err-box');
       if (!d) {
         d = document.createElement('div');
@@ -18,7 +18,10 @@
         d.style.cssText = 'position:fixed;inset:12px;z-index:99999;background:rgba(127,29,29,0.96);color:#fff;padding:14px;border-radius:14px;font:13px/1.45 monospace;overflow:auto;border:2px solid #f87171;';
         document.body.appendChild(d);
       }
-      d.innerText += 'ОШИБКА JS: ' + msg + '\nФайл: ' + (src || 'inline') + '\nСтрока: ' + line + ':' + (col || 0) + '\n\n';
+      d.innerText += txt + '\n\n';
+    }
+    window.onerror = function(msg, src, line, col) {
+      showErr('ОШИБКА JS: ' + msg + '\nФайл: ' + (src || 'external/inline') + '\nСтрока: ' + line + ':' + (col || 0));
     };
   </script>
 
@@ -499,16 +502,51 @@
     </div>
   </div>
 
-  <script src="three.min.js"></script>
-  <!-- Когда зальёшь GLTFLoader.js для .glb-моделей, просто раскомментируй строку ниже: -->
+  <!-- Подключение скриптов с проверкой каждого файла -->
+  <script src="three.min.js" onerror="showErr('НЕ НАЙДЕН ФАЙЛ: three.min.js')"></script>
   <!-- <script src="GLTFLoader.js"></script> -->
-  <script src="assets_loader.js"></script>
-  <script src="graphics_fx.js"></script>
-  <script src="models3d.js"></script>
-  <script src="world3d.js"></script>
-  <script src="room3d.js"></script>
-  <script src="minigames.js"></script>
-  <script src="features.js"></script>
-  <script src="game.js"></script>
+  <script src="assets_loader.js" onerror="showErr('НЕ НАЙДЕН ФАЙЛ: assets_loader.js')"></script>
+  <script src="graphics_fx.js" onerror="showErr('НЕ НАЙДЕН ФАЙЛ: graphics_fx.js')"></script>
+  <script src="models3d.js" onerror="showErr('НЕ НАЙДЕН ФАЙЛ: models3d.js')"></script>
+  <script src="world3d.js" onerror="showErr('НЕ НАЙДЕН ФАЙЛ: world3d.js')"></script>
+  <script src="room3d.js" onerror="showErr('НЕ НАЙДЕН ФАЙЛ: room3d.js')"></script>
+  <script src="minigames.js" onerror="showErr('НЕ НАЙДЕН ФАЙЛ: minigames.js')"></script>
+  <script src="features.js" onerror="showErr('НЕ НАЙДЕН ФАЙЛ: features.js')"></script>
+
+  <script>
+    [
+      ['three.min.js', typeof THREE],
+      ['assets_loader.js', typeof AssetsLoader],
+      ['graphics_fx.js', typeof GraphicsFX],
+      ['models3d.js', typeof Models3D],
+      ['world3d.js', typeof World3D],
+      ['room3d.js', typeof Room3D],
+      ['minigames.js', typeof MiniGames],
+      ['features.js', typeof SmartStation]
+    ].forEach(function(item) {
+      if (item[1] === 'undefined') {
+        showErr('НЕ ЗАГРУЗИЛСЯ ИЛИ ОШИБКА СИНТАКСИСА В: ' + item[0]);
+      }
+    });
+
+    if (typeof Room3D !== 'undefined') {
+      ['init','syncApartment','syncPcParts','syncCar','syncPet','syncDeskFood','syncOffice','syncStore','syncOutfit','syncShelf','setWeather','updateLighting'].forEach(function(fn) {
+        var orig = Room3D[fn];
+        if (typeof orig === 'function') {
+          Room3D[fn] = function() {
+            try { return orig.apply(this, arguments); }
+            catch (e) { showErr('КРАШ в Room3D.' + fn + '():\n' + (e.stack || e.message)); }
+          };
+        }
+      });
+    }
+  </script>
+
+  <script src="game.js" onerror="showErr('НЕ НАЙДЕН ФАЙЛ: game.js')"></script>
+  <script>
+    if (typeof state === 'undefined') {
+      showErr('ОШИБКА ПРИ ЗАПУСКЕ ФАЙЛА: game.js');
+    }
+  </script>
 </body>
 </html>
