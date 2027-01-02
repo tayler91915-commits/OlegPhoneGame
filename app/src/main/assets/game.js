@@ -241,9 +241,10 @@ const WEATHER_INFO = {
 };
 
 const GUEST_POOL = [
-  { id: 'wife',  name: 'Жена Лена 💍',  color: '#ec4899', hairColor: '#f59e0b', greeting: 'Олег, я зашла проверить, как ты тут! Принесла тебе перекус ❤️', reward: 0, hunger: 30, stress: -15 },
-  { id: 'dad',   name: 'Батя 🛠️',       color: '#1d4ed8', hairColor: '#475569', greeting: 'Здорово, сын! Заезжай в гараж, потюним тачку! Держи 4 000 ₽!', reward: 4000, hunger: 0, stress: -10 },
-  { id: 'dimon', name: 'Друг Димон 🍺', color: '#10b981', hairColor: '#292524', greeting: 'Здарова, бро! Зашёл заценить твою полку и комп! Подкинул 3 000 ₽!', reward: 3000, hunger: 10, stress: -12 }
+  { id: 'mama',  name: 'Мама ❤️',       color: '#be185d', hairColor: '#7c3f23', greeting: 'Олежка, я тебе домашнего супа и пирожков принесла! Кушай хорошо ❤️', reward: 2000, hunger: 50, stress: -18 },
+  { id: 'wife',  name: 'Жена Лена 💍',  color: '#ec4899', hairColor: '#eab308', greeting: 'Олег, я зашла проверить, как ты тут! Принесла тебе перекус ❤️', reward: 0, hunger: 30, stress: -15 },
+  { id: 'dad',   name: 'Батя 🛠️',       color: '#1d4ed8', hairColor: '#94a3b8', greeting: 'Здорово, сын! Заезжай в гараж, потюним тачку! Держи 4 000 ₽!', reward: 4000, hunger: 0, stress: -10 },
+  { id: 'dimon', name: 'Друг Димон 🍺', color: '#10b981', hairColor: '#271c15', greeting: 'Здарова, бро! Зашёл заценить твою полку и комп! Подкинул 3 000 ₽!', reward: 3000, hunger: 10, stress: -12 }
 ];
 
 const COLLECTOR_FIGHTERS = [
@@ -470,7 +471,7 @@ let currentApp = null;
 let subView = null;
 
 let activeOrder = null, orderProgress = 0, orderBug = false, bugGrid = [], promptCooldownUntil = 0;
-let codeLog = ['> Добро пожаловать в VibeCode IDE v7.0', '> Выбери заказ и начни промптить!'];
+let codeLog = ['> Добро пожаловать в VibeCode IDE v8.0', '> Выбери заказ и начни промптить!'];
 
 let coffeeCooldownUntil = 0, catPetCooldownUntil = 0, dadHelpCooldownUntil = 0, balconyCooldownUntil = 0;
 let activeGuestCfg = null;
@@ -670,7 +671,6 @@ function onCollectorFightWin(enemyName, reward, isSuperRaid) {
   addMoney(reward, `Трофей после боя (${enemyName})`);
 
   if (isSuperRaid) {
-    // За победу в Супер-Рейде списываем 10% всех долгов!
     let writtenOff = 0;
     state.loans.forEach(l => {
       if (l.amount > 0) {
@@ -1382,7 +1382,6 @@ function buyPhone(id) {
   addMoney(-p.price, 'GooFish: ' + p.model);
   saveState();
 
-  // Запускаем красивую сценку 3D-Анбоксинга!
   Unboxing.start(p, () => {
     Room3D.syncShelf();
     if (getTotalDebt() > 0 && id !== 'px_6') {
@@ -1405,7 +1404,6 @@ function startFlashGame(phoneId) {
   SFX.click();
   stopFlashGame();
 
-  // Если Олег с телефона — пересаживаемся за 3D-стол с ПК и подключаем телефон USB-кабелем!
   if (deviceMode !== 'pc') {
     if (Room3D.getLocation() !== 'apt') Room3D.setLocation('apt');
     openPc('shelf');
@@ -1635,10 +1633,8 @@ setInterval(() => {
   if (passive > 0) { state.money += passive; state.totalEarned += passive; }
   if (state.radioTrack && state.radioTrack !== 'off' && state.stress > 0) state.stress = Math.max(0, state.stress - 1);
 
-  // Продажи в 3D-магазине OlegStore
   if (typeof tickStoreSales === 'function') tickStoreSales();
 
-  // Курсы ОлегБиржи
   Object.keys(state.crypto).forEach(sym => {
     const c = state.crypto[sym];
     c.price = Math.max(150, Math.round(c.price * (1 + (Math.random() - 0.49) * 0.18)));
@@ -1646,7 +1642,6 @@ setInterval(() => {
   });
   if (deviceMode !== 'none' && currentApp === 'crypto') renderApp();
 
-  // Ежедневный визит коллекторов / Супер-Рейд в 10:00
   if (getTotalDebt() > 0 && state.lastRaidDay < state.day && state.hour >= 10 && !flashGame && !Unboxing.isOpen() && !TvConsole.isOpen()) {
     startDailyCollectorRaid();
     return;
