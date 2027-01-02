@@ -1,4 +1,4 @@
-// ==================== РЕАЛИСТИЧНЫЙ 3D МИР ОЛЕГА v7.0 (6 3D-локаций + Супер-рейд) ====================
+// ==================== РЕАЛИСТИЧНЫЙ 3D МИР ОЛЕГА v8.0 (Детальный квартал + Живые персонажи) ====================
 
 const Room3D = (() => {
   let scene, camera, renderer;
@@ -20,7 +20,9 @@ const Room3D = (() => {
   let yardRoot = null;
   let yardCarGroup = null;
   let yardNpcs = [];
+  let yardBabushkas = [];
   let yardDog = null;
+  let yardTrafficCars = [];
 
   let officeRoot = null;
   let officeJuniorsGroup = null;
@@ -68,7 +70,7 @@ const Room3D = (() => {
   let coffeeMugGroup = null;
   let coffeeSipAnim = 0;
 
-  // 3D руки Олега (общие материалы для смены одежды в Гардеробе!)
+  // 3D руки Олега
   let sleeveMatShared = null;
   let watchFaceMatShared = null;
   let fistsGroup = null;
@@ -89,8 +91,8 @@ const Room3D = (() => {
 
   let initialized = false;
   let paused = false;
-  let cameraMode = 'walk';    // walk | pc | phone
-  let locationMode = 'apt';   // apt | balcony | yard | office | garage | store
+  let cameraMode = 'walk';
+  let locationMode = 'apt';
   let currentAptLevel = -1;
   let currentHour = 10;
   let currentCarCfg = null;
@@ -102,20 +104,20 @@ const Room3D = (() => {
 
   // Коллизии по локациям
   const aptColliders = [
-    { x1: -2.45, x2: 0.65, z1: -3.6,  z2: -2.05 }, // Компьютерный стол и кресло
-    { x1: -3.6,  x2: -2.4, z1: -3.2,  z2: -1.55 }, // Стол мастерской пайки
-    { x1: 2.65,  x2: 3.6,  z1: -1.85, z2: 1.45  }, // 3D витрина телефонов
-    { x1: -3.6,  x2: -2.1, z1: -0.65, z2: 2.05  }, // Диван
-    { x1: -1.85, x2: -0.9, z1: 0.15,  z2: 1.1   }, // Журнальный столик
-    { x1: -3.6,  x2: -2.2, z1: 2.25,  z2: 3.6   }, // Шкаф
-    { x1: 2.35,  x2: 3.6,  z1: 2.2,   z2: 3.6   }  // Кухня и холодильник
+    { x1: -2.45, x2: 0.65, z1: -3.6,  z2: -2.05 },
+    { x1: -3.6,  x2: -2.4, z1: -3.2,  z2: -1.55 },
+    { x1: 2.65,  x2: 3.6,  z1: -1.85, z2: 1.45  },
+    { x1: -3.6,  x2: -2.1, z1: -0.65, z2: 2.05  },
+    { x1: -1.85, x2: -0.9, z1: 0.15,  z2: 1.1   },
+    { x1: -3.6,  x2: -2.2, z1: 2.25,  z2: 3.6   },
+    { x1: 2.35,  x2: 3.6,  z1: 2.2,   z2: 3.6   }
   ];
 
   const yardColliders = [
-    { x1: -9.5, x2: 9.5,  z1: 3.8,   z2: 9.0  }, // Дом
-    { x1: -6.8, x2: -2.8, z1: -4.2,  z2: -1.8 }, // Ларёк шаурмы
-    { x1: 1.8,  x2: 5.8,  z1: -4.4,  z2: -1.6 }, // Парковка с машиной
-    { x1: -7.2, x2: -4.2, z1: 1.6,   z2: 2.9  }  // Лавочка с бабушками
+    { x1: -11.0, x2: 11.0, z1: 3.8,   z2: 11.0 }, // Дом Олега
+    { x1: -7.0,  x2: -2.8, z1: -4.4,  z2: -1.8 }, // Ларёк шаурмы
+    { x1: 1.8,   x2: 5.8,  z1: -4.4,  z2: -1.6 }, // Парковка с машиной
+    { x1: -7.2,  x2: -4.2, z1: 1.6,   z2: 2.9  }  // Лавочка с бабушками
   ];
 
   const officeColliders = [
@@ -126,14 +128,14 @@ const Room3D = (() => {
   ];
 
   const garageColliders = [
-    { x1: -1.6, x2: 1.6, z1: -1.6, z2: 1.2 }, // Машина по центру гаража
-    { x1: -4.6, x2: -3.1, z1: -3.8, z2: 1.0 } // Верстак Бати
+    { x1: -1.6, x2: 1.6,  z1: -1.6, z2: 1.2 },
+    { x1: -4.6, x2: -3.1, z1: -3.8, z2: 1.0 }
   ];
 
   const storeColliders = [
-    { x1: -3.2, x2: 3.2, z1: -3.2, z2: -1.9 }, // Касса и главная стойка
-    { x1: -4.5, x2: -3.2, z1: -1.5, z2: 2.4 }, // Левые витрины
-    { x1:  3.2, x2:  4.5, z1: -1.5, z2: 2.4 }  // Правые витрины
+    { x1: -3.2, x2: 3.2,  z1: -3.2, z2: -1.9 },
+    { x1: -4.5, x2: -3.2, z1: -1.5, z2: 2.4  },
+    { x1:  3.2, x2:  4.5, z1: -1.5, z2: 2.4  }
   ];
 
   let activeStation = null;
@@ -150,7 +152,7 @@ const Room3D = (() => {
   const _worldQuat = new THREE.Quaternion();
   const _worldNormal = new THREE.Vector3();
 
-  // ==================== ПРОЕКЦИЯ РАБОЧЕГО СТОЛА ВНУТРЬ 3D-ЭКРАНА ПК ====================
+  // ==================== ПРОЕКЦИЯ РАБОЧЕГО СТОЛА ВНУТРИ 3D-ЭКРАНА ПК ====================
 
   function getPcCameraTarget() {
     if (!activePcScreen || !activePcScreen.mesh) {
@@ -214,31 +216,15 @@ const Room3D = (() => {
     bezel.style.opacity = Math.max(0, Math.min(1, 1 - (camDistToTarget - 0.12) / 0.55)).toFixed(2);
   }
 
-  // ==================== ХЕЛПЕРЫ ГЕОМЕТРИИ И ТЕКСТУР ====================
+  // ==================== ХЕЛПЕРЫ ====================
 
   function clearGroup(grp) {
     if (!grp) return;
     while (grp.children.length > 0) grp.remove(grp.children[0]);
   }
 
-  function makeRoundedShape(w, h, r) {
-    const s = new THREE.Shape();
-    const x = -w / 2, y = -h / 2, rad = Math.min(r, w / 2, h / 2);
-    s.moveTo(x + rad, y);
-    s.lineTo(x + w - rad, y); s.quadraticCurveTo(x + w, y, x + w, y + rad);
-    s.lineTo(x + w, y + h - rad); s.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-    s.lineTo(x + rad, y + h); s.quadraticCurveTo(x, y + h, x, y + h - rad);
-    s.lineTo(x, y + rad); s.quadraticCurveTo(x, y, x + rad, y);
-    return s;
-  }
-
   function makeRoundedBoxGeo(w, h, d, r, bevel = 0.01) {
-    const innerD = Math.max(0.002, d - bevel * 2);
-    const geo = new THREE.ExtrudeGeometry(makeRoundedShape(w, h, r), {
-      depth: innerD, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 7
-    });
-    geo.center();
-    return geo;
+    return Models3D.makeRoundedBox(w, h, d, r, bevel);
   }
 
   function createEnvMap() {
@@ -312,9 +298,7 @@ const Room3D = (() => {
     const g = c.getContext('2d');
     if (style === 'soviet') {
       g.fillStyle = '#c8bd9e'; g.fillRect(0, 0, 256, 256);
-      for (let x = 0; x < 256; x += 32) {
-        g.fillStyle = 'rgba(130, 118, 86, 0.25)'; g.fillRect(x, 0, 12, 256);
-      }
+      for (let x = 0; x < 256; x += 32) { g.fillStyle = 'rgba(130, 118, 86, 0.25)'; g.fillRect(x, 0, 12, 256); }
     } else if (style === 'loft') {
       g.fillStyle = '#3b261f'; g.fillRect(0, 0, 256, 256);
       const reds = ['#7c3526', '#6b2c20', '#8c3d2c', '#5e251b'];
@@ -361,7 +345,7 @@ const Room3D = (() => {
     bg.addColorStop(0, '#172554'); bg.addColorStop(1, '#090d1a');
     g.fillStyle = bg; g.fillRect(0, 0, 640, 340);
     g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(20, 16, 600, 48);
-    g.fillStyle = '#f8fafc'; g.font = 'bold 19px sans-serif'; g.fillText('OlegOS Desktop v7', 34, 42);
+    g.fillStyle = '#f8fafc'; g.font = 'bold 19px sans-serif'; g.fillText('OlegOS Desktop v8', 34, 42);
     g.fillStyle = '#94a3b8'; g.font = '12px sans-serif'; g.fillText(subtitle || 'Рабочий стол Олега', 34, 58);
     const cols = ['#3b82f6','#9333ea','#0ea5e9','#f59e0b','#84cc16','#f97316','#06b6d4','#ef4444','#ec4899','#0284c7','#fb923c','#10b981'];
     for (let i = 0; i < 12; i++) {
@@ -412,30 +396,6 @@ const Room3D = (() => {
     return tex;
   }
 
-  function makeBuildingFacadeTex(kind) {
-    const c = document.createElement('canvas'); c.width = 256; c.height = 512;
-    const g = c.getContext('2d');
-    if (kind === 'soviet') {
-      g.fillStyle = '#8b8d87'; g.fillRect(0, 0, 256, 512);
-      for (let y = 0; y < 512; y += 64) for (let x = 18; x < 240; x += 60) {
-        g.fillStyle = ((x * 3 + y * 5) % 7) > 2 ? '#fef08a' : '#1e293b'; g.fillRect(x, y + 14, 34, 36);
-      }
-    } else if (kind === 'city') {
-      const grad = g.createLinearGradient(0, 0, 256, 512);
-      grad.addColorStop(0, '#0f2942'); grad.addColorStop(0.5, '#1e3a5f'); grad.addColorStop(1, '#0b1829');
-      g.fillStyle = grad; g.fillRect(0, 0, 256, 512);
-      for (let y = 8; y < 512; y += 18) for (let x = 8; x < 248; x += 24) {
-        g.fillStyle = ((x * 7 + y * 11) % 5) !== 0 ? 'rgba(186, 230, 253, 0.72)' : 'rgba(15, 23, 42, 0.65)'; g.fillRect(x, y, 18, 11);
-      }
-    } else {
-      g.fillStyle = kind === 'loft' ? '#5c3b2e' : '#334155'; g.fillRect(0, 0, 256, 512);
-      for (let y = 16; y < 500; y += 44) for (let x = 16; x < 240; x += 48) {
-        g.fillStyle = ((x * 5 + y * 3) % 6) > 1 ? '#fde68a' : '#0f172a'; g.fillRect(x, y, 30, 26);
-      }
-    }
-    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; return tex;
-  }
-
   function makeClockFaceTexture() {
     const c = document.createElement('canvas'); c.width = 256; c.height = 256;
     const g = c.getContext('2d');
@@ -448,7 +408,7 @@ const Room3D = (() => {
     const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; return tex;
   }
 
-  // ==================== 3D МОДЕЛЬ МАШИНЫ С ТЮНИНГОМ (ЦВЕТ, ДИСКИ, НЕОН, СПОЙЛЕР) ====================
+  // ==================== 3D МОДЕЛЬ МАШИНЫ С ТЮНИНГОМ ====================
 
   function buildCarMesh(carCfg, tuning) {
     const t = tuning || {};
@@ -476,8 +436,7 @@ const Room3D = (() => {
 
     if (isSuv) {
       const winBand = new THREE.Mesh(new THREE.BoxGeometry(cabW + 0.02, cabH * 0.58, 0.92), glassMat);
-      winBand.position.copy(cabin.position);
-      car.add(winBand);
+      winBand.position.copy(cabin.position); car.add(winBand);
     }
 
     if (isSport || t.spoiler) {
@@ -488,15 +447,9 @@ const Room3D = (() => {
       car.add(spoiler, stL, stR);
     }
 
-    // Неоновая подсветка днища!
     if (t.neon) {
-      const under = new THREE.Mesh(
-        new THREE.PlaneGeometry(chassisW * 0.92, 1.08),
-        new THREE.MeshBasicMaterial({ color: t.neon, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
-      );
-      under.rotation.x = -Math.PI / 2;
-      under.position.y = 0.03;
-      car.add(under);
+      const under = new THREE.Mesh(new THREE.PlaneGeometry(chassisW * 0.92, 1.08), new THREE.MeshBasicMaterial({ color: t.neon, transparent: true, opacity: 0.65, side: THREE.DoubleSide }));
+      under.rotation.x = -Math.PI / 2; under.position.y = 0.03; car.add(under);
     }
 
     const wxOff = chassisW * 0.32;
@@ -538,7 +491,7 @@ const Room3D = (() => {
     garageCarGroup.add(carGar);
   }
 
-  // ==================== 3D РУКИ + ОДЕЖДА ОЛЕГА + ТЕЛЕФОН В РУКЕ ====================
+  // ==================== 3D РУКИ + ОДЕЖДА ОЛЕГА ====================
 
   function buildCameraAttachments() {
     fistsGroup = new THREE.Group();
@@ -553,22 +506,17 @@ const Room3D = (() => {
       g.add(palm);
       for (let i = 0; i < 4; i++) {
         const kn = new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 8), skinMat);
-        kn.position.set(-0.034 + i * 0.023, 0.015, -0.044);
-        g.add(kn);
+        kn.position.set(-0.034 + i * 0.023, 0.015, -0.044); g.add(kn);
       }
       const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.04, 0.08, 12), skinMat);
-      wrist.rotation.x = Math.PI / 2; wrist.position.set(0, -0.008, 0.075);
-      g.add(wrist);
+      wrist.rotation.x = Math.PI / 2; wrist.position.set(0, -0.008, 0.075); g.add(wrist);
       if (side === -1) {
-        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.041, 0.028, 14), watchBandMat);
-        band.rotation.x = Math.PI / 2; band.position.set(0, -0.006, 0.082);
-        const dial = new THREE.Mesh(makeRoundedBoxGeo(0.038, 0.012, 0.042, 0.008, 0.003), watchFaceMatShared);
-        dial.position.set(0, 0.036, 0.082);
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.041, 0.028, 14), watchBandMat); band.rotation.x = Math.PI / 2; band.position.set(0, -0.006, 0.082);
+        const dial = new THREE.Mesh(makeRoundedBoxGeo(0.038, 0.012, 0.042, 0.008, 0.003), watchFaceMatShared); dial.position.set(0, 0.036, 0.082);
         g.add(band, dial);
       }
       const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.056, 0.28, 14), sleeveMatShared);
-      sleeve.rotation.x = Math.PI / 2; sleeve.position.set(0, -0.015, 0.23);
-      g.add(sleeve);
+      sleeve.rotation.x = Math.PI / 2; sleeve.position.set(0, -0.015, 0.23); g.add(sleeve);
       g.position.set(side * 0.27, -0.23, -0.44);
       return g;
     }
@@ -588,8 +536,7 @@ const Room3D = (() => {
       const palm = new THREE.Mesh(makeRoundedBoxGeo(0.05, 0.09, 0.045, 0.016, 0.008), skinMat); palm.position.set(side * 0.195, -0.03, 0.005);
       const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.042, 0.25, 12), sleeveMatShared);
       forearm.rotation.z = side * 0.35; forearm.rotation.x = 0.55; forearm.position.set(side * 0.25, -0.15, 0.08);
-      hand.add(palm, forearm);
-      pocketPhoneGroup.add(hand);
+      hand.add(palm, forearm); pocketPhoneGroup.add(hand);
     });
     pocketPhoneGroup.position.set(0, -0.52, -0.44); pocketPhoneGroup.visible = false;
     camera.add(pocketPhoneGroup);
@@ -656,21 +603,14 @@ const Room3D = (() => {
     heldPhoneGroup.visible = cameraMode === 'walk' && !fight;
   }
 
-  // 3D смартфон по USB-кабелю на столе во время прошивки Fastboot 16:00 по Пекину!
   function setFlashingPhone(phoneObj) {
     if (!initialized || !flashCableGroup) return;
     clearGroup(flashCableGroup);
     if (!phoneObj) return;
     const pMesh = buildSinglePhoneMesh(phoneObj);
-    pMesh.rotation.x = -Math.PI / 2;
-    pMesh.rotation.z = 0.25;
-    pMesh.position.set(-0.62, 0.815, -2.68);
-    // USB-C кабель от телефона к системнику
-    const cableMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.5 });
-    const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.58, 8), cableMat);
-    cable.rotation.z = Math.PI / 2;
-    cable.rotation.y = -0.32;
-    cable.position.set(-0.32, 0.81, -2.8);
+    pMesh.rotation.x = -Math.PI / 2; pMesh.rotation.z = 0.25; pMesh.position.set(-0.62, 0.815, -2.68);
+    const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.58, 8), new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.5 }));
+    cable.rotation.z = Math.PI / 2; cable.rotation.y = -0.32; cable.position.set(-0.32, 0.81, -2.8);
     flashCableGroup.add(pMesh, cable);
   }
 
@@ -690,9 +630,9 @@ const Room3D = (() => {
 
     for (let i = 0; i < count; i++) {
       const m = new THREE.Mesh(geo, mat);
-      const px = -12 + Math.random() * 24;
+      const px = -14 + Math.random() * 28;
       const py = Math.random() * 11;
-      const pz = (locationMode === 'yard' || locationMode === 'balcony') ? (-10 + Math.random() * 14) : (-14 + Math.random() * 10);
+      const pz = (locationMode === 'yard' || locationMode === 'balcony') ? (-12 + Math.random() * 16) : (-14 + Math.random() * 10);
       m.position.set(px, py, pz);
       weatherGroup.add(m);
       weatherParticles.push({ mesh: m, speed: isSnow ? (1.1 + Math.random() * 0.9) : (10 + Math.random() * 5), drift: isSnow ? ((Math.random() - 0.5) * 0.8) : 0 });
@@ -708,17 +648,17 @@ const Room3D = (() => {
     beaconLights = [];
 
     const groundY = aptLevel >= 4 ? -6.5 : (aptLevel === 3 ? -3.0 : -0.6);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.95 }));
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(70, 46), new THREE.MeshStandardMaterial({ map: Models3D.getAsphaltTextures(), roughness: 0.95 }));
     ground.rotation.x = -Math.PI / 2; ground.position.set(0, groundY, -16);
     exteriorGroup.add(ground);
 
     const roadZ = -10.5, roadD = aptLevel >= 3 ? 6.4 : 4.6;
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(48, roadD), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 }));
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(54, roadD), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 }));
     road.rotation.x = -Math.PI / 2; road.position.set(1.5, groundY + 0.02, roadZ);
     exteriorGroup.add(road);
 
     const dashMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
-    for (let dx = -20; dx <= 24; dx += 2.2) {
+    for (let dx = -22; dx <= 24; dx += 2.4) {
       const dash = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.12), dashMat);
       dash.rotation.x = -Math.PI / 2; dash.position.set(dx, groundY + 0.04, roadZ);
       exteriorGroup.add(dash);
@@ -726,72 +666,65 @@ const Room3D = (() => {
 
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7 });
     const lampMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-    for (let lx = -12; lx <= 16; lx += 7) {
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.6, 8), poleMat); pole.position.set(lx, groundY + 1.8, roadZ - roadD / 2 - 0.5);
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), lampMat); bulb.position.set(lx, groundY + 3.6, roadZ - roadD / 2 - 0.2);
+    for (let lx = -14; lx <= 18; lx += 7) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.8, 8), poleMat); pole.position.set(lx, groundY + 1.9, roadZ - roadD / 2 - 0.5);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), lampMat); bulb.position.set(lx, groundY + 3.8, roadZ - roadD / 2 - 0.2);
       exteriorGroup.add(pole, bulb);
     }
 
-    const carColors = [0xef4444, 0x38bdf8, 0xf8fafc, 0xf59e0b, 0x22c55e, 0x6366f1, 0x1e293b];
-    const headMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
-    const tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.9 });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15, metalness: 0.6 });
+    // Деревья вдоль тротуара за окном
+    [-6.5, 8.5, -12.0, 14.0].forEach(tx => {
+      const tr = Models3D.createTree(0.95);
+      tr.position.set(tx, groundY, -6.5);
+      exteriorGroup.add(tr);
+    });
 
-    const carCount = aptLevel >= 3 ? 10 : 7;
+    // Трафик машин
+    const carColors = ['#ef4444', '#38bdf8', '#f8fafc', '#f59e0b', '#22c55e', '#6366f1', '#1e293b'];
+    const carCount = aptLevel >= 3 ? 9 : 6;
     for (let i = 0; i < carCount; i++) {
       const dir = i % 2 === 0 ? 1 : -1;
       const laneOffset = dir === 1 ? (roadD * 0.24) : -(roadD * 0.24);
-      const car = new THREE.Group();
-      const chassis = new THREE.Mesh(makeRoundedBoxGeo(1.75, 0.46, 0.86, 0.08, 0.02), new THREE.MeshStandardMaterial({ color: carColors[i % carColors.length], roughness: 0.3, metalness: 0.45 }));
-      chassis.position.y = 0.34;
-      const cabin = new THREE.Mesh(makeRoundedBoxGeo(0.95, 0.36, 0.76, 0.08, 0.02), glassMat); cabin.position.set(-0.08 * dir, 0.68, 0);
-      car.add(chassis, cabin);
-      [[-0.54, -0.44], [0.54, -0.44], [-0.54, 0.44], [0.54, 0.44]].forEach(([wx, wz]) => {
-        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.1, 10), wheelMat); w.rotation.x = Math.PI / 2; w.position.set(wx, 0.18, wz); car.add(w);
-      });
-      [-0.26, 0.26].forEach(fz => {
-        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.16), headMat); hl.position.set(dir * 0.88, 0.36, fz);
-        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.16), tailMat); tl.position.set(-dir * 0.88, 0.36, fz);
-        car.add(hl, tl);
-      });
-      car.position.set(-18 + (i * 4.7) % 36, groundY, roadZ + laneOffset);
+      const car = buildCarMesh({ color: carColors[i % carColors.length], shape: i % 3 === 0 ? 'suv' : 'sedan' });
+      car.scale.setScalar(0.84);
+      if (dir === -1) car.rotation.y = Math.PI;
+      car.position.set(-18 + (i * 5.4) % 36, groundY, roadZ + laneOffset);
       exteriorGroup.add(car);
-      trafficCars.push({ mesh: car, dir, speed: (4.8 + (i % 4) * 1.4) * (aptLevel >= 3 ? 1.25 : 1.0) });
+      trafficCars.push({ mesh: car, dir, speed: (5.0 + (i % 4) * 1.4) * (aptLevel >= 3 ? 1.25 : 1.0) });
     }
 
-    const facadeKind = aptLevel === 0 ? 'soviet' : (aptLevel === 2 ? 'loft' : (aptLevel >= 4 ? 'city' : 'modern'));
-    const facadeTex = makeBuildingFacadeTex(facadeKind);
-
+    // Детализированные соседние дома за трассой
     if (aptLevel === 4) {
       const towers = [
-        { x: -7.5, z: -20, w: 3.8, h: 22, d: 3.8, col: 0x38bdf8, twist: 0 },
-        { x: -2.2, z: -22, w: 4.2, h: 28, d: 4.2, col: 0xfbbf24, twist: 0.2 },
-        { x:  3.2, z: -18, w: 3.4, h: 24, d: 3.4, col: 0x60a5fa, twist: 0 },
-        { x:  8.4, z: -21, w: 4.5, h: 31, d: 4.5, col: 0x93c5fd, twist: 0 },
-        { x: 14.0, z: -23, w: 3.6, h: 20, d: 3.6, col: 0xc084fc, twist: 0 }
+        { x: -10, z: -22, w: 6, h: 24, d: 6 },
+        { x:  -2, z: -24, w: 7, h: 30, d: 7 },
+        { x:   7, z: -21, w: 6, h: 26, d: 6 },
+        { x:  16, z: -23, w: 7, h: 28, d: 7 }
       ];
       towers.forEach(t => {
-        const b = new THREE.Mesh(new THREE.BoxGeometry(t.w, t.h, t.d), new THREE.MeshStandardMaterial({ map: facadeTex, color: t.col, roughness: 0.18, metalness: 0.72 }));
-        b.position.set(t.x, groundY + t.h / 2, t.z); b.rotation.y = t.twist;
-        const crown = new THREE.Mesh(new THREE.BoxGeometry(t.w + 0.12, 0.22, t.d + 0.12), new THREE.MeshBasicMaterial({ color: t.col })); crown.position.set(t.x, groundY + t.h - 0.3, t.z);
-        const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.14, 3.2, 8), poleMat); spire.position.set(t.x, groundY + t.h + 1.6, t.z);
-        const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 })); beacon.position.set(t.x, groundY + t.h + 3.25, t.z);
-        exteriorGroup.add(b, crown, spire, beacon);
+        const b = Models3D.createBuilding({ w: t.w, h: t.h, d: t.d, style: 'city', balconyRows: 0, balconyCols: 0, frontFace: 1 });
+        b.position.set(t.x, groundY, t.z);
+        const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+        beacon.position.set(t.x, groundY + t.h + 3.0, t.z);
+        exteriorGroup.add(b, beacon);
         beaconLights.push(beacon);
       });
     } else {
-      for (let i = 0; i < 6; i++) {
-        const bw = aptLevel === 0 ? 5.2 : 4.2, bh = aptLevel === 0 ? (7.5 + (i % 2) * 2.5) : (10 + (i % 3) * 4.5);
-        const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 4.0), new THREE.MeshStandardMaterial({ map: facadeTex, roughness: 0.75 }));
-        b.position.set(-10.5 + i * 5.2, groundY + bh / 2, -17.5 - (i % 2) * 2.5);
+      const st = aptLevel === 0 ? 'panel_soviet' : (aptLevel === 2 ? 'brick' : 'modern_zhk');
+      [
+        { x: -11.5, z: -20, w: 9.5, h: 13, style: st },
+        { x:   0.5, z: -21, w: 11,  h: 16, style: aptLevel === 0 ? 'brick' : 'modern_zhk' },
+        { x:  13.0, z: -19, w: 9.5, h: 14, style: st }
+      ].forEach(cfg => {
+        const b = Models3D.createBuilding({ w: cfg.w, h: cfg.h, d: 6, style: cfg.style, balconyRows: 3, balconyCols: 2, frontFace: 1 });
+        b.position.set(cfg.x, groundY, cfg.z);
         exteriorGroup.add(b);
-      }
+      });
     }
     syncCar(currentCarCfg, currentCarTuning);
   }
 
-  // ==================== 3D БАЛКОН С ВИДОМ НА ТРАССУ ====================
+  // ==================== 3D БАЛКОН ====================
 
   function buildBalcony() {
     clearGroup(balconyRoot);
@@ -799,23 +732,17 @@ const Room3D = (() => {
     floor.position.set(1.5, -0.07, -4.5);
     const railMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.3 });
     const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.24, roughness: 0.08, clearcoat: 1 });
-    // Перила и стеклянное ограждение
     const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(4.3, 1.0, 0.04), glassMat); frontGlass.position.set(1.5, 0.55, -5.36);
     const topBar = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.06, 0.08), railMat); topBar.position.set(1.5, 1.08, -5.36);
     const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.08, 1.8), railMat); sideL.position.set(-0.68, 0.54, -4.5);
     const sideR = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.08, 1.8), railMat); sideR.position.set( 3.68, 0.54, -4.5);
-    // Стена дома сзади балкона + дверь обратно в квартиру
-    const backWall = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.1, 0.14), new THREE.MeshStandardMaterial({ color: 0x334155 }));
-    backWall.position.set(1.5, 1.55, -3.56);
-    const balcDoor = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.2, 0.18), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
-    balcDoor.position.set(1.5, 1.1, -3.56);
-    // Кресло для отдыха на балконе
-    const chair = new THREE.Mesh(makeRoundedBoxGeo(0.65, 0.45, 0.65, 0.08, 0.02), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.7 }));
-    chair.position.set(3.0, 0.25, -4.5);
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.1, 0.14), new THREE.MeshStandardMaterial({ color: 0x334155 })); backWall.position.set(1.5, 1.55, -3.56);
+    const balcDoor = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.2, 0.18), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })); balcDoor.position.set(1.5, 1.1, -3.56);
+    const chair = new THREE.Mesh(makeRoundedBoxGeo(0.65, 0.45, 0.65, 0.08, 0.02), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.7 })); chair.position.set(3.0, 0.25, -4.5);
     balconyRoot.add(floor, frontGlass, topBar, sideL, sideR, backWall, balcDoor, chair);
   }
 
-  // ==================== КВАРТИРА + КУХНЯ + МАСТЕРСКАЯ + ЗЕРКАЛО ====================
+  // ==================== КВАРТИРА ====================
 
   function syncApartment(level, decor) {
     if (!initialized) return;
@@ -856,7 +783,6 @@ const Room3D = (() => {
     const wallE = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 3.12), wallMat); wallE.rotation.y = -Math.PI / 2; wallE.position.set(3.56, 1.56, 0);
     aptStructureGroup.add(wallS, wallW, wallE);
 
-    // Северная стена со сквозным открывающимся окном
     const winX1 = lvl === 4 ? -0.25 : (lvl === 3 ? 0.35 : 0.65);
     const winX2 = lvl >= 3 ? 3.35 : 2.75;
     const winY1 = lvl === 4 ? 0.18 : (lvl === 3 ? 0.38 : 0.95);
@@ -885,12 +811,10 @@ const Room3D = (() => {
     aptStructureGroup.add(wfTop, wfBot, wfL, wfR, wfMid);
 
     const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.14, roughness: 0.05, clearcoat: 1, side: THREE.DoubleSide });
-    const leftPane = new THREE.Mesh(new THREE.PlaneGeometry(winW / 2 - 0.06, winH - 0.08), glassMat);
-    leftPane.position.set(winX1 + winW / 4, winCY, wallZ);
+    const leftPane = new THREE.Mesh(new THREE.PlaneGeometry(winW / 2 - 0.06, winH - 0.08), glassMat); leftPane.position.set(winX1 + winW / 4, winCY, wallZ);
     aptStructureGroup.add(leftPane);
 
-    windowCasementPivot = new THREE.Group();
-    windowCasementPivot.position.set(winX2 - 0.04, winCY, wallZ + 0.02);
+    windowCasementPivot = new THREE.Group(); windowCasementPivot.position.set(winX2 - 0.04, winCY, wallZ + 0.02);
     const sashW = winW / 2 - 0.06;
     const sashFrame = new THREE.Mesh(new THREE.BoxGeometry(sashW, winH - 0.08, 0.04), glassMat); sashFrame.position.set(-sashW / 2, 0, 0);
     const sashEdge = new THREE.Mesh(new THREE.BoxGeometry(0.04, winH - 0.08, 0.05), frameMat); sashEdge.position.set(-sashW + 0.02, 0, 0);
@@ -909,24 +833,17 @@ const Room3D = (() => {
     const metalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.28 });
     const goldMat  = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.9, roughness: 0.2 });
 
-    // Люстра
     const lampRing = new THREE.Mesh(new THREE.TorusGeometry(lvl === 4 ? 0.54 : 0.44, 0.028, 12, 36), new THREE.MeshStandardMaterial({ color: 0xfff7ed, emissive: lvl === 4 ? 0xfbbf24 : 0xffedd5, emissiveIntensity: 1.2 }));
     lampRing.rotation.x = Math.PI / 2; lampRing.position.set(0, 2.86, 0);
     aptStructureGroup.add(lampRing);
 
-    // ===== МАСТЕРСКАЯ ПАЙКИ ТЕЛЕФОНОВ (СЕВЕРО-ЗАПАДНЫЙ УГОЛ) =====
-    const bench = new THREE.Group();
-    bench.position.set(-3.08, 0, -2.35);
-    const bTop = new THREE.Mesh(makeRoundedBoxGeo(0.75, 0.05, 1.35, 0.03, 0.008), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 }));
-    bTop.position.y = 0.78;
-    const bMat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.01, 0.95), new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.7 })); // Антистатический коврик
-    bMat.position.y = 0.81;
-    const solderBox = new THREE.Mesh(makeRoundedBoxGeo(0.22, 0.14, 0.24, 0.02, 0.005), new THREE.MeshStandardMaterial({ color: 0xf59e0b })); // Паяльная станция
-    solderBox.position.set(-0.15, 0.87, -0.38);
-    const iron = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.014, 0.24, 8), metalMat);
-    iron.rotation.z = Math.PI / 2.2; iron.position.set(0.05, 0.83, -0.1);
-    const bLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.1, 12), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0xfffbeb, emissiveIntensity: 0.9 }));
-    bLamp.position.set(-0.1, 1.32, 0.1);
+    // Мастерская пайки
+    const bench = new THREE.Group(); bench.position.set(-3.08, 0, -2.35);
+    const bTop = new THREE.Mesh(makeRoundedBoxGeo(0.75, 0.05, 1.35, 0.03, 0.008), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 })); bTop.position.y = 0.78;
+    const bMat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.01, 0.95), new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.7 })); bMat.position.y = 0.81;
+    const solderBox = new THREE.Mesh(makeRoundedBoxGeo(0.22, 0.14, 0.24, 0.02, 0.005), new THREE.MeshStandardMaterial({ color: 0xf59e0b })); solderBox.position.set(-0.15, 0.87, -0.38);
+    const iron = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.014, 0.24, 8), metalMat); iron.rotation.z = Math.PI / 2.2; iron.position.set(0.05, 0.83, -0.1);
+    const bLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.1, 12), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0xfffbeb, emissiveIntensity: 0.9 })); bLamp.position.set(-0.1, 1.32, 0.1);
     const bPole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.55, 8), metalMat); bPole.position.set(-0.22, 1.06, 0.1);
     const bSign = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.22), new THREE.MeshBasicMaterial({ map: makeSignTexture('🛠️ МАСТЕРСКАЯ ПАЙКИ', '#064e3b', '#34d399') }));
     bSign.rotation.y = Math.PI / 2; bSign.position.set(-0.42, 1.68, 0);
@@ -936,22 +853,15 @@ const Room3D = (() => {
     bench.add(bTop, bMat, solderBox, iron, bLamp, bPole, bSign);
     aptStructureGroup.add(bench);
 
-    // ===== КУХНЯ И ХОЛОДИЛЬНИК (ЮГО-ВОСТОЧНЫЙ УГОЛ) =====
-    const kitchen = new THREE.Group();
-    kitchen.position.set(2.96, 0, 2.88);
-    // Холодильник
+    // Кухня и холодильник
+    const kitchen = new THREE.Group(); kitchen.position.set(2.96, 0, 2.88);
     const fridgeCol = lvl >= 3 ? 0x334155 : 0xf1f5f9;
-    const fridge = new THREE.Mesh(makeRoundedBoxGeo(0.76, 2.05, 0.76, 0.04, 0.015), new THREE.MeshStandardMaterial({ color: fridgeCol, roughness: 0.25, metalness: lvl >= 3 ? 0.65 : 0.15 }));
-    fridge.position.set(0.12, 1.025, 0.22);
+    const fridge = new THREE.Mesh(makeRoundedBoxGeo(0.76, 2.05, 0.76, 0.04, 0.015), new THREE.MeshStandardMaterial({ color: fridgeCol, roughness: 0.25, metalness: lvl >= 3 ? 0.65 : 0.15 })); fridge.position.set(0.12, 1.025, 0.22);
     const fHandle1 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.38, 0.04), metalMat); fHandle1.position.set(-0.27, 1.45, 0.02);
     const fHandle2 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.26, 0.04), metalMat); fHandle2.position.set(-0.27, 0.65, 0.02);
-    // Кухонная тумба + микроволновка
-    const counter = new THREE.Mesh(makeRoundedBoxGeo(0.68, 0.85, 0.62, 0.02, 0.008), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 }));
-    counter.position.set(0.14, 0.425, -0.52);
-    const micro = new THREE.Mesh(makeRoundedBoxGeo(0.42, 0.28, 0.34, 0.02, 0.005), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 }));
-    micro.position.set(0.14, 0.99, -0.52);
-    const microWin = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.16), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-    microWin.rotation.y = -Math.PI / 2; microWin.position.set(-0.075, 0.99, -0.52);
+    const counter = new THREE.Mesh(makeRoundedBoxGeo(0.68, 0.85, 0.62, 0.02, 0.008), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })); counter.position.set(0.14, 0.425, -0.52);
+    const micro = new THREE.Mesh(makeRoundedBoxGeo(0.42, 0.28, 0.34, 0.02, 0.005), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 })); micro.position.set(0.14, 0.99, -0.52);
+    const microWin = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.16), new THREE.MeshBasicMaterial({ color: 0x38bdf8 })); microWin.rotation.y = -Math.PI / 2; microWin.position.set(-0.075, 0.99, -0.52);
     kitchen.add(fridge, fHandle1, fHandle2, counter, micro, microWin);
     aptStructureGroup.add(kitchen);
 
@@ -978,27 +888,19 @@ const Room3D = (() => {
       aptStructureGroup.add(tLeg);
     }
 
-    // Шкаф
     const ward = new THREE.Mesh(makeRoundedBoxGeo(0.92, 2.25, 1.12, 0.03, 0.01), new THREE.MeshStandardMaterial({ color: lvl === 4 ? 0x1e293b : 0x3f2e21, roughness: 0.5 }));
     ward.position.set(-2.98, 1.125, 2.95);
     aptStructureGroup.add(ward);
 
-    // Дверь + Выключатель света + ЗЕРКАЛО (ГАРДЕРОБ ОЛЕГА)
-    const door = new THREE.Mesh(makeRoundedBoxGeo(1.12, 2.22, 0.09, 0.015, 0.008), new THREE.MeshStandardMaterial({ color: lvl === 4 ? 0x0f172a : 0x451a03, roughness: 0.5 }));
-    door.position.set(0.35, 1.12, 3.5);
+    // Дверь + Выключатель + Зеркало
+    const door = new THREE.Mesh(makeRoundedBoxGeo(1.12, 2.22, 0.09, 0.015, 0.008), new THREE.MeshStandardMaterial({ color: lvl === 4 ? 0x0f172a : 0x451a03, roughness: 0.5 })); door.position.set(0.35, 1.12, 3.5);
     const handle = new THREE.Mesh(new THREE.CapsuleGeometry(0.013, 0.11, 6, 10), goldMat); handle.rotation.z = Math.PI / 2; handle.position.set(-0.02, 1.05, 3.43);
-
     const swPlate = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.02), new THREE.MeshStandardMaterial({ color: 0xf8fafc })); swPlate.position.set(-0.45, 1.25, 3.53);
-    lightSwitchLever = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, 0.03), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.5 }));
-    lightSwitchLever.position.set(-0.45, 1.25, 3.515);
-
-    // Зеркало в полный рост справа от двери
+    lightSwitchLever = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, 0.03), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.5 })); lightSwitchLever.position.set(-0.45, 1.25, 3.515);
     const mirrorFrame = new THREE.Mesh(makeRoundedBoxGeo(0.76, 1.85, 0.04, 0.03, 0.008), goldMat); mirrorFrame.position.set(1.48, 1.18, 3.52);
-    const mirrorGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 1.74), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.98, roughness: 0.05 }));
-    mirrorGlass.rotation.y = Math.PI; mirrorGlass.position.set(1.48, 1.18, 3.49);
+    const mirrorGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 1.74), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.98, roughness: 0.05 })); mirrorGlass.rotation.y = Math.PI; mirrorGlass.position.set(1.48, 1.18, 3.49);
     aptStructureGroup.add(door, handle, swPlate, lightSwitchLever, mirrorFrame, mirrorGlass);
 
-    // Часы
     const clockGroup = new THREE.Group(); clockGroup.position.set(0.35, 2.55, 3.52); clockGroup.rotation.y = Math.PI;
     const clockRim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.02, 10, 24), metalMat);
     const clockFace = new THREE.Mesh(new THREE.CircleGeometry(0.21, 24), new THREE.MeshBasicMaterial({ map: makeClockFaceTexture() })); clockFace.position.z = 0.005;
@@ -1007,7 +909,7 @@ const Room3D = (() => {
     clockGroup.add(clockRim, clockFace, clockHourHand, clockMinHand);
     aptStructureGroup.add(clockGroup);
 
-    // 3D полая стеклянная витрина для телефонов
+    // 3D витрина для телефонов
     const cabWoodMat = new THREE.MeshStandardMaterial({ color: lvl === 4 ? 0x0f172a : 0x111827, roughness: 0.35, metalness: 0.35 });
     const cabBackMat = new THREE.MeshStandardMaterial({ color: 0x0b1222, roughness: 0.8 });
     const glassShelfMat = new THREE.MeshPhysicalMaterial({ color: 0xcffafe, transparent: true, opacity: 0.34, roughness: 0.08, clearcoat: 1.0 });
@@ -1034,14 +936,13 @@ const Room3D = (() => {
     updateLighting(currentHour);
   }
 
-  // ==================== ДЕКОР (ТВ + АКВАРИУМ + УПРАВЛЯЕМЫЙ RGB) ====================
+  // ==================== ДЕКОР, ЕДА, ПК ====================
 
   function syncDecor(decor) {
     if (!initialized || !decorGroup) return;
     currentDecor = Object.assign({}, currentDecor, decor || {});
     clearGroup(decorGroup);
-    aquariumFish = [];
-    rgbStrips = [];
+    aquariumFish = []; rgbStrips = [];
 
     if (currentDecor.rgb) {
       const col = currentDecor.rgbColor || '#38bdf8';
@@ -1050,33 +951,24 @@ const Room3D = (() => {
       const s2 = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.04, 0.04), neonMat); s2.position.set(0, 3.06,  3.52);
       const s3 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 7.0), neonMat); s3.position.set(-3.52, 3.06, 0);
       const s4 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 7.0), neonMat); s4.position.set( 3.52, 3.06, 0);
-      decorGroup.add(s1, s2, s3, s4);
-      rgbStrips = [s1, s2, s3, s4];
+      decorGroup.add(s1, s2, s3, s4); rgbStrips = [s1, s2, s3, s4];
     }
     if (rgbAccentLight) {
       rgbAccentLight.color.set(currentDecor.rgbColor || '#a855f7');
       rgbAccentLight.intensity = currentDecor.rgb ? 0.9 : 0;
     }
 
-    // Smart TV 65" + консоль OlegStation 5 (интерактивный!)
     if (currentDecor.tv) {
-      const tvGroup = new THREE.Group();
-      tvGroup.position.set(-1.35, 1.55, 3.46); tvGroup.rotation.y = Math.PI;
+      const tvGroup = new THREE.Group(); tvGroup.position.set(-1.35, 1.55, 3.46); tvGroup.rotation.y = Math.PI;
       const frame = new THREE.Mesh(makeRoundedBoxGeo(1.48, 0.86, 0.05, 0.02, 0.008), new THREE.MeshStandardMaterial({ color: 0x090d16, metalness: 0.6 }));
-      const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.40, 0.78), new THREE.MeshBasicMaterial({ map: makeSideScreenTex('OlegTV 4K • Нажми «Играть»!', '#f43f5e') }));
-      scr.position.z = 0.028;
-      const stand = new THREE.Mesh(makeRoundedBoxGeo(1.45, 0.36, 0.36, 0.03, 0.01), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 }));
-      stand.position.set(0, -1.35, 0.14);
-      const consoleBox = new THREE.Mesh(makeRoundedBoxGeo(0.11, 0.32, 0.24, 0.02, 0.005), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 }));
-      consoleBox.position.set(0.42, -1.0, 0.14);
-      tvGroup.add(frame, scr, stand, consoleBox);
-      decorGroup.add(tvGroup);
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.40, 0.78), new THREE.MeshBasicMaterial({ map: makeSideScreenTex('OlegTV 4K • Нажми «Играть»!', '#f43f5e') })); scr.position.z = 0.028;
+      const stand = new THREE.Mesh(makeRoundedBoxGeo(1.45, 0.36, 0.36, 0.03, 0.01), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })); stand.position.set(0, -1.35, 0.14);
+      const consoleBox = new THREE.Mesh(makeRoundedBoxGeo(0.11, 0.32, 0.24, 0.02, 0.005), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 })); consoleBox.position.set(0.42, -1.0, 0.14);
+      tvGroup.add(frame, scr, stand, consoleBox); decorGroup.add(tvGroup);
     }
 
-    // 3D-Аквариум с рыбками (между витриной и кухней)
     if (currentDecor.aquarium) {
-      const aq = new THREE.Group();
-      aq.position.set(3.14, 0, 1.78);
+      const aq = new THREE.Group(); aq.position.set(3.14, 0, 1.78);
       const base = new THREE.Mesh(makeRoundedBoxGeo(0.5, 0.78, 0.74, 0.02, 0.01), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })); base.position.y = 0.39;
       const water = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.54, 0.66), new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.34, roughness: 0.06, clearcoat: 1 })); water.position.y = 1.06;
       const cap = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.7), new THREE.MeshBasicMaterial({ color: 0x38bdf8 })); cap.position.y = 1.35;
@@ -1120,8 +1012,6 @@ const Room3D = (() => {
     deskFoodGroup.add(g);
   }
 
-  // ==================== СБОРКА ПК ПО ЗАПЧАСТЯМ + ОЛЕГСТАНЦИЯ НА СТОЛЕ ====================
-
   function syncPcParts(parts) {
     if (!initialized || !pcRigGroup) return;
     const p = Object.assign({ pc: 0, monitors: 1, mic: 0, chair: 0 }, parts || {});
@@ -1141,14 +1031,12 @@ const Room3D = (() => {
       pcRigGroup.add(l1, l2);
     });
 
-    // 3D УМНАЯ КОЛОНКА «ОЛЕГСТАНЦИЯ» НА СТОЛЕ
-    const stGroup = new THREE.Group();
-    stGroup.position.set(-0.48, 0.85, -2.86);
+    // ОлегСтанция
+    const stGroup = new THREE.Group(); stGroup.position.set(-0.48, 0.85, -2.86);
     const stBody = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.06, 0.13, 18), new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.5 }));
     stationRingMesh = new THREE.Mesh(new THREE.TorusGeometry(0.054, 0.008, 8, 22), new THREE.MeshBasicMaterial({ color: 0xa855f7 }));
     stationRingMesh.rotation.x = Math.PI / 2; stationRingMesh.position.y = 0.068;
-    stGroup.add(stBody, stationRingMesh);
-    pcRigGroup.add(stGroup);
+    stGroup.add(stBody, stationRingMesh); pcRigGroup.add(stGroup);
 
     // Кресло
     const chair = new THREE.Group(); chair.position.set(-1.12, 0, -2.12);
@@ -1196,8 +1084,7 @@ const Room3D = (() => {
       const scrW = 0.49, scrH = 0.275;
       const scr = new THREE.Mesh(new THREE.PlaneGeometry(scrW, scrH), new THREE.MeshBasicMaterial({ map: makeDesktopPreviewTex('Старый ноутбук Олега', '#94a3b8') }));
       scr.position.set(0, 0.16, 0.010);
-      lidPivot.add(lid, scr); laptop.add(base, lidPivot);
-      pcRigGroup.add(laptop);
+      lidPivot.add(lid, scr); laptop.add(base, lidPivot); pcRigGroup.add(laptop);
       activePcScreen = { mesh: scr, w: scrW, h: scrH, tiltX: -0.16 };
     } else {
       const mainMonW = p.monitors >= 2 ? 1.18 : 0.96, mainMonH = p.monitors >= 2 ? 0.56 : 0.50;
@@ -1270,34 +1157,7 @@ const Room3D = (() => {
     }
   }
 
-  // ==================== 3D ПИТОМЕЦ, ГОСТИ, ЖИВОЙ ДВОР, ГАРАЖ БАТИ, OLEGSTORE ====================
-
-  function makeSimplePerson(shirtHex, hairHex, seated = false) {
-    const g = new THREE.Group();
-    const shirtMat = new THREE.MeshStandardMaterial({ color: shirtHex, roughness: 0.7 });
-    const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
-    const skinMat  = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.55 });
-    const hairMat  = new THREE.MeshStandardMaterial({ color: hairHex, roughness: 0.8 });
-
-    const legL = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.52, 6, 8), pantsMat);
-    const legR = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.52, 6, 8), pantsMat);
-    if (seated) {
-      legL.rotation.x = Math.PI / 2; legL.position.set(-0.12, 0.45, 0.22);
-      legR.rotation.x = Math.PI / 2; legR.position.set( 0.12, 0.45, 0.22);
-    } else {
-      legL.position.set(-0.12, 0.4, 0); legR.position.set(0.12, 0.4, 0);
-    }
-    const yOff = seated ? -0.22 : 0;
-    const torso = new THREE.Mesh(makeRoundedBoxGeo(0.42, 0.56, 0.24, 0.08, 0.02), shirtMat); torso.position.y = 1.08 + yOff;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 12), skinMat); head.position.y = 1.54 + yOff;
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.158, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat); hair.position.y = 1.56 + yOff;
-    const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.34, 6, 8), shirtMat); armL.position.set(-0.27, 1.1 + yOff, 0);
-    const armR = new THREE.Group(); armR.position.set(0.27, 1.28 + yOff, 0);
-    const armRMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.34, 6, 8), shirtMat); armRMesh.position.y = -0.17;
-    armR.add(armRMesh);
-    g.add(legL, legR, torso, head, hair, armL, armR);
-    return { group: g, legL, legR, armR, head };
-  }
+  // ==================== 3D ПИТОМЕЦ И ДЕТАЛИЗИРОВАННЫЕ ГОСТИ ====================
 
   function syncPet(hasCat) {
     if (!initialized || !petGroup) return;
@@ -1328,75 +1188,175 @@ const Room3D = (() => {
     if (!initialized || !guestGroup) return;
     clearGroup(guestGroup); guestData = null;
     if (!guestCfg) return;
-    const p = makeSimplePerson(guestCfg.color || '#ec4899', guestCfg.hairColor || '#78350f', false);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.46, 24), new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.7 }));
+
+    // Уникальные проработанные образы для Мамы, Жены, Бати и Димона!
+    let preset = { gender: 'm', hairStyle: 'poluboks', hairColor: '#292524', shirtColor: '#10b981', jacketColor: '#0f172a', pantsColor: '#1e293b' };
+    if (guestCfg.id === 'mama') {
+      preset = { gender: 'f', hairStyle: 'curls', hairColor: '#7c3f23', shirtColor: '#f8fafc', jacketColor: '#be185d', pantsColor: '#1e293b', eyeColor: '#15803d', lipColor: '#be123c' };
+    } else if (guestCfg.id === 'wife') {
+      preset = { gender: 'f', hairStyle: 'long_smooth', hairColor: '#eab308', shirtColor: '#f472b6', jacketColor: '#f8fafc', pantsColor: '#1d4ed8', eyeColor: '#0284c7', lipColor: '#e11d48' };
+    } else if (guestCfg.id === 'dad') {
+      preset = { gender: 'm', hairStyle: 'bald', hairColor: '#94a3b8', shirtColor: '#cbd5e1', jacketColor: '#1e3a8a', pantsColor: '#334155', facialHair: 'mustache', eyeColor: '#475569' };
+    } else if (guestCfg.id === 'dimon') {
+      preset = { gender: 'm', hairStyle: 'poluboks', hairColor: '#271c15', shirtColor: '#f8fafc', jacketColor: '#059669', pantsColor: '#111827', eyeColor: '#1e293b' };
+    }
+
+    const ch = Models3D.createCharacter(preset);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.46, 24), new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.72 }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.025;
-    p.group.add(ring); p.group.position.set(0.35, 0, 1.95);
-    guestGroup.add(p.group);
-    guestData = { group: p.group, waveArm: p.armR, x: 0.35, z: 1.95, cfg: guestCfg, phase: 0 };
+    ch.group.add(ring);
+    ch.group.position.set(0.35, 0, 1.95);
+    guestGroup.add(ch.group);
+
+    guestData = { ch, x: 0.35, z: 1.95, cfg: guestCfg };
   }
 
   function clearGuest() { clearGroup(guestGroup); guestData = null; }
 
-  // ЖИВОЙ 3D-ДВОР (БАБУШКИ НА ЛАВОЧКЕ + ГУЛЯЮЩИЕ СОСЕДИ + СОБАКА + ЛАРЁК + ПАРКОВКА)
+  // ==================== РЕАЛИСТИЧНЫЙ ЖИВОЙ 3D-ДВОР И КВАРТАЛ ====================
+
   function buildYard() {
     clearGroup(yardRoot);
-    yardNpcs = []; yardDog = null;
+    yardNpcs = []; yardBabushkas = []; yardDog = null; yardTrafficCars = [];
 
-    const asphalt = new THREE.Mesh(new THREE.PlaneGeometry(36, 26), new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.92 }));
-    asphalt.rotation.x = -Math.PI / 2; yardRoot.add(asphalt);
-    const grassMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.95 });
-    const gL = new THREE.Mesh(new THREE.PlaneGeometry(9, 8), grassMat); gL.rotation.x = -Math.PI / 2; gL.position.set(-8.5, 0.01, -1);
-    const gR = new THREE.Mesh(new THREE.PlaneGeometry(9, 8), grassMat); gR.rotation.x = -Math.PI / 2; gR.position.set( 8.5, 0.01, -1);
-    yardRoot.add(gL, gR);
+    // 1. Текстурный асфальт всего двора
+    const asphalt = new THREE.Mesh(
+      new THREE.PlaneGeometry(58, 44),
+      new THREE.MeshStandardMaterial({ map: Models3D.getAsphaltTextures(), roughness: 0.92 })
+    );
+    asphalt.rotation.x = -Math.PI / 2;
+    asphalt.receiveShadow = true;
+    yardRoot.add(asphalt);
 
-    const house = new THREE.Mesh(new THREE.BoxGeometry(16, 14, 4.5), new THREE.MeshStandardMaterial({ map: makeBuildingFacadeTex('modern'), roughness: 0.75 }));
-    house.position.set(0, 7, 6.2);
-    const porchDoor = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.3, 0.2), new THREE.MeshStandardMaterial({ color: 0x1e293b })); porchDoor.position.set(0, 1.15, 3.92);
-    const porchSign = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.36), new THREE.MeshBasicMaterial({ map: makeSignTexture('ПОДЪЕЗД • ДОМОЙ') }));
-    porchSign.rotation.y = Math.PI; porchSign.position.set(0, 2.6, 3.9);
-    yardRoot.add(house, porchDoor, porchSign);
+    // 2. Плиточный тротуар вдоль дома + бордюры
+    const curbMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 });
+    const sidewalk = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 3.2),
+      new THREE.MeshStandardMaterial({ map: Models3D.getSidewalkTexture(), roughness: 0.85 })
+    );
+    sidewalk.rotation.x = -Math.PI / 2; sidewalk.position.set(0, 0.02, 2.5);
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(24, 0.14, 0.18), curbMat);
+    curb.position.set(0, 0.07, 0.9);
+    yardRoot.add(sidewalk, curb);
 
-    // Ларёк «Шаурма 24/7»
-    const kiosk = new THREE.Group(); kiosk.position.set(-4.8, 0, -3.0);
-    const kBody = new THREE.Mesh(makeRoundedBoxGeo(3.6, 2.6, 2.2, 0.08, 0.02), new THREE.MeshStandardMaterial({ color: 0x9a3412 })); kBody.position.y = 1.3;
-    const kWin = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.1), new THREE.MeshBasicMaterial({ color: 0xfef3c7 })); kWin.position.set(0, 1.45, 1.12);
-    const kSign = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 0.48), new THREE.MeshBasicMaterial({ map: makeSignTexture('🌯 ШАУРМА 24/7', '#7c2d12', '#fbbf24') })); kSign.position.set(0, 2.35, 1.12);
-    kiosk.add(kBody, kWin, kSign); yardRoot.add(kiosk);
-
-    // Лавочка с 2 бабушками во дворе!
-    const bench = new THREE.Group(); bench.position.set(-5.7, 0, 2.25);
-    const bWood = new THREE.MeshStandardMaterial({ color: 0x78350f });
-    const bSeat = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 0.55), bWood); bSeat.position.y = 0.45;
-    const bBack = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.45, 0.08), bWood); bBack.position.set(0, 0.72, 0.25);
-    const bab1 = makeSimplePerson('#9d174d', '#f1f5f9', true); bab1.group.position.set(-0.5, 0.05, -0.05); bab1.group.rotation.y = Math.PI + 0.25;
-    const bab2 = makeSimplePerson('#1e40af', '#cbd5e1', true); bab2.group.position.set( 0.5, 0.05, -0.05); bab2.group.rotation.y = Math.PI - 0.25;
-    bench.add(bSeat, bBack, bab1.group, bab2.group);
-    yardRoot.add(bench);
-
-    // 2 гуляющих NPC-соседа во дворе
-    [
-      { col: '#0284c7', hair: '#292524', x: -1.5, z: -0.5, dir: 1 },
-      { col: '#16a34a', hair: '#78350f', x:  2.2, z:  1.1, dir: -1 }
-    ].forEach((cfg, idx) => {
-      const npc = makeSimplePerson(cfg.col, cfg.hair, false);
-      npc.group.position.set(cfg.x, 0, cfg.z);
-      yardRoot.add(npc.group);
-      yardNpcs.push({ ...npc, x: cfg.x, z: cfg.z, dir: cfg.dir, minX: -3.2, maxX: 3.5, speed: 0.9 + idx * 0.25, phase: idx * 2 });
+    // 3. Газоны с настоящей травой и бордюрами
+    const grassMat = new THREE.MeshStandardMaterial({ map: Models3D.getGrassTexture(), roughness: 0.95 });
+    [[-9.5, -1.5, 6.5, 7.5], [9.5, -1.5, 6.5, 7.5]].forEach(([gx, gz, gw, gd]) => {
+      const lawn = new THREE.Mesh(new THREE.PlaneGeometry(gw, gd), grassMat);
+      lawn.rotation.x = -Math.PI / 2; lawn.position.set(gx, 0.03, gz);
+      const border = new THREE.Mesh(new THREE.BoxGeometry(gw + 0.2, 0.12, gd + 0.2), curbMat);
+      border.position.set(gx, 0.02, gz);
+      yardRoot.add(border, lawn);
     });
 
-    // Дружелюбная дворовая собака!
-    const dog = new THREE.Group();
-    const dFur = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.85 });
-    const dBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.36, 6, 10), dFur); dBody.rotation.x = Math.PI / 2; dBody.position.y = 0.28;
-    const dHead = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), dFur); dHead.position.set(0, 0.40, 0.28);
-    const dTail = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.22, 6, 8), dFur); dTail.position.set(0, 0.36, -0.26); dTail.rotation.x = -0.5;
-    dog.add(dBody, dHead, dTail);
-    dog.position.set(-1.0, 0, 1.4);
-    yardRoot.add(dog);
-    yardDog = { group: dog, tail: dTail, x: -1.0, z: 1.4, tx: 1.2, tz: 0.2, phase: 0 };
+    // 4. ДОМ ОЛЕГА (проработанный: подъезд, козырёк, ступеньки, балконы, кондиционеры!)
+    const olegHouse = Models3D.createBuilding({
+      w: 20, h: 16.5, d: 6.8,
+      style: 'modern_zhk',
+      hasPorch: true,
+      balconyRows: 4,
+      balconyCols: 4,
+      frontFace: -1
+    });
+    olegHouse.position.set(0, 0, 7.3);
+    yardRoot.add(olegHouse);
 
-    // Парковка Олега
+    const porchSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.2, 0.34),
+      new THREE.MeshBasicMaterial({ map: makeSignTexture('ПОДЪЕЗД №1 • ДОМОЙ') })
+    );
+    porchSign.rotation.y = Math.PI;
+    porchSign.position.set(0, 3.12, 3.35);
+    yardRoot.add(porchSign);
+
+    // 5. СОСЕДНИЕ МНОГОЭТАЖКИ ВОКРУГ ДВОРА (настоящий жилой квартал!)
+    // Слева от двора — кирпичная 6-этажка
+    const leftHouse = Models3D.createBuilding({ w: 18, h: 14, d: 6.5, style: 'brick', balconyRows: 3, balconyCols: 3, frontFace: 1 });
+    leftHouse.rotation.y = Math.PI / 2;
+    leftHouse.position.set(-16.5, 0, -2.5);
+    yardRoot.add(leftHouse);
+
+    // Справа от двора — советская 9-этажка
+    const rightHouse = Models3D.createBuilding({ w: 18, h: 18, d: 6.5, style: 'panel_soviet', balconyRows: 4, balconyCols: 3, frontFace: -1 });
+    rightHouse.rotation.y = Math.PI / 2;
+    rightHouse.position.set(16.5, 0, -2.5);
+    yardRoot.add(rightHouse);
+
+    // Напротив через трассу — три разновысотных дома квартала
+    [
+      { x: -12, z: -18.5, w: 11, h: 15, style: 'panel_soviet' },
+      { x:   1, z: -19.5, w: 12, h: 20, style: 'modern_zhk'   },
+      { x:  14, z: -18.0, w: 10, h: 16, style: 'brick'        }
+    ].forEach(cfg => {
+      const b = Models3D.createBuilding({ w: cfg.w, h: cfg.h, d: 6.5, style: cfg.style, balconyRows: 4, balconyCols: 2, frontFace: 1 });
+      b.position.set(cfg.x, 0, cfg.z);
+      yardRoot.add(b);
+    });
+
+    // 6. Трасса напротив двора с разметкой и едущими машинами!
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(54, 5.4), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 }));
+    road.rotation.x = -Math.PI / 2; road.position.set(0, 0.025, -9.8);
+    yardRoot.add(road);
+    const dashMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+    for (let dx = -22; dx <= 22; dx += 2.6) {
+      const dash = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.12), dashMat);
+      dash.rotation.x = -Math.PI / 2; dash.position.set(dx, 0.04, -9.8);
+      yardRoot.add(dash);
+    }
+    const yCarCols = ['#ef4444', '#38bdf8', '#f8fafc', '#f59e0b', '#10b981'];
+    for (let i = 0; i < 5; i++) {
+      const dir = i % 2 === 0 ? 1 : -1;
+      const car = buildCarMesh({ color: yCarCols[i], shape: i % 2 === 0 ? 'sedan' : 'suv' });
+      car.scale.setScalar(0.86);
+      if (dir === -1) car.rotation.y = Math.PI;
+      car.position.set(-18 + i * 8, 0, -9.8 + (dir === 1 ? 1.3 : -1.3));
+      yardRoot.add(car);
+      yardTrafficCars.push({ mesh: car, dir, speed: 5.5 + (i % 3) * 1.4 });
+    }
+
+    // 7. Ларёк «Шаурма 24/7» с козырьком и витриной
+    const kiosk = new THREE.Group(); kiosk.position.set(-4.8, 0, -3.0);
+    const kBody = new THREE.Mesh(makeRoundedBoxGeo(3.6, 2.6, 2.2, 0.08, 0.02), new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.6 })); kBody.position.y = 1.3;
+    const kAwning = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.16, 0.9), new THREE.MeshStandardMaterial({ color: 0xd97706 })); kAwning.position.set(0, 2.25, 1.35); kAwning.rotation.x = 0.25;
+    const kWin = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.05), new THREE.MeshBasicMaterial({ color: 0xfef3c7 })); kWin.position.set(0, 1.42, 1.12);
+    const kSign = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 0.48), new THREE.MeshBasicMaterial({ map: makeSignTexture('🌯 ШАУРМА 24/7', '#7c2d12', '#fbbf24') })); kSign.position.set(0, 2.55, 1.12);
+    kiosk.add(kBody, kAwning, kWin, kSign); yardRoot.add(kiosk);
+
+    // 8. Лавочка с 2 проработанными БАБУШКАМИ (в платках, очках и с нормальными согнутыми ногами!)
+    const bench = new THREE.Group(); bench.position.set(-5.7, 0, 2.25);
+    const bWood = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 });
+    const bIron = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75 });
+    const bSeat = new THREE.Mesh(makeRoundedBoxGeo(2.3, 0.08, 0.56, 0.02, 0.006), bWood); bSeat.position.y = 0.45;
+    const bBack = new THREE.Mesh(makeRoundedBoxGeo(2.3, 0.46, 0.07, 0.02, 0.006), bWood); bBack.position.set(0, 0.72, 0.26);
+    [-0.95, 0.95].forEach(lx => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.45, 0.5), bIron); leg.position.set(lx, 0.225, 0); bench.add(leg);
+    });
+    const bab1 = Models3D.createCharacter({ gender: 'f', hairStyle: 'babushka', hairColor: '#e2e8f0', scarfColor: '#9d174d', shirtColor: '#f8fafc', jacketColor: '#7e22ce', pantsColor: '#334155', glasses: true, seated: true });
+    bab1.group.position.set(-0.52, 0.02, -0.02); bab1.group.rotation.y = Math.PI + 0.22;
+    const bab2 = Models3D.createCharacter({ gender: 'f', hairStyle: 'babushka', hairColor: '#cbd5e1', scarfColor: '#0369a1', shirtColor: '#fef3c7', jacketColor: '#0f766e', pantsColor: '#1e293b', glasses: true, seated: true });
+    bab2.group.position.set( 0.52, 0.02, -0.02); bab2.group.rotation.y = Math.PI - 0.22;
+    bench.add(bSeat, bBack, bab1.group, bab2.group);
+    yardRoot.add(bench);
+    yardBabushkas = [bab1, bab2];
+
+    // 9. Проработанные гуляющие NPC-соседи (с глазами, ртом, причёсками и походкой с коленями!)
+    [
+      { opts: { gender: 'm', hairStyle: 'poluboks', hairColor: '#292524', shirtColor: '#f8fafc', jacketColor: '#0284c7', pantsColor: '#1e293b' }, x: -1.5, z: -0.5, dir: 1 },
+      { opts: { gender: 'f', hairStyle: 'bob',      hairColor: '#7c2d12', shirtColor: '#fef3c7', jacketColor: '#16a34a', pantsColor: '#0f172a' }, x:  2.2, z:  1.1, dir: -1 }
+    ].forEach((cfg, idx) => {
+      const ch = Models3D.createCharacter(cfg.opts);
+      ch.group.position.set(cfg.x, 0, cfg.z);
+      yardRoot.add(ch.group);
+      yardNpcs.push({ ch, x: cfg.x, z: cfg.z, dir: cfg.dir, minX: -3.2, maxX: 3.8, speed: 0.95 + idx * 0.2, phase: idx * 2 });
+    });
+
+    // 10. Реалистичная 3D-собака на 4 лапах!
+    const dogObj = Models3D.createDog();
+    dogObj.group.position.set(-1.0, 0, 1.4);
+    yardRoot.add(dogObj.group);
+    yardDog = { ...dogObj, x: -1.0, z: 1.4, tx: 1.2, tz: 0.2, phase: 0 };
+
+    // 11. Парковка Олега, ветвистые деревья и уличные фонари
     const pBorder = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.2), new THREE.MeshStandardMaterial({ color: 0x111827 }));
     pBorder.rotation.x = -Math.PI / 2; pBorder.position.set(3.8, 0.015, -3.0);
     const pSign = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.34), new THREE.MeshBasicMaterial({ map: makeSignTexture('ПАРКОВКА ОЛЕГА', '#0f172a', '#fbbf24') }));
@@ -1404,36 +1364,41 @@ const Room3D = (() => {
     yardRoot.add(pBorder, pSign);
     yardCarGroup = new THREE.Group(); yardRoot.add(yardCarGroup);
 
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21 }), crownMat = new THREE.MeshStandardMaterial({ color: 0x15803d });
-    [[-8.2, 0.5], [8.2, 0.5], [-8.0, -5.5], [8.0, -5.5]].forEach(([tx, tz]) => {
-      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 2.2, 8), trunkMat); tr.position.set(tx, 1.1, tz);
-      const cr = new THREE.Mesh(new THREE.SphereGeometry(1.15, 10, 8), crownMat); cr.position.set(tx, 2.8, tz);
-      yardRoot.add(tr, cr);
+    [[-9.2, 0.5, 1.15], [9.2, 0.5, 1.1], [-9.0, -4.8, 1.0], [9.0, -4.8, 1.05]].forEach(([tx, tz, sc]) => {
+      const tr = Models3D.createTree(sc);
+      tr.position.set(tx, 0, tz);
+      yardRoot.add(tr);
+    });
+
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.75 });
+    const lampMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+    [[-6.5, -6.5], [0, -6.5], [6.5, -6.5]].forEach(([lx, lz]) => {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 4.2, 8), poleMat); pole.position.set(lx, 2.1, lz);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), lampMat); bulb.position.set(lx, 4.2, lz);
+      yardRoot.add(pole, bulb);
     });
   }
 
-  // ==================== 3D ГАРАЖ БАТИ (ТЮНИНГ АВТО) ====================
+  // ==================== 3D ГАРАЖ БАТИ (ЛЫСЫЙ БАТЯ С УСАМИ!) ====================
 
   function buildGarage() {
     clearGroup(garageRoot);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 8.6), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 }));
-    floor.rotation.x = -Math.PI / 2;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 8.6), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 })); floor.rotation.x = -Math.PI / 2;
     const wallMat = new THREE.MeshStandardMaterial({ map: makeWallTexture('loft'), roughness: 0.85 });
-    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 8.6), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-    ceil.rotation.x = Math.PI / 2; ceil.position.y = 3.3;
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 8.6), new THREE.MeshStandardMaterial({ color: 0x1e293b })); ceil.rotation.x = Math.PI / 2; ceil.position.y = 3.3;
     const wN = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 3.3), wallMat); wN.position.set(0, 1.65, -4.2);
     const wS = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 3.3), wallMat); wS.rotation.y = Math.PI; wS.position.set(0, 1.65, 4.2);
     const wW = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 3.3), wallMat); wW.rotation.y = Math.PI / 2; wW.position.set(-4.7, 1.65, 0);
     const wE = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 3.3), wallMat); wE.rotation.y = -Math.PI / 2; wE.position.set( 4.7, 1.65, 0);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 0.55), new THREE.MeshBasicMaterial({ map: makeSignTexture('🔧 ГАРАЖ БАТИ • ТЮНИНГ', '#1e293b', '#f59e0b') }));
-    sign.position.set(0, 2.5, -4.14);
-    const gate = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.5, 0.14), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5 }));
-    gate.position.set(0, 1.25, 4.14);
-    // Верстак Бати
-    const bench = new THREE.Mesh(makeRoundedBoxGeo(1.1, 0.9, 4.0, 0.04, 0.01), new THREE.MeshStandardMaterial({ color: 0x7c2d12 }));
-    bench.position.set(-3.9, 0.45, -1.2);
-    // Сам Батя в гараже!
-    const dad = makeSimplePerson('#1d4ed8', '#64748b', false);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 0.55), new THREE.MeshBasicMaterial({ map: makeSignTexture('🔧 ГАРАЖ БАТИ • ТЮНИНГ', '#1e293b', '#f59e0b') })); sign.position.set(0, 2.5, -4.14);
+    const gate = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.5, 0.14), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5 })); gate.position.set(0, 1.25, 4.14);
+    const bench = new THREE.Mesh(makeRoundedBoxGeo(1.1, 0.9, 4.0, 0.04, 0.01), new THREE.MeshStandardMaterial({ color: 0x7c2d12 })); bench.position.set(-3.9, 0.45, -1.2);
+
+    const dad = Models3D.createCharacter({
+      gender: 'm', hairStyle: 'bald', hairColor: '#94a3b8',
+      shirtColor: '#cbd5e1', jacketColor: '#1e3a8a', pantsColor: '#334155',
+      facialHair: 'mustache'
+    });
     dad.group.position.set(-2.6, 0, -1.2); dad.group.rotation.y = Math.PI / 2;
     garageDad = dad;
 
@@ -1441,28 +1406,21 @@ const Room3D = (() => {
     garageRoot.add(floor, ceil, wN, wS, wW, wE, sign, gate, bench, dad.group, garageCarGroup);
   }
 
-  // ==================== 3D МАГАЗИН СМАРТФОНОВ «OLEGSTORE» ====================
+  // ==================== 3D МАГАЗИН «OLEGSTORE» ====================
 
   function buildStoreBase() {
     clearGroup(storeRoot);
     storeShoppers = [];
 
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 8.6), new THREE.MeshStandardMaterial({ map: makeFloorTexture('tile'), roughness: 0.25 }));
-    floor.rotation.x = -Math.PI / 2;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 8.6), new THREE.MeshStandardMaterial({ map: makeFloorTexture('tile'), roughness: 0.25 })); floor.rotation.x = -Math.PI / 2;
     const wallMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 });
-    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 8.6), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
-    ceil.rotation.x = Math.PI / 2; ceil.position.y = 3.3;
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 8.6), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })); ceil.rotation.x = Math.PI / 2; ceil.position.y = 3.3;
     const wN = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 3.3), wallMat); wN.position.set(0, 1.65, -4.2);
     const wS = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 3.3), wallMat); wS.rotation.y = Math.PI; wS.position.set(0, 1.65, 4.2);
     const wW = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 3.3), wallMat); wW.rotation.y = Math.PI / 2; wW.position.set(-4.7, 1.65, 0);
     const wE = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 3.3), wallMat); wE.rotation.y = -Math.PI / 2; wE.position.set( 4.7, 1.65, 0);
-
-    const logo = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.65), new THREE.MeshBasicMaterial({ map: makeSignTexture('🏪 OLEGSTORE • СМАРТФОНЫ', '#083344', '#22d3ee') }));
-    logo.position.set(0, 2.45, -4.14);
-
-    // Кассовая стойка и стеклянные витрины по бокам
-    const counter = new THREE.Mesh(makeRoundedBoxGeo(5.8, 0.95, 0.9, 0.04, 0.01), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 }));
-    counter.position.set(0, 0.48, -2.5);
+    const logo = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.65), new THREE.MeshBasicMaterial({ map: makeSignTexture('🏪 OLEGSTORE • СМАРТФОНЫ', '#083344', '#22d3ee') })); logo.position.set(0, 2.45, -4.14);
+    const counter = new THREE.Mesh(makeRoundedBoxGeo(5.8, 0.95, 0.9, 0.04, 0.01), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 })); counter.position.set(0, 0.48, -2.5);
     const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xcffafe, transparent: true, opacity: 0.3, clearcoat: 1 });
     [-3.8, 3.8].forEach(vx => {
       const base = new THREE.Mesh(makeRoundedBoxGeo(0.85, 0.85, 3.8, 0.03, 0.01), new THREE.MeshStandardMaterial({ color: 0x1e293b })); base.position.set(vx, 0.425, 0.4);
@@ -1470,19 +1428,20 @@ const Room3D = (() => {
       storeRoot.add(base, topG);
     });
 
-    // 3 живых покупателя, которые ходят по залу OlegStore и смотрят витрины!
-    const shCols = ['#ec4899', '#f59e0b', '#6366f1'];
-    for (let i = 0; i < 3; i++) {
-      const sh = makeSimplePerson(shCols[i], '#1c1917', false);
+    const shopperPresets = [
+      { gender: 'f', hairStyle: 'long_smooth', hairColor: '#92400e', shirtColor: '#f8fafc', jacketColor: '#ec4899', pantsColor: '#1e293b' },
+      { gender: 'm', hairStyle: 'poluboks',    hairColor: '#1c1917', shirtColor: '#e2e8f0', jacketColor: '#f59e0b', pantsColor: '#0f172a' },
+      { gender: 'f', hairStyle: 'bob',         hairColor: '#18181b', shirtColor: '#f1f5f9', jacketColor: '#6366f1', pantsColor: '#334155' }
+    ];
+    shopperPresets.forEach((pr, i) => {
+      const ch = Models3D.createCharacter(pr);
       const sx = -2.0 + i * 2.0, sz = 0.2 + (i % 2) * 1.4;
-      sh.group.position.set(sx, 0, sz);
-      storeRoot.add(sh.group);
-      storeShoppers.push({ ...sh, x: sx, z: sz, tx: sx, tz: sz, wait: 1.5 + i, phase: i });
-    }
+      ch.group.position.set(sx, 0, sz);
+      storeRoot.add(ch.group);
+      storeShoppers.push({ ch, x: sx, z: sz, tx: sx, tz: sz, wait: 1.5 + i, phase: i });
+    });
 
-    const exitDoor = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.3, 0.14), new THREE.MeshStandardMaterial({ color: 0x06b6d4 }));
-    exitDoor.position.set(0, 1.15, 4.14);
-
+    const exitDoor = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.3, 0.14), new THREE.MeshStandardMaterial({ color: 0x06b6d4 })); exitDoor.position.set(0, 1.15, 4.14);
     storePhonesGroup = new THREE.Group();
     storeRoot.add(floor, ceil, wN, wS, wW, wE, logo, counter, exitDoor, storePhonesGroup);
   }
@@ -1494,12 +1453,10 @@ const Room3D = (() => {
     stockPhones.slice(0, 12).forEach((item, idx) => {
       const p = PHONES_CATALOG.find(x => x.id === item.phoneId);
       if (!p) return;
-      const side = idx % 2 === 0 ? -1 : 1;
-      const row = Math.floor(idx / 2);
+      const side = idx % 2 === 0 ? -1 : 1, row = Math.floor(idx / 2);
       const m = buildSinglePhoneMesh(p);
       m.position.set(side * 3.7, 1.0, -1.0 + row * 0.56);
-      m.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2;
-      m.rotation.x = -0.2;
+      m.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2; m.rotation.x = -0.2;
       storePhonesGroup.add(m);
     });
   }
@@ -1508,17 +1465,14 @@ const Room3D = (() => {
 
   function buildOfficeBase() {
     clearGroup(officeRoot);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 9.5), new THREE.MeshStandardMaterial({ map: makeFloorTexture('marble'), roughness: 0.25 }));
-    floor.rotation.x = -Math.PI / 2;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 9.5), new THREE.MeshStandardMaterial({ map: makeFloorTexture('marble'), roughness: 0.25 })); floor.rotation.x = -Math.PI / 2;
     const wallMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
-    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 9.5), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
-    ceil.rotation.x = Math.PI / 2; ceil.position.y = 3.4;
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 9.5), new THREE.MeshStandardMaterial({ color: 0x0f172a })); ceil.rotation.x = Math.PI / 2; ceil.position.y = 3.4;
     const wN = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 3.4), wallMat); wN.position.set(0, 1.7, -4.6);
     const wS = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 3.4), wallMat); wS.rotation.y = Math.PI; wS.position.set(0, 1.7, 4.6);
     const wW = new THREE.Mesh(new THREE.PlaneGeometry(9.5, 3.4), wallMat);  wW.rotation.y = Math.PI / 2; wW.position.set(-5.1, 1.7, 0);
     const wE = new THREE.Mesh(new THREE.PlaneGeometry(9.5, 3.4), wallMat);  wE.rotation.y = -Math.PI / 2; wE.position.set( 5.1, 1.7, 0);
-    const logo = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.65), new THREE.MeshBasicMaterial({ map: makeSignTexture('OLEG IT CORP • VIBECODE HQ', '#020617', '#38bdf8') }));
-    logo.position.set(0, 2.35, -4.54);
+    const logo = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.65), new THREE.MeshBasicMaterial({ map: makeSignTexture('OLEG IT CORP • VIBECODE HQ', '#020617', '#38bdf8') })); logo.position.set(0, 2.35, -4.54);
     const door = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.3, 0.14), new THREE.MeshStandardMaterial({ color: 0x0ea5e9 })); door.position.set(0, 1.15, 4.52);
     officeJuniorsGroup = new THREE.Group();
     officeRoot.add(floor, ceil, wN, wS, wW, wE, logo, door, officeJuniorsGroup);
@@ -1532,8 +1486,7 @@ const Room3D = (() => {
     const deskPositions = [[-2.5, -2.4], [2.5, -2.4], [-2.5, 0.4], [2.5, 0.4]];
     const deskMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 });
     const scrMat  = new THREE.MeshBasicMaterial({ map: makeSideScreenTex('VibeCode Junior', '#4ade80') });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d });
-    const hoodieCols = [0x3b82f6, 0x10b981, 0xa855f7, 0xf59e0b, 0xec4899, 0x06b6d4, 0xef4444, 0x84cc16];
+    const hoodieCols = ['#3b82f6', '#10b981', '#a855f7', '#f59e0b', '#ec4899', '#06b6d4', '#ef4444', '#84cc16'];
 
     for (let i = 0; i < 4; i++) {
       const [dx, dz] = deskPositions[i];
@@ -1544,15 +1497,17 @@ const Room3D = (() => {
     }
     for (let i = 0; i < count; i++) {
       const [dx, dz] = deskPositions[i % 4], xOff = i >= 4 ? 0.65 : -0.35;
-      const jr = new THREE.Group();
-      const hoodMat = new THREE.MeshStandardMaterial({ color: hoodieCols[i % hoodieCols.length], roughness: 0.7 });
-      const body = new THREE.Mesh(makeRoundedBoxGeo(0.38, 0.52, 0.22, 0.07, 0.02), hoodMat); body.position.y = 0.92;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), skinMat); head.position.y = 1.34;
-      const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.26, 6, 8), hoodMat); armL.position.set(-0.2, 0.88, -0.18); armL.rotation.x = Math.PI / 2.2;
-      const armR = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.26, 6, 8), hoodMat); armR.position.set( 0.2, 0.88, -0.18); armR.rotation.x = Math.PI / 2.2;
-      jr.add(body, head, armL, armR); jr.position.set(dx + xOff, 0, dz + 0.55);
-      officeJuniorsGroup.add(jr);
-      officeJuniors.push({ head, armL, armR, phase: i * 1.3 });
+      const ch = Models3D.createCharacter({
+        gender: i % 3 === 0 ? 'f' : 'm',
+        hairStyle: i % 3 === 0 ? 'bob' : 'poluboks',
+        hairColor: i % 2 === 0 ? '#292524' : '#78350f',
+        shirtColor: hoodieCols[i % hoodieCols.length],
+        seated: true
+      });
+      ch.group.position.set(dx + xOff, 0.05, dz + 0.62);
+      ch.group.rotation.y = Math.PI;
+      officeJuniorsGroup.add(ch.group);
+      officeJuniors.push({ ch, phase: i * 1.3 });
     }
   }
 
@@ -1633,10 +1588,8 @@ const Room3D = (() => {
     }
 
     state.ownedPhones.forEach((phoneId, index) => {
-      const p = PHONES_CATALOG.find(item => item.id === phoneId);
-      if (!p) return;
-      const row = Math.floor(index / perRow);
-      if (row >= shelfYs.length) return;
+      const p = PHONES_CATALOG.find(item => item.id === phoneId); if (!p) return;
+      const row = Math.floor(index / perRow); if (row >= shelfYs.length) return;
       const col = index % perRow;
 
       const holder = new THREE.Group();
@@ -1655,81 +1608,35 @@ const Room3D = (() => {
     });
   }
 
-  // ==================== 3D БОЙ + СУПЕР-РЕЙД БОССА С ПОМОЩНИКАМИ ====================
+  // ==================== 3D БОЙ + СУПЕР-РЕЙД БОССА ====================
 
   function buildCollectorMesh(cfg) {
-    const group = new THREE.Group();
-    const jacketMat = new THREE.MeshStandardMaterial({ color: cfg.color || 0x1e293b, roughness: 0.42, metalness: 0.15 });
-    const accentMat = new THREE.MeshStandardMaterial({ color: cfg.accentColor || 0xef4444, roughness: 0.5 });
-    const shirtMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.85 });
-    const pantsMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 });
-    const skinMat  = new THREE.MeshStandardMaterial({ color: 0xe6b58a, roughness: 0.56 });
-    const shoeMat  = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.65 });
-    const goldMat  = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.9, roughness: 0.2 });
-    const eyeWhite = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const pupilMat = new THREE.MeshBasicMaterial({ color: 0x090d16 });
-    const darkMat  = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.7 });
-
-    const scale = cfg.archetype === 'superboss' ? 1.28 : (cfg.archetype === 'tank' ? 1.12 : (cfg.archetype === 'boss' ? 1.16 : 1.0));
-    group.scale.set(scale, scale, scale);
-
-    function makeLeg(side) {
-      const hip = new THREE.Group(); hip.position.set(side * 0.145, 0.84, 0);
-      const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.3, 8, 12), pantsMat); thigh.position.y = -0.21;
-      const knee = new THREE.Group(); knee.position.y = -0.4;
-      const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.078, 0.3, 8, 12), pantsMat); shin.position.y = -0.18;
-      const shoe = new THREE.Mesh(makeRoundedBoxGeo(0.15, 0.09, 0.28, 0.04, 0.015), shoeMat); shoe.position.set(0, -0.38, 0.05);
-      knee.add(shin, shoe); hip.add(thigh, knee); return { hip, knee };
-    }
-    const legL = makeLeg(-1), legR = makeLeg(1); group.add(legL.hip, legR.hip);
-
-    const torso = new THREE.Group(); torso.position.set(0, 0.86, 0);
-    const chest = new THREE.Mesh(makeRoundedBoxGeo(0.54, 0.65, 0.30, 0.11, 0.03), jacketMat); chest.position.y = 0.34;
-    const belt = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.07, 0.31), darkMat); belt.position.y = 0.03;
-    const shirt = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.44, 12), shirtMat); shirt.position.set(0, 0.37, 0.095);
-    const chain = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.015, 8, 20), goldMat); chain.rotation.x = Math.PI / 2.6; chain.position.set(0, 0.53, 0.09);
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.082, 0.14, 12), skinMat); neck.position.y = 0.71;
-
-    const head = new THREE.Group(); head.position.set(0, 0.89, 0);
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.175, 16, 14), skinMat); skull.scale.set(0.92, 1.08, 0.96);
-    const eyeL = new THREE.Group(); eyeL.position.set(-0.058, 0.035, 0.155);
-    const eyeR = new THREE.Group(); eyeR.position.set( 0.058, 0.035, 0.155);
-    [eyeL, eyeR].forEach(e => {
-      const w = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), eyeWhite);
-      const p = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 8), pupilMat); p.position.z = 0.018;
-      e.add(w, p);
+    const ch = Models3D.createCharacter({
+      gender: 'm',
+      hairStyle: cfg.hatType === 'bald' ? 'bald' : 'poluboks',
+      hairColor: '#1c1917',
+      shirtColor: '#e2e8f0',
+      jacketColor: '#' + (cfg.color || 0x1e293b).toString(16).padStart(6, '0'),
+      pantsColor: '#111827',
+      facialHair: cfg.archetype === 'superboss' || cfg.archetype === 'boss' ? 'beard' : 'mustache',
+      glasses: cfg.archetype === 'fast' || cfg.archetype === 'tank',
+      scale: cfg.archetype === 'superboss' ? 1.24 : (cfg.archetype === 'tank' ? 1.12 : 1.03)
     });
-    const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.024, 0.03), new THREE.MeshStandardMaterial({ color: 0x7f1d1d })); jaw.position.set(0, -0.075, 0.155);
-    head.add(skull, eyeL, eyeR, jaw);
 
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.46, 0.55, 24),
+      new THREE.MeshBasicMaterial({ color: cfg.archetype === 'superboss' ? 0xfbbf24 : 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
+    );
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.025;
+    ch.group.add(ring);
+
+    // Корона на голове Супер-Босса
     if (cfg.archetype === 'superboss') {
-      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.12, 8), goldMat); crown.position.y = 0.18;
-      head.add(crown);
-    } else if (cfg.hatType === 'cap') {
-      const capCrown = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.48), darkMat); capCrown.position.y = 0.04;
-      const visor = new THREE.Mesh(makeRoundedBoxGeo(0.24, 0.02, 0.16, 0.06, 0.004), accentMat); visor.position.set(0, 0.06, 0.16);
-      head.add(capCrown, visor);
-    } else if (cfg.hatType === 'beanie') {
-      const beanie = new THREE.Mesh(new THREE.SphereGeometry(0.184, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.54), darkMat); beanie.position.y = 0.035;
-      head.add(beanie);
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.11, 8), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.9, roughness: 0.2 }));
+      crown.position.y = 0.19; ch.head.add(crown);
     }
 
-    function makeArmPivot(side) {
-      const shoulder = new THREE.Group(); shoulder.position.set(side * 0.35, 0.58, 0);
-      const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.078, 0.22, 6, 10), jacketMat); upper.position.y = -0.16;
-      const elbow = new THREE.Group(); elbow.position.y = -0.31;
-      const lower = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.22, 6, 10), jacketMat); lower.position.y = -0.14;
-      const fist = new THREE.Mesh(new THREE.SphereGeometry(0.074, 8, 8), skinMat); fist.position.y = -0.29;
-      elbow.add(lower, fist); shoulder.add(upper, elbow); return { shoulder, elbow };
-    }
-    const armL = makeArmPivot(-1), armR = makeArmPivot(1);
-    torso.add(chest, belt, shirt, chain, neck, head, armL.shoulder, armR.shoulder);
-    group.add(torso);
-
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.55, 24), new THREE.MeshBasicMaterial({ color: cfg.archetype === 'superboss' ? 0xfbbf24 : 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.78 }));
-    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.025; group.add(ring);
-
-    return { group, torso, head, eyeL, eyeR, jaw, armL, armR, legL, legR, jacketMat };
+    return ch;
   }
 
   function spawnDmgNumber(text, color, wx, wy, wz) {
@@ -1772,17 +1679,12 @@ const Room3D = (() => {
 
     const wb = document.getElementById('fight-wave-badge');
     if (wb) {
-      if (fight.isSuperRaid) {
-        wb.textContent = `👑 СУПЕР-РЕЙД • Осталось врагов: ${alive.length}/${fight.enemies.length}`;
-        wb.classList.remove('hidden');
-      } else {
-        wb.classList.add('hidden');
-      }
+      if (fight.isSuperRaid) { wb.textContent = `👑 СУПЕР-РЕЙД • Врагов: ${alive.length}/${fight.enemies.length}`; wb.classList.remove('hidden'); }
+      else wb.classList.add('hidden');
     }
 
     const now = performance.now();
-    const heavyBtn = document.getElementById('btn-fight-heavy');
-    const blockBtn = document.getElementById('btn-fight-block');
+    const heavyBtn = document.getElementById('btn-fight-heavy'), blockBtn = document.getElementById('btn-fight-block');
     if (heavyBtn) heavyBtn.classList.toggle('cd', now < fight.heavyCdUntil);
     if (blockBtn) blockBtn.classList.toggle('active-block', now < fight.blockUntil);
   }
@@ -1811,10 +1713,9 @@ const Room3D = (() => {
         hp: ec.hp || 100, maxHp: ec.hp || 100,
         dmg: ec.dmg || 14, speed: ec.speed || 1.65,
         model, x: sx, z: sz,
-        walkPhase: idx * 2, breathPhase: idx, blinkTimer: 2 + idx,
-        strafeDir: idx % 2 === 0 ? 1 : -1, strafeTimer: 1.4,
+        walkPhase: idx * 2, strafeDir: idx % 2 === 0 ? 1 : -1, strafeTimer: 1.4,
         aiState: 'taunt', aiTimer: 0.75 + idx * 0.35,
-        attackType: 'hook', hitFlash: 0, recoil: 0, dead: false
+        attackType: 'hook', recoil: 0, dead: false
       };
     });
 
@@ -1825,20 +1726,16 @@ const Room3D = (() => {
       isSuperRaid: !!cfg.isSuperRaid,
       title: cfg.name || enemies[0].name,
       reward: cfg.reward || 5000,
-      olegHp: cfg.isSuperRaid ? 140 : 100,
-      olegMaxHp: cfg.isSuperRaid ? 140 : 100,
-      enemies,
-      punchCdUntil: 0, heavyCdUntil: 0, blockUntil: 0, blockCdUntil: 0
+      olegHp: cfg.isSuperRaid ? 140 : 100, olegMaxHp: cfg.isSuperRaid ? 140 : 100,
+      enemies, punchCdUntil: 0, heavyCdUntil: 0, blockUntil: 0, blockCdUntil: 0
     };
 
     fistsGroup.visible = true;
     document.getElementById('fight-hud').classList.remove('hidden');
     document.getElementById('open-phone-btn').classList.add('hidden');
-    document.getElementById('interact-btn').classList.add('hidden');
-    document.getElementById('drink-coffee-btn').classList.add('hidden');
-    document.getElementById('eat-food-btn').classList.add('hidden');
-    document.getElementById('station-quick-btn').classList.add('hidden');
-    document.getElementById('door-alt-btn').classList.add('hidden');
+    ['interact-btn', 'drink-coffee-btn', 'eat-food-btn', 'station-quick-btn', 'door-alt-btn'].forEach(id => {
+      const el = document.getElementById(id); if (el) el.classList.add('hidden');
+    });
     document.getElementById('hud-hint').textContent = '👊 Бей • 💥 Хук пробивает блок • 🛡️ Блокируй замах!';
     document.getElementById('crosshair').classList.add('combat');
     document.getElementById('fight-warn').classList.add('hidden');
@@ -1870,49 +1767,32 @@ const Room3D = (() => {
 
     for (const e of fight.enemies) {
       if (e.dead || e.aiState === 'knockout') continue;
-      const dx = e.x - player.x, dz = e.z - player.z;
-      const dist = Math.hypot(dx, dz);
+      const dx = e.x - player.x, dz = e.z - player.z, dist = Math.hypot(dx, dz);
       if (dist > range) continue;
       if (dist > 1.35 && ((dx * fwdX + dz * fwdZ) / (dist || 1)) < 0.15) continue;
 
       hitAny = true;
       let finalDmg = dmg, labelColor = isHeavy ? '#fbbf24' : '#f8fafc', labelText = `-${finalDmg}`;
-      if (e.aiState === 'guard' && !isHeavy) {
-        finalDmg = Math.max(4, Math.floor(dmg * 0.3));
-        labelText = `🛡️ -${finalDmg}`; labelColor = '#7dd3fc';
-      } else if (e.aiState === 'guard' && isHeavy) {
-        finalDmg = Math.floor(dmg * 1.2);
-        labelText = `💥 ПРОБИЛ -${finalDmg}`; labelColor = '#fb923c';
-        e.aiState = 'stun'; e.aiTimer = 1.15;
-      } else if (e.aiState === 'stun') {
-        finalDmg = Math.floor(dmg * 1.35);
-        labelText = `⚡ КРИТ -${finalDmg}`; labelColor = '#fde047';
-      }
+      if (e.aiState === 'guard' && !isHeavy) { finalDmg = Math.max(4, Math.floor(dmg * 0.3)); labelText = `🛡️ -${finalDmg}`; labelColor = '#7dd3fc'; }
+      else if (e.aiState === 'guard' && isHeavy) { finalDmg = Math.floor(dmg * 1.2); labelText = `💥 ПРОБИЛ -${finalDmg}`; labelColor = '#fb923c'; e.aiState = 'stun'; e.aiTimer = 1.15; }
+      else if (e.aiState === 'stun') { finalDmg = Math.floor(dmg * 1.35); labelText = `⚡ КРИТ -${finalDmg}`; labelColor = '#fde047'; }
 
-      e.hp -= finalDmg; e.hitFlash = 0.2; e.recoil = isHeavy ? 1.0 : 0.6;
+      e.hp -= finalDmg; e.recoil = isHeavy ? 1.0 : 0.6;
       spawnDmgNumber(labelText, labelColor, e.x, 1.85, e.z);
       e.x = Math.max(-2.85, Math.min(2.85, e.x + (dx / (dist || 1)) * knockback));
       e.z = Math.max(-2.55, Math.min(2.95, e.z + (dz / (dist || 1)) * knockback));
 
-      if (isHeavy && e.aiState === 'windup') {
-        e.aiState = 'stun'; e.aiTimer = 1.0;
-        spawnDmgNumber('😵 СБИЛ ЗАМАХ!', '#38bdf8', e.x, 2.05, e.z);
-      }
-      if (e.hp <= 0) {
-        e.hp = 0; e.aiState = 'knockout'; e.aiTimer = 1.0;
-        spawnDmgNumber('🏆 НОКАУТ!', '#4ade80', e.x, 2.0, e.z);
-      }
-      if (!isHeavy) break; // Обычный удар бьёт одного, а мощный хук может зацепить двоих!
+      if (isHeavy && e.aiState === 'windup') { e.aiState = 'stun'; e.aiTimer = 1.0; spawnDmgNumber('😵 СБИЛ ЗАМАХ!', '#38bdf8', e.x, 2.05, e.z); }
+      if (e.hp <= 0) { e.hp = 0; e.aiState = 'knockout'; e.aiTimer = 1.0; spawnDmgNumber('🏆 НОКАУТ!', '#4ade80', e.x, 2.0, e.z); }
+      if (!isHeavy) break;
     }
-
     updateFightUI();
     return hitAny;
   }
 
   function playerPunch() {
     if (!fight || paused) return;
-    const now = performance.now();
-    if (now < fight.punchCdUntil) return;
+    const now = performance.now(); if (now < fight.punchCdUntil) return;
     fight.punchCdUntil = now + 320; punchAnim = 1; punchHand = punchHand === 1 ? -1 : 1;
     const hit = tryHitEnemy(18, 2.65, 0.28, false);
     if (typeof SFX !== 'undefined') { if (hit) SFX.punch(); else SFX.click(); }
@@ -1920,8 +1800,7 @@ const Room3D = (() => {
 
   function playerHeavy() {
     if (!fight || paused) return;
-    const now = performance.now();
-    if (now < fight.heavyCdUntil) return;
+    const now = performance.now(); if (now < fight.heavyCdUntil) return;
     fight.heavyCdUntil = now + 2200; fight.punchCdUntil = now + 460; punchAnim = 1; punchHand = 2; shakeTimer = 0.13;
     const hit = tryHitEnemy(40, 2.95, 0.92, true);
     if (typeof SFX !== 'undefined') { if (hit) SFX.heavyHit(); else SFX.click(); }
@@ -1930,51 +1809,38 @@ const Room3D = (() => {
 
   function playerBlock() {
     if (!fight || paused) return;
-    const now = performance.now();
-    if (now < fight.blockCdUntil) return;
+    const now = performance.now(); if (now < fight.blockCdUntil) return;
     fight.blockUntil = now + 1150; fight.blockCdUntil = now + 1450;
     if (typeof SFX !== 'undefined') SFX.block();
     updateFightUI();
   }
 
-  function updateFightAI(dt) {
+  function updateFightAI(dt, now) {
     if (!fight) return;
-    const now = performance.now();
     let anyWindup = false;
 
     for (const e of fight.enemies) {
       if (e.dead) continue;
       const m = e.model;
-      const dx = player.x - e.x, dz = player.z - e.z;
-      const dist = Math.hypot(dx, dz) || 0.001;
+      const dx = player.x - e.x, dz = player.z - e.z, dist = Math.hypot(dx, dz) || 0.001;
 
       if (e.aiState === 'knockout') {
         e.aiTimer -= dt;
         m.group.rotation.x = Math.max(-Math.PI / 2, m.group.rotation.x - dt * 3.8);
         m.group.position.y = Math.max(0.14, m.group.position.y - dt * 0.2);
         if (e.aiTimer <= 0) {
-          e.dead = true;
-          aptRoot.remove(m.group);
-          updateFightUI();
+          e.dead = true; aptRoot.remove(m.group); updateFightUI();
           if (fight.enemies.every(x => x.dead)) { finishFightNow(true); return; }
         }
         continue;
       }
 
-      e.breathPhase += dt * 4.5;
-      e.blinkTimer -= dt; if (e.blinkTimer <= 0) e.blinkTimer = 2.4 + Math.random() * 2.2;
-      m.eyeL.scale.y = m.eyeR.scale.y = e.blinkTimer < 0.11 ? 0.12 : 1.0;
-      m.torso.position.y = 0.86 + Math.sin(e.breathPhase) * 0.018;
+      Models3D.animateCharacter(m, dt, now, { talking: e.aiState === 'taunt' || e.aiState === 'windup' });
       m.group.rotation.y = Math.atan2(dx, dz);
 
       if (e.recoil > 0) e.recoil = Math.max(0, e.recoil - dt * 4.5);
       m.head.rotation.x = -e.recoil * 0.45;
       m.torso.rotation.x = -e.recoil * 0.28;
-
-      if (e.hitFlash > 0) { e.hitFlash -= dt; m.jacketMat.emissive.setHex(0xef4444); m.jacketMat.emissiveIntensity = 0.85; }
-      else { m.jacketMat.emissive.setHex(0x000000); m.jacketMat.emissiveIntensity = 0; }
-
-      m.jaw.scale.y = (e.aiState === 'taunt' || e.aiState === 'windup') ? (1.0 + Math.abs(Math.sin(now * 0.025)) * 1.4) : 0.7;
 
       if (e.aiState === 'taunt') {
         e.aiTimer -= dt;
@@ -1988,53 +1854,39 @@ const Room3D = (() => {
           e.x = Math.max(-2.85, Math.min(2.85, e.x + (dx / dist) * step + (-dz / dist) * e.strafeDir * step * 0.4));
           e.z = Math.max(-2.55, Math.min(2.95, e.z + (dz / dist) * step + ( dx / dist) * e.strafeDir * step * 0.4));
           e.walkPhase += dt * 9.5;
-          m.legL.hip.rotation.x = Math.sin(e.walkPhase) * 0.48;
-          m.legR.hip.rotation.x = -Math.sin(e.walkPhase) * 0.48;
+          Models3D.animateCharacter(m, dt, now, { walking: true, walkPhase: e.walkPhase });
           m.armL.shoulder.rotation.x = -0.95; m.armR.shoulder.rotation.x = -0.95;
           m.armL.elbow.rotation.x = -1.35; m.armR.elbow.rotation.x = -1.35;
         } else {
           if (Math.random() < 0.25) { e.aiState = 'guard'; e.aiTimer = 0.85; }
-          else {
-            e.aiState = 'windup';
-            e.attackType = Math.random() < 0.5 ? 'rightHook' : 'overhead';
-            e.aiTimer = e.attackType === 'overhead' ? 0.78 : 0.65;
-            if (typeof SFX !== 'undefined') SFX.bugAlert();
-          }
+          else { e.aiState = 'windup'; e.attackType = Math.random() < 0.5 ? 'rightHook' : 'overhead'; e.aiTimer = e.attackType === 'overhead' ? 0.78 : 0.65; if (typeof SFX !== 'undefined') SFX.bugAlert(); }
         }
       } else if (e.aiState === 'guard') {
         e.aiTimer -= dt;
         m.armL.shoulder.rotation.x = -1.55; m.armR.shoulder.rotation.x = -1.55;
         if (e.aiTimer <= 0) e.aiState = 'chase';
       } else if (e.aiState === 'windup') {
-        anyWindup = true;
-        e.aiTimer -= dt;
+        anyWindup = true; e.aiTimer -= dt;
         m.armL.shoulder.rotation.x = -2.3; m.armR.shoulder.rotation.x = -2.3;
         if (e.aiTimer <= 0) {
           m.armL.shoulder.rotation.x = -1.2; m.armR.shoulder.rotation.x = -1.2;
           if (dist < 2.2) {
             const hitDmg = e.attackType === 'overhead' ? Math.ceil(e.dmg * 1.2) : e.dmg;
             if (now < fight.blockUntil) {
-              fight.olegHp -= Math.ceil(hitDmg * 0.2);
-              e.aiState = 'stun'; e.aiTimer = 1.25;
-              spawnDmgNumber('🛡️ БЛОК!', '#38bdf8', e.x, 2.0, e.z);
-              if (typeof SFX !== 'undefined') SFX.block();
+              fight.olegHp -= Math.ceil(hitDmg * 0.2); e.aiState = 'stun'; e.aiTimer = 1.25;
+              spawnDmgNumber('🛡️ БЛОК!', '#38bdf8', e.x, 2.0, e.z); if (typeof SFX !== 'undefined') SFX.block();
             } else {
               fight.olegHp -= hitDmg; e.aiState = 'recover'; e.aiTimer = 0.8;
-              flashDamageScreen(); shakeTimer = 0.22;
-              if (typeof SFX !== 'undefined') SFX.hurt();
+              flashDamageScreen(); shakeTimer = 0.22; if (typeof SFX !== 'undefined') SFX.hurt();
             }
             updateFightUI();
             if (fight.olegHp <= 0) { finishFightNow(false); return; }
-          } else {
-            e.aiState = 'recover'; e.aiTimer = 0.6;
-          }
+          } else { e.aiState = 'recover'; e.aiTimer = 0.6; }
         }
       } else if (e.aiState === 'recover') {
-        e.aiTimer -= dt;
-        if (e.aiTimer <= 0) e.aiState = 'chase';
+        e.aiTimer -= dt; if (e.aiTimer <= 0) e.aiState = 'chase';
       } else if (e.aiState === 'stun') {
-        e.aiTimer -= dt;
-        m.head.rotation.z = Math.sin(now * 0.02) * 0.25;
+        e.aiTimer -= dt; m.head.rotation.z = Math.sin(now * 0.02) * 0.25;
         if (e.aiTimer <= 0) { m.head.rotation.z = 0; e.aiState = 'chase'; }
       }
       m.group.position.set(e.x, 0, e.z);
@@ -2056,7 +1908,7 @@ const Room3D = (() => {
     updateFightUI();
   }
 
-  // ==================== ОСВЕЩЕНИЕ, ОКНО, КАМЕРА, СТАНЦИИ ====================
+  // ==================== ОСВЕЩЕНИЕ, КАМЕРА, СТАНЦИИ ====================
 
   function updateLighting(hour) {
     currentHour = hour;
@@ -2078,7 +1930,7 @@ const Room3D = (() => {
 
     if (sunLight && ceilingLight) {
       if (locationMode === 'yard' || locationMode === 'balcony') {
-        sunLight.intensity = isDay ? (isStormy ? 0.5 : 1.15) : 0.4; ceilingLight.intensity = 0.25;
+        sunLight.intensity = isDay ? (isStormy ? 0.55 : 1.18) : 0.45; ceilingLight.intensity = 0.25;
       } else if (locationMode === 'office' || locationMode === 'store' || locationMode === 'garage') {
         sunLight.intensity = 0.55; ceilingLight.intensity = 1.25;
       } else {
@@ -2167,7 +2019,7 @@ const Room3D = (() => {
   function isBlocked(nx, nz) {
     if (locationMode === 'balcony') return nx < -0.45 || nx > 3.45 || nz < -5.15 || nz > -3.85;
     if (locationMode === 'yard') {
-      if (nx < -10.5 || nx > 10.5 || nz < -6.5 || nz > 3.6) return true;
+      if (nx < -11.5 || nx > 11.5 || nz < -6.5 || nz > 3.6) return true;
       for (const c of yardColliders) if (nx > c.x1 && nx < c.x2 && nz > c.z1 && nz < c.z2) return true;
       return false;
     }
@@ -2272,15 +2124,9 @@ const Room3D = (() => {
         eatBtn.classList.toggle('hidden', !(hasDeskFood && (best.id === 'sofa' || best.id === 'pc')));
         if (hasDeskFood) eatBtn.textContent = `${state.deskFood.icon} Съесть ${state.deskFood.name}`;
 
-        if (best.id === 'door') {
-          altBtn.textContent = '🗺️ Быстрый проезд';
-          altBtn.classList.remove('hidden');
-        } else if (best.id === 'window') {
-          altBtn.textContent = windowOpen ? '🪟 Закрыть створку' : '🪟 Открыть створку';
-          altBtn.classList.remove('hidden');
-        } else {
-          altBtn.classList.add('hidden');
-        }
+        if (best.id === 'door') { altBtn.textContent = '🗺️ Быстрый проезд'; altBtn.classList.remove('hidden'); }
+        else if (best.id === 'window') { altBtn.textContent = windowOpen ? '🪟 Закрыть створку' : '🪟 Открыть створку'; altBtn.classList.remove('hidden'); }
+        else altBtn.classList.add('hidden');
         cross.classList.add('active');
       } else {
         btn.classList.add('hidden'); cofBtn.classList.add('hidden');
@@ -2332,7 +2178,6 @@ const Room3D = (() => {
       f.mesh.position.z = Math.sin(f.phase) * 0.22; f.mesh.position.x = Math.cos(f.phase * 0.7) * 0.1;
     }
 
-    // 3D-кот
     if (catData && locationMode === 'apt') {
       catData.phase += dt * 5; catData.tailPivot.rotation.z = Math.sin(catData.phase) * 0.45;
       const cdx = catData.tx - catData.x, cdz = catData.tz - catData.z, cdist = Math.hypot(cdx, cdz);
@@ -2346,39 +2191,47 @@ const Room3D = (() => {
       }
     }
 
-    // Гость в квартире
+    // Гость в квартире (живое дыхание, моргание, машет рукой)
     if (guestData && locationMode === 'apt') {
-      guestData.phase += dt * 4;
-      guestData.group.rotation.y = Math.atan2(player.x - guestData.x, player.z - guestData.z);
-      guestData.waveArm.rotation.z = 2.4 + Math.sin(guestData.phase) * 0.28;
+      guestData.ch.group.rotation.y = Math.atan2(player.x - guestData.x, player.z - guestData.z);
+      Models3D.animateCharacter(guestData.ch, dt, now, { wave: true });
     }
 
-    // Живой двор: соседи и собака
+    // Живой двор: бабушки болтают, соседи гуляют, собака бегает, машины едут по трассе!
     if (locationMode === 'yard') {
+      for (const b of yardBabushkas) Models3D.animateCharacter(b, dt, now, { seatedChat: true });
       for (const n of yardNpcs) {
         n.x += n.dir * n.speed * dt;
         if (n.x > n.maxX) n.dir = -1; if (n.x < n.minX) n.dir = 1;
-        n.phase += dt * 7;
-        n.group.position.set(n.x, 0, n.z); n.group.rotation.y = n.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-        n.legL.rotation.x = Math.sin(n.phase) * 0.4; n.legR.rotation.x = -Math.sin(n.phase) * 0.4;
+        n.phase += dt * 7.2;
+        n.ch.group.position.set(n.x, 0, n.z); n.ch.group.rotation.y = n.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+        Models3D.animateCharacter(n.ch, dt, now, { walking: true, walkPhase: n.phase });
       }
       if (yardDog) {
-        yardDog.phase += dt * 8; yardDog.tail.rotation.z = Math.sin(yardDog.phase) * 0.5;
+        yardDog.phase += dt * 9; yardDog.tailPivot.rotation.z = Math.sin(yardDog.phase) * 0.55;
         const ddx = yardDog.tx - yardDog.x, ddz = yardDog.tz - yardDog.z, dd = Math.hypot(ddx, ddz);
         if (dd > 0.15) {
-          yardDog.x += (ddx / dd) * 1.1 * dt; yardDog.z += (ddz / dd) * 1.1 * dt;
+          yardDog.x += (ddx / dd) * 1.15 * dt; yardDog.z += (ddz / dd) * 1.15 * dt;
           yardDog.group.position.set(yardDog.x, 0, yardDog.z); yardDog.group.rotation.y = Math.atan2(ddx, ddz);
+          yardDog.legs.forEach((l, idx) => { l.rotation.x = Math.sin(yardDog.phase + idx * Math.PI) * 0.5; });
         } else {
           yardDog.tx = -2.5 + Math.random() * 5.0; yardDog.tz = -1.2 + Math.random() * 3.2;
         }
+      }
+      for (const tc of yardTrafficCars) {
+        tc.mesh.position.x += tc.dir * tc.speed * dt;
+        if (tc.dir === 1 && tc.mesh.position.x > 24) tc.mesh.position.x = -24;
+        if (tc.dir === -1 && tc.mesh.position.x < -24) tc.mesh.position.x = 24;
       }
     }
 
     // Джуны в IT-офисе
     if (locationMode === 'office') {
       for (const jr of officeJuniors) {
-        jr.phase += dt * 10;
-        jr.armL.position.y = 0.88 + Math.sin(jr.phase) * 0.03; jr.armR.position.y = 0.88 - Math.sin(jr.phase) * 0.03;
+        jr.phase += dt * 9;
+        Models3D.animateCharacter(jr.ch, dt, now, {});
+        jr.ch.armL.elbow.rotation.x = -0.85 + Math.sin(jr.phase) * 0.12;
+        jr.ch.armR.elbow.rotation.x = -0.85 - Math.sin(jr.phase) * 0.12;
       }
     }
 
@@ -2389,10 +2242,11 @@ const Room3D = (() => {
         if (sd > 0.15) {
           sh.phase += dt * 7;
           sh.x += (sdx / sd) * 0.9 * dt; sh.z += (sdz / sd) * 0.9 * dt;
-          sh.group.position.set(sh.x, 0, sh.z); sh.group.rotation.y = Math.atan2(sdx, sdz);
-          sh.legL.rotation.x = Math.sin(sh.phase) * 0.35; sh.legR.rotation.x = -Math.sin(sh.phase) * 0.35;
+          sh.ch.group.position.set(sh.x, 0, sh.z); sh.ch.group.rotation.y = Math.atan2(sdx, sdz);
+          Models3D.animateCharacter(sh.ch, dt, now, { walking: true, walkPhase: sh.phase });
         } else {
-          sh.wait -= dt; sh.legL.rotation.x = 0; sh.legR.rotation.x = 0;
+          sh.wait -= dt;
+          Models3D.animateCharacter(sh.ch, dt, now, { idle: true });
           if (sh.wait <= 0) { sh.tx = -2.6 + Math.random() * 5.2; sh.tz = -1.2 + Math.random() * 3.2; sh.wait = 2 + Math.random() * 3; }
         }
       }
@@ -2400,10 +2254,10 @@ const Room3D = (() => {
 
     // Батя в гараже
     if (garageDad && locationMode === 'garage') {
-      garageDad.armR.rotation.z = 0.25 + Math.sin(now * 0.004) * 0.18;
+      Models3D.animateCharacter(garageDad, dt, now, { wave: true });
     }
 
-    // Трафик и маячки
+    // Трафик за окном квартиры и маячки
     for (let i = 0; i < trafficCars.length; i++) {
       const tc = trafficCars[i]; tc.mesh.position.x += tc.dir * tc.speed * dt;
       if (tc.dir === 1 && tc.mesh.position.x > 22) tc.mesh.position.x = -20;
@@ -2416,7 +2270,7 @@ const Room3D = (() => {
     for (let i = 0; i < weatherParticles.length; i++) {
       const wp = weatherParticles[i];
       wp.mesh.position.y -= wp.speed * dt; wp.mesh.position.x += wp.drift * dt;
-      if (wp.mesh.position.y < -1) { wp.mesh.position.y = 10 + Math.random() * 2; wp.mesh.position.x = -12 + Math.random() * 24; }
+      if (wp.mesh.position.y < -1) { wp.mesh.position.y = 10 + Math.random() * 2; wp.mesh.position.x = -14 + Math.random() * 28; }
     }
     if (weatherType === 'storm') {
       lightningTimer -= dt;
@@ -2472,7 +2326,7 @@ const Room3D = (() => {
     }
     if (heldPhoneGroup && heldPhoneGroup.visible) heldPhoneGroup.position.y = -0.18 + Math.sin(now * 0.003) * 0.008;
 
-    if (fight) updateFightAI(dt);
+    if (fight) updateFightAI(dt, now);
 
     let sx = 0, sy = 0;
     if (shakeTimer > 0) { shakeTimer -= dt; sx = (Math.random() - 0.5) * 0.06; sy = (Math.random() - 0.5) * 0.06; }
@@ -2491,7 +2345,7 @@ const Room3D = (() => {
     const canvas = document.getElementById('room-canvas');
     scene = new THREE.Scene(); scene.background = new THREE.Color(0x38bdf8);
 
-    camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.05, 70);
+    camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.05, 85);
     camera.rotation.order = 'YXZ'; scene.add(camera);
 
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -2504,11 +2358,11 @@ const Room3D = (() => {
     const env = createEnvMap(); if (env) scene.environment = env;
 
     skyMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.BackSide });
-    skyMesh = new THREE.Mesh(new THREE.SphereGeometry(46, 16, 12), skyMat);
-    sunMesh = new THREE.Mesh(new THREE.SphereGeometry(1.4, 14, 12), new THREE.MeshBasicMaterial({ color: 0xfef08a })); sunMesh.position.set(5, 11, -32);
+    skyMesh = new THREE.Mesh(new THREE.SphereGeometry(56, 16, 12), skyMat);
+    sunMesh = new THREE.Mesh(new THREE.SphereGeometry(1.5, 14, 12), new THREE.MeshBasicMaterial({ color: 0xfef08a })); sunMesh.position.set(5, 12, -38);
     starsGroup = new THREE.Group();
     const starMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    for (let i = 0; i < 45; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), starMat); s.position.set(-22 + (i * 19) % 44, 6 + (i * 7) % 14, -34); starsGroup.add(s); }
+    for (let i = 0; i < 45; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), starMat); s.position.set(-24 + (i * 19) % 48, 6 + (i * 7) % 14, -40); starsGroup.add(s); }
     scene.add(skyMesh, sunMesh, starsGroup);
 
     aptRoot = new THREE.Group();
@@ -2525,8 +2379,8 @@ const Room3D = (() => {
     weatherGroup = new THREE.Group();
     scene.add(aptRoot, balconyRoot, yardRoot, officeRoot, garageRoot, storeRoot, weatherGroup);
 
-    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x2c1d13, 0.62));
-    sunLight = new THREE.DirectionalLight(0xfff7ed, 0.88); sunLight.position.set(2.2, 4.2, -3.5); sunLight.castShadow = true;
+    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x2c1d13, 0.65));
+    sunLight = new THREE.DirectionalLight(0xfff7ed, 0.92); sunLight.position.set(5, 10, -6); sunLight.castShadow = true;
     ceilingLight = new THREE.PointLight(0xfff1d6, 0.95, 14); ceilingLight.position.set(0, 2.75, 0.1);
     pcGlowLight = new THREE.PointLight(0x38bdf8, 0.5, 4.5); pcGlowLight.position.set(-1.0, 1.35, -2.55);
     rgbAccentLight = new THREE.PointLight(0xa855f7, 0, 8); rgbAccentLight.position.set(0, 2.4, 0);
