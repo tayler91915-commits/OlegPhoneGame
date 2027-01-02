@@ -505,6 +505,7 @@
   <!-- Подключение скриптов с проверкой каждого файла -->
   <script src="three.min.js" onerror="showErr('НЕ НАЙДЕН ФАЙЛ: three.min.js')"></script>
   <!-- <script src="GLTFLoader.js"></script> -->
+  <script src="catalogs.js" onerror="showErr('НЕ НАЙДЕН ФАЙЛ: catalogs.js')"></script>
   <script src="assets_loader.js" onerror="showErr('НЕ НАЙДЕН ФАЙЛ: assets_loader.js')"></script>
   <script src="graphics_fx.js" onerror="showErr('НЕ НАЙДЕН ФАЙЛ: graphics_fx.js')"></script>
   <script src="models3d.js" onerror="showErr('НЕ НАЙДЕН ФАЙЛ: models3d.js')"></script>
@@ -516,6 +517,7 @@
   <script>
     [
       ['three.min.js', typeof THREE],
+      ['catalogs.js', typeof PHONES_CATALOG],
       ['assets_loader.js', typeof AssetsLoader],
       ['graphics_fx.js', typeof GraphicsFX],
       ['models3d.js', typeof Models3D],
